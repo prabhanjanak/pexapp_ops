@@ -24,6 +24,7 @@ import { SuperAdminView } from './components/SuperAdminView';
 import { AuditLogModal } from './components/AuditLogModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ApplicationLockedScreen } from './components/ApplicationLockedScreen';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { CheckCircle2, AlertTriangle, RefreshCw, X } from 'lucide-react';
 
 interface Toast {
@@ -570,52 +571,58 @@ export default function App() {
           
           {/* Tier 1: Unit Head Workspace */}
           {currentUser.role === 'Unit Head' && (
-            <UnitHeadView
-              units={units}
-              selectedUnitId={currentUser.unitId || selectedUnitId}
-              currentUser={currentUser}
-              activeTab={activeUnitTab}
-              onUpdateBottleneck={handleUpdateBottleneck}
-              onAddBottleneck={handleAddBottleneck}
-              onDeleteBottleneck={handleDeleteBottleneck}
-              onInitializeUnitAssessment={handleInitializeUnitAssessment}
-              allowUnitSwitch={false}
-            />
+            <ErrorBoundary fallbackTitle="Unit Head Workspace Display Notice">
+              <UnitHeadView
+                units={units}
+                selectedUnitId={currentUser.unitId || selectedUnitId}
+                currentUser={currentUser}
+                activeTab={activeUnitTab}
+                onUpdateBottleneck={handleUpdateBottleneck}
+                onAddBottleneck={handleAddBottleneck}
+                onDeleteBottleneck={handleDeleteBottleneck}
+                onInitializeUnitAssessment={handleInitializeUnitAssessment}
+                allowUnitSwitch={false}
+              />
+            </ErrorBoundary>
           )}
 
           {/* Tier 2: Operations Team / Super Admin View Only */}
           {!isSuperAdminOrPresident && currentUser.role !== 'Unit Head' && (
-            <OperationsTeamView
-              units={units}
-              activeTab={activeOpsTab}
-              currentUser={currentUser}
-              onSelectUnitHead={setSelectedUnitId}
-              onInitializeUnitAssessment={handleInitializeUnitAssessment}
-              onUpdateBottleneck={handleUpdateBottleneck}
-              onAddBottleneck={handleAddBottleneck}
-              onDeleteBottleneck={handleDeleteBottleneck}
-              onRefreshUnits={() => loadData(true)}
-            />
+            <ErrorBoundary fallbackTitle="Operations Directorate Workspace Notice">
+              <OperationsTeamView
+                units={units}
+                activeTab={activeOpsTab}
+                currentUser={currentUser}
+                onSelectUnitHead={setSelectedUnitId}
+                onInitializeUnitAssessment={handleInitializeUnitAssessment}
+                onUpdateBottleneck={handleUpdateBottleneck}
+                onAddBottleneck={handleAddBottleneck}
+                onDeleteBottleneck={handleDeleteBottleneck}
+                onRefreshUnits={() => loadData(true)}
+              />
+            </ErrorBoundary>
           )}
 
           {/* Tier 3: Super Admin & President Workspace (All Access) */}
           {isSuperAdminOrPresident && (
-            <SuperAdminView
-              units={units}
-              activeTab={effectiveAdminTab}
-              currentUser={currentUser}
-              dbHealth={dbHealth}
-              selectedUnitId={selectedUnitId}
-              onSelectUnit={setSelectedUnitId}
-              onUpdateBottleneck={handleUpdateBottleneck}
-              onAddBottleneck={handleAddBottleneck}
-              onDeleteBottleneck={handleDeleteBottleneck}
-              onInitializeUnitAssessment={handleInitializeUnitAssessment}
-              onResetData={handleResetData}
-              onSeedAllUnits={handleSeedAllUnits}
-              onOpenAuditLogs={() => setIsAuditModalOpen(true)}
-              onRefreshUnits={() => loadData(true)}
-            />
+            <ErrorBoundary fallbackTitle="Executive Administration Workspace Notice">
+              <SuperAdminView
+                units={units}
+                activeTab={effectiveAdminTab}
+                currentUser={currentUser}
+                dbHealth={dbHealth}
+                selectedUnitId={selectedUnitId}
+                onSelectUnit={setSelectedUnitId}
+                onUpdateBottleneck={handleUpdateBottleneck}
+                onAddBottleneck={handleAddBottleneck}
+                onDeleteBottleneck={handleDeleteBottleneck}
+                onInitializeUnitAssessment={handleInitializeUnitAssessment}
+                onResetData={handleResetData}
+                onSeedAllUnits={handleSeedAllUnits}
+                onOpenAuditLogs={() => setIsAuditModalOpen(true)}
+                onRefreshUnits={() => loadData(true)}
+              />
+            </ErrorBoundary>
           )}
 
         </main>

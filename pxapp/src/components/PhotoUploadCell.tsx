@@ -29,6 +29,8 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
   const [urlInputValue, setUrlInputValue] = useState('');
   const [uploadError, setUploadError] = useState<string | null>(null);
 
+  const safePhotos = Array.isArray(photos) ? photos : [];
+
   // Determine photo category type (before or after)
   const resolvedType: 'before' | 'after' = type || (label && label.toLowerCase().includes('before') ? 'before' : 'after');
   const isBefore = resolvedType === 'before';
@@ -38,7 +40,7 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
     if (onViewPhoto) {
       onViewPhoto(idx);
     } else if (onOpenLightbox) {
-      onOpenLightbox(photos, idx, bottleneckTitle, resolvedType);
+      onOpenLightbox(safePhotos, idx, bottleneckTitle, resolvedType);
     }
   };
 
@@ -58,7 +60,7 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
 
       const validPhotos = compressedDataUrls.filter(Boolean);
       if (validPhotos.length > 0 && onPhotosChange) {
-        const updatedList = [...(photos || []), ...validPhotos];
+        const updatedList = [...safePhotos, ...validPhotos];
         onPhotosChange(updatedList);
       }
     } catch (err: any) {
@@ -84,7 +86,7 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
     }
 
     if (onPhotosChange) {
-      onPhotosChange([...(photos || []), cleanUrl]);
+      onPhotosChange([...safePhotos, cleanUrl]);
     }
     setUrlInputValue('');
     setShowUrlInput(false);
@@ -95,7 +97,7 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
   const handleRemovePhoto = (e: React.MouseEvent, indexToRemove: number) => {
     e.stopPropagation();
     if (!onPhotosChange) return;
-    const updated = (photos || []).filter((_, idx) => idx !== indexToRemove);
+    const updated = safePhotos.filter((_, idx) => idx !== indexToRemove);
     onPhotosChange(updated);
   };
 
@@ -120,8 +122,8 @@ export const PhotoUploadCell: React.FC<PhotoUploadCellProps> = ({
 
       {/* Thumbnails preview strip */}
       <div className="flex items-center gap-2 flex-wrap">
-        {photos && photos.length > 0 && (
-          photos.slice(0, 3).map((photoUrl, idx) => (
+        {safePhotos.length > 0 && (
+          safePhotos.slice(0, 3).map((photoUrl, idx) => (
             <div
               key={idx}
               onClick={() => handleThumbnailClick(idx)}

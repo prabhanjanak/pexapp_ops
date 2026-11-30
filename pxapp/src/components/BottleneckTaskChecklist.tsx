@@ -33,7 +33,7 @@ export const BottleneckTaskChecklist: React.FC<BottleneckTaskChecklistProps> = (
   const [newTaskText, setNewTaskText] = useState('');
   const [isAdding, setIsAdding] = useState(false);
 
-  const tasks: BottleneckTask[] = bottleneck.tasks || [];
+  const tasks: BottleneckTask[] = Array.isArray(bottleneck?.tasks) ? bottleneck.tasks : [];
   const completedCount = tasks.filter((t) => t.isCompleted).length;
   const totalCount = tasks.length;
   const allCompleted = totalCount > 0 && completedCount === totalCount;

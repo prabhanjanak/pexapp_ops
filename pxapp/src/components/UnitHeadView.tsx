@@ -185,13 +185,14 @@ export const UnitHeadView: React.FC<UnitHeadViewProps> = ({
 
     let list = currentUnit.bottlenecks.filter((item) => {
       if (!item) return false;
-      const query = (searchQuery || '').toLowerCase();
-      const title = (item.title || '').toLowerCase();
-      const category = (item.category || '').toLowerCase();
-      const owner = (item.owner || '').toLowerCase();
-      const notes = (item.notes || '').toLowerCase();
-      const remarks = (item.remarks || '').toLowerCase();
-      const dept = (item.department || '').toLowerCase();
+      const query = String(searchQuery || '').toLowerCase();
+      const title = String(item.title || '').toLowerCase();
+      const category = String(item.category || '').toLowerCase();
+      const owner = String(item.owner || '').toLowerCase();
+      const notes = String(item.notes || '').toLowerCase();
+      const remarks = String(item.remarks || '').toLowerCase();
+      const dept = String(item.department || '').toLowerCase();
+      const empName = String(item.assignedEmployeeName || '').toLowerCase();
 
       const matchesSearch =
         !query ||
@@ -199,6 +200,7 @@ export const UnitHeadView: React.FC<UnitHeadViewProps> = ({
         category.includes(query) ||
         owner.includes(query) ||
         dept.includes(query) ||
+        empName.includes(query) ||
         notes.includes(query) ||
         remarks.includes(query);
 
@@ -877,20 +879,20 @@ export const UnitHeadView: React.FC<UnitHeadViewProps> = ({
                           label="Before Evidence"
                           type="before"
                           bottleneckTitle={item.title}
-                          photos={item.beforePhotos || []}
+                          photos={Array.isArray(item.beforePhotos) ? item.beforePhotos : []}
                           onPhotosChange={(photos) => handleBeforePhotosChange(item.id, photos)}
                           onOpenLightbox={(photos, idx, title, type) => openLightbox(photos, idx, title, type)}
-                          onViewPhoto={(idx) => openLightbox(item.beforePhotos || [], idx, item.title, 'before')}
+                          onViewPhoto={(idx) => openLightbox(Array.isArray(item.beforePhotos) ? item.beforePhotos : [], idx, item.title, 'before')}
                           readOnly={viewOnly || (currentUser.role !== 'Super Admin' && currentUser.role !== 'Unit Head')}
                         />
                         <PhotoUploadCell
                           label="After Evidence"
                           type="after"
                           bottleneckTitle={item.title}
-                          photos={item.afterPhotos || []}
+                          photos={Array.isArray(item.afterPhotos) ? item.afterPhotos : []}
                           onPhotosChange={(photos) => handleAfterPhotosChange(item.id, photos)}
                           onOpenLightbox={(photos, idx, title, type) => openLightbox(photos, idx, title, type)}
-                          onViewPhoto={(idx) => openLightbox(item.afterPhotos || [], idx, item.title, 'after')}
+                          onViewPhoto={(idx) => openLightbox(Array.isArray(item.afterPhotos) ? item.afterPhotos : [], idx, item.title, 'after')}
                           readOnly={viewOnly || (currentUser.role !== 'Super Admin' && currentUser.role !== 'Unit Head')}
                         />
                       </div>

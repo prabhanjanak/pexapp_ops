@@ -53,9 +53,9 @@ export const EditBottleneckModal: React.FC<EditBottleneckModalProps> = ({
   const [targetDate, setTargetDate] = useState(bottleneck.targetDate || '');
   const [notes, setNotes] = useState(bottleneck.notes || '');
   const [remarks, setRemarks] = useState(bottleneck.remarks || '');
-  const [beforePhotos, setBeforePhotos] = useState<string[]>(bottleneck.beforePhotos || []);
-  const [afterPhotos, setAfterPhotos] = useState<string[]>(bottleneck.afterPhotos || []);
-  const [tasks, setTasks] = useState<{ id: string; text: string; isCompleted: boolean }[]>(bottleneck.tasks || []);
+  const [beforePhotos, setBeforePhotos] = useState<string[]>(Array.isArray(bottleneck?.beforePhotos) ? bottleneck.beforePhotos : []);
+  const [afterPhotos, setAfterPhotos] = useState<string[]>(Array.isArray(bottleneck?.afterPhotos) ? bottleneck.afterPhotos : []);
+  const [tasks, setTasks] = useState<{ id: string; text: string; isCompleted: boolean }[]>(Array.isArray(bottleneck?.tasks) ? bottleneck.tasks : []);
   const [newPointText, setNewPointText] = useState('');
   const [availableCategories, setAvailableCategories] = useState<string[]>([...CATEGORIES]);
   const [isProcessingPhotos, setIsProcessingPhotos] = useState(false);
@@ -100,9 +100,9 @@ export const EditBottleneckModal: React.FC<EditBottleneckModalProps> = ({
       setTargetDate(bottleneck.targetDate || '');
       setNotes(bottleneck.notes || '');
       setRemarks(bottleneck.remarks || '');
-      setBeforePhotos(bottleneck.beforePhotos || []);
-      setAfterPhotos(bottleneck.afterPhotos || []);
-      setTasks(bottleneck.tasks || []);
+      setBeforePhotos(Array.isArray(bottleneck.beforePhotos) ? bottleneck.beforePhotos : []);
+      setAfterPhotos(Array.isArray(bottleneck.afterPhotos) ? bottleneck.afterPhotos : []);
+      setTasks(Array.isArray(bottleneck.tasks) ? bottleneck.tasks : []);
       setAssignedEmployeeId(bottleneck.assignedEmployeeId || '');
       setAssignedEmployeeName(bottleneck.assignedEmployeeName || '');
       setAssignedEmployeeDept(bottleneck.assignedEmployeeDept || '');
@@ -732,7 +732,7 @@ export const EditBottleneckModal: React.FC<EditBottleneckModalProps> = ({
           </div>
 
           {/* Update History Audit Trail */}
-          {bottleneck.history && bottleneck.history.length > 0 && (
+          {Array.isArray(bottleneck.history) && bottleneck.history.length > 0 && (
             <div className="pt-4 border-t border-slate-200">
               <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider mb-2.5 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
