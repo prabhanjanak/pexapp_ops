@@ -31,9 +31,7 @@ const PRESENCE_STATES = [
   'Madhya Pradesh',
   'Rajasthan',
   'Uttar Pradesh',
-  'Punjab',
-  'Odisha',
-  'Bihar'
+  'Punjab'
 ];
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
@@ -196,7 +194,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   <Building2 className="w-3.5 h-3.5 text-orange-400" />
                   Pan-India Footprint
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold">12 States Across India</span>
+                <span className="text-[10px] text-slate-400 font-semibold">10 States Across India</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {PRESENCE_STATES.map((stateName, idx) => (
