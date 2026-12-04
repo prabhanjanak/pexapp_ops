@@ -12,12 +12,8 @@ import {
   Eye,
   EyeOff,
   Award,
-  CheckCircle2,
   Sparkles,
-  ChevronDown,
-  ChevronUp,
   MapPin,
-  HeartHandshake,
   Activity
 } from 'lucide-react';
 
@@ -25,72 +21,19 @@ interface LoginPageProps {
   onLoginSuccess: (user: any) => void;
 }
 
-const QUICK_ROLES = [
-  {
-    role: 'Super Admin',
-    name: 'Prabhanjan',
-    email: 'prabhanjan@sankaraeye.com',
-    pass: 'Sankara@123',
-    badge: 'Central Directorate',
-    color: 'from-orange-500 to-amber-600'
-  },
-  {
-    role: 'President',
-    name: 'Bharath Balasubramanian',
-    email: 'bharath@sankaraeye.com',
-    pass: 'password123',
-    badge: 'Operations Directorate',
-    color: 'from-blue-600 to-indigo-700'
-  },
-  {
-    role: 'Unit Head - CBE',
-    name: 'Coimbatore Apex',
-    email: 'demo@sankaraeye.com',
-    pass: 'Sankara@123',
-    badge: 'Hospital Operations',
-    color: 'from-emerald-600 to-teal-700'
-  },
-  {
-    role: 'Unit Head - Jaipur',
-    name: 'Jaipur Hospital',
-    email: 'jaipur@sankaraeye.com',
-    pass: 'Sankara@123',
-    badge: 'Rajasthan Unit',
-    color: 'from-amber-600 to-orange-700'
-  },
-  {
-    role: 'Operations Team',
-    name: 'Arsh Mishra',
-    email: 'arsh.mishra@sankaraeye.com',
-    pass: 'password123',
-    badge: 'Quality & Governance',
-    color: 'from-purple-600 to-violet-700'
-  },
-  {
-    role: '5S Lead Auditor',
-    name: 'Central 5S Team',
-    email: 'auditor@sankaraeye.com',
-    pass: 'Sankara@123',
-    badge: 'Audit & Compliance',
-    color: 'from-rose-600 to-pink-700'
-  }
-];
-
-const HOSPITAL_UNITS = [
-  { city: 'Coimbatore', state: 'HQ • Tamil Nadu' },
-  { city: 'Bangalore', state: 'Karnataka' },
-  { city: 'Guntur', state: 'Andhra Pradesh' },
-  { city: 'Shimoga', state: 'Karnataka' },
-  { city: 'Anand', state: 'Gujarat' },
-  { city: 'Hyderabad', state: 'Telangana' },
-  { city: 'Kanpur', state: 'Uttar Pradesh' },
-  { city: 'Ludhiana', state: 'Punjab' },
-  { city: 'Jaipur', state: 'Rajasthan' },
-  { city: 'Indore', state: 'Madhya Pradesh' },
-  { city: 'Panvel', state: 'Mumbai • Maharashtra' },
-  { city: 'Madurai', state: 'Tamil Nadu' },
-  { city: 'Lucknow', state: 'Uttar Pradesh' },
-  { city: 'Coimbatore RS Puram', state: 'Tamil Nadu' }
+const PRESENCE_STATES = [
+  'Tamil Nadu',
+  'Karnataka',
+  'Andhra Pradesh',
+  'Telangana',
+  'Gujarat',
+  'Maharashtra',
+  'Madhya Pradesh',
+  'Rajasthan',
+  'Uttar Pradesh',
+  'Punjab',
+  'Odisha',
+  'Bihar'
 ];
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
@@ -99,7 +42,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showQuickAccess, setShowQuickAccess] = useState(false);
 
   const handleLogin = async (loginKey: string, loginPass?: string) => {
     setError(null);
@@ -121,12 +63,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       return;
     }
     handleLogin(identifier, password);
-  };
-
-  const selectQuickRole = (qr: (typeof QUICK_ROLES)[0]) => {
-    setIdentifier(qr.email);
-    setPassword(qr.pass);
-    setError(null);
   };
 
   return (
@@ -253,24 +189,23 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               </div>
             </div>
 
-            {/* Hospital Units Grid Cloud */}
+            {/* States Footprint Grid Cloud */}
             <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/60 backdrop-blur-md max-w-xl">
               <div className="flex items-center justify-between mb-2.5">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
                   <Building2 className="w-3.5 h-3.5 text-orange-400" />
-                  Connected Hospital Centers
+                  Pan-India Footprint
                 </span>
-                <span className="text-[10px] text-slate-400 font-semibold">14 Centers Active</span>
+                <span className="text-[10px] text-slate-400 font-semibold">12 States Across India</span>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {HOSPITAL_UNITS.map((unit, idx) => (
+                {PRESENCE_STATES.map((stateName, idx) => (
                   <span
                     key={idx}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] text-slate-300 font-medium hover:border-orange-500/50 transition-colors"
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] text-slate-200 font-semibold hover:border-orange-500/50 transition-colors"
                   >
                     <MapPin className="w-2.5 h-2.5 text-orange-400 shrink-0" />
-                    <span className="font-semibold text-white">{unit.city}</span>
-                    <span className="text-[9px] text-slate-500">({unit.state})</span>
+                    <span>{stateName}</span>
                   </span>
                 ))}
               </div>
@@ -349,14 +284,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                         type="text"
                         required
                         id="login-identifier-input"
-                        placeholder="e.g. prabhanjan@sankaraeye.com"
-                        autoComplete="username"
+                        placeholder="Enter your workspace email"
+                        autoComplete="off"
                         autoCapitalize="none"
                         autoCorrect="off"
                         spellCheck={false}
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
+                        className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
                       />
                     </div>
                   </div>
@@ -375,11 +310,11 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                         type={showPassword ? 'text' : 'password'}
                         required
                         id="login-password-input"
-                        placeholder="••••••••••••"
-                        autoComplete="current-password"
+                        placeholder="Enter the password"
+                        autoComplete="new-password"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
+                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
                       />
                       <button
                         type="button"
@@ -411,53 +346,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </button>
 
                 </form>
-
-                {/* Quick Role Access Assistant (Click-to-Test) */}
-                <div className="pt-2 border-t border-slate-100">
-                  <button
-                    type="button"
-                    onClick={() => setShowQuickAccess(!showQuickAccess)}
-                    className="w-full flex items-center justify-between py-1.5 text-xs font-bold text-slate-600 hover:text-orange-600 cursor-pointer transition-colors"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5 text-orange-500" />
-                      Quick Role Demonstration Assistant
-                    </span>
-                    {showQuickAccess ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-
-                  <AnimatePresence>
-                    {showQuickAccess && (
-                      <motion.div
-                        initial={{ opacity: 0, height: 0 }}
-                        animate={{ opacity: 1, height: 'auto' }}
-                        exit={{ opacity: 0, height: 0 }}
-                        className="mt-2 grid grid-cols-2 gap-2 pt-1"
-                      >
-                        {QUICK_ROLES.map((qr, i) => (
-                          <button
-                            key={i}
-                            type="button"
-                            onClick={() => selectQuickRole(qr)}
-                            className="text-left p-2 rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 hover:border-orange-300 transition-all cursor-pointer group"
-                          >
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] font-black text-slate-800 group-hover:text-orange-600">
-                                {qr.role}
-                              </span>
-                              <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 group-hover:bg-orange-200 group-hover:text-orange-800">
-                                {qr.badge}
-                              </span>
-                            </div>
-                            <div className="text-[10px] text-slate-400 truncate mt-0.5 font-medium">
-                              {qr.email}
-                            </div>
-                          </button>
-                        ))}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
 
                 {/* Central IT Support Footer Notice */}
                 <div className="text-center pt-2 border-t border-slate-100 text-[11px] text-slate-400">

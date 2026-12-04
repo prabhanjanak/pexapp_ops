@@ -88,7 +88,8 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
 
     setIsProcessingPhotos(true);
     try {
-      const urls = await Promise.all(Array.from(files).map((file) => processAndCompressImage(file)));
+      const fileList: File[] = Array.from(files);
+      const urls = await Promise.all(fileList.map((file) => processAndCompressImage(file)));
       const valid = urls.filter(Boolean);
       if (target === 'before') {
         setBeforePhotos((prev) => [...prev, ...valid]);

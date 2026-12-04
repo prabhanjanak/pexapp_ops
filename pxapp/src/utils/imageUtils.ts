@@ -66,7 +66,9 @@ export async function isHeicFormat(file: File | Blob): Promise<boolean> {
 async function convertHeicToJpeg(file: File | Blob): Promise<Blob> {
   try {
     const heic2anyModule = await import('heic2any');
-    const heic2any = heic2anyModule.default || heic2anyModule;
+    const heic2any = (heic2anyModule.default || heic2anyModule) as (
+      options: import('heic2any').Heic2AnyOptions
+    ) => Promise<Blob | Blob[]>;
     const result = await heic2any({
       blob: file,
       toType: 'image/jpeg',
