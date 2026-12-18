@@ -413,42 +413,55 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       </div>
 
       {/* Main Crisp Executive Landing Content Over Shaded Photography */}
-      <main className="relative z-10 flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-12 flex items-center justify-center">
-        <div className="w-full max-w-4xl xl:max-w-5xl bg-white/60 backdrop-blur-[3px] rounded-3xl p-6 sm:p-10 border border-white/80 shadow-[0_12px_40px_rgba(15,23,42,0.05)] flex flex-col justify-center space-y-5">
-          <div>
-            <h1 className="text-2xl sm:text-4xl lg:text-[2.55rem] xl:text-[2.75rem] font-extrabold text-slate-900 tracking-tight leading-[1.15] lg:whitespace-nowrap mb-4">
-              Operational excellence across <span className="text-[#F58220]">Sankara.</span>
-            </h1>
+      <main className="relative z-10 flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-10 flex items-center justify-center">
+        <div className="w-full max-w-6xl bg-white/75 backdrop-blur-sm rounded-3xl p-6 sm:p-8 lg:p-10 border border-white/90 shadow-[0_12px_40px_rgba(15,23,42,0.06)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+          <div className="lg:col-span-7 flex flex-col justify-center space-y-5">
+            <div>
+              <h1 className="text-2xl sm:text-4xl lg:text-[2.45rem] font-extrabold text-slate-900 tracking-tight leading-[1.15] mb-4">
+                Operational excellence across <span className="text-[#F58220]">Sankara.</span>
+              </h1>
 
-            <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
-              The <strong className="text-slate-900 font-bold">Sankara Business Excellence Platform</strong> unifies Sankara Eye Hospitals&apos; nationwide network &mdash; connecting executive leadership, unit heads, and the Office of the President across{' '}
-              <strong className="text-slate-900 font-bold">10 states</strong> with 5S Rapid Transformation, Project Patient Experience, Monthly KPI Governance, 5-Year Trend Analytics, and Coordinated Task Tracking.
-            </p>
-          </div>
-
-          {/* Clean 10 States Footprint Strip (No District Names) */}
-          <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {PRESENCE_STATES.map((stateName) => (
-                <span
-                  key={stateName}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs"
-                >
-                  <MapPin className="w-2.5 h-2.5 text-[#F58220] shrink-0" />
-                  <span>{stateName}</span>
-                </span>
-              ))}
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
+                The <strong className="text-slate-900 font-bold">Sankara Business Excellence Platform</strong> unifies Sankara Eye Hospitals&apos; nationwide network &mdash; connecting executive leadership, unit heads, and the Office of the President across{' '}
+                <strong className="text-slate-900 font-bold">10 states</strong> with 5S Rapid Transformation, Project Patient Experience, Monthly KPI Governance, 5-Year Trend Analytics, and Coordinated Task Tracking.
+              </p>
             </div>
 
-            <button
-              type="button"
-              data-open-login="true"
-              onClick={() => handleTogglePopover(true)}
-              className="inline-flex items-center gap-2 bg-[#0F4C5C] hover:bg-[#0B192C] text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs transition cursor-pointer shrink-0"
-            >
-              <LogIn className="w-3.5 h-3.5" />
-              <span>Sign In to Workspace</span>
-            </button>
+            {/* Clean 10 States Footprint Strip (No District Names) */}
+            <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-1.5">
+                {PRESENCE_STATES.map((stateName) => (
+                  <span
+                    key={stateName}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/90 border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs"
+                  >
+                    <MapPin className="w-2.5 h-2.5 text-[#F58220] shrink-0" />
+                    <span>{stateName}</span>
+                  </span>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                data-open-login="true"
+                onClick={() => handleTogglePopover(true)}
+                className="inline-flex items-center gap-2 bg-[#0F4C5C] hover:bg-[#0B192C] text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs transition cursor-pointer shrink-0"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                <span>Sign In to Workspace</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Right Animated Sankara Eye Hospitals India Map */}
+          <div className="lg:col-span-5 flex items-center justify-center">
+            <div className="w-full rounded-2xl bg-white border border-slate-200/80 shadow-md overflow-hidden p-2">
+              <img
+                src="/sankara-map.webp"
+                alt="Sankara Eye Hospitals Network Map Across India"
+                className="w-full h-auto rounded-xl object-contain"
+              />
+            </div>
           </div>
         </div>
       </main>
