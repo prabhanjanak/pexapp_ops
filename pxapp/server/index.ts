@@ -7,6 +7,7 @@ import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { initializeDatabase } from './db.js';
 import { router as apiRouter } from './routes.js';
+import { opExcellenceRouter, initializeOpExcellence } from './opExcellence.js';
 
 dotenv.config();
 
@@ -58,10 +59,10 @@ app.use((req, res, next) => {
 app.use(cors({
   origin: '*',
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-User-Email', 'X-User-Id', 'X-Forwarded-User', 'X-Proxy-Secret']
 }));
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '100mb' }));
+app.use(express.urlencoded({ extended: true, limit: '100mb' }));
 
 // Request logger
 app.use((req, res, next) => {
@@ -78,13 +79,16 @@ app.use((req, res, next) => {
 // API Routes
 app.use('/api', apiRouter);
 
+// Module 3: Sankara Operational Excellence Platform sub-path mount
+app.use('/op-excellence', opExcellenceRouter);
+
 // Serve static frontend assets from dist in production
 if (fs.existsSync(distPath)) {
   app.use(express.static(distPath));
   
-  // SPA Catch-all (excluding /api)
+  // SPA Catch-all (excluding /api and /op-excellence)
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) {
+    if (req.path.startsWith('/api') || req.path.startsWith('/op-excellence')) {
       return next();
     }
     res.sendFile(path.join(distPath, 'index.html'));
@@ -111,11 +115,13 @@ async function startServer() {
     console.log('====================================================');
     
     await initializeDatabase();
+    await initializeOpExcellence();
     
     const server = app.listen(PORT, '0.0.0.0', () => {
       console.log(`[Server] Express & SPA running on http://0.0.0.0:${PORT}`);
-      console.log(`[Server] Health Endpoint: http://localhost:${PORT}/api/health`);
-      console.log(`[Server] Units Endpoint:  http://localhost:${PORT}/api/units`);
+      console.log(`[Server] Health Endpoint:   http://localhost:${PORT}/api/health`);
+      console.log(`[Server] Units Endpoint:    http://localhost:${PORT}/api/units`);
+      console.log(`[Server] OpEx Sub-Path:     http://localhost:${PORT}/op-excellence/`);
       console.log('====================================================\n');
     });
 

@@ -289,7 +289,7 @@ export const api = {
     department?: string;
     empId?: string;
     designation?: string;
-    appAccess?: 'both' | 'bottleneck' | 'fives';
+    appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
   }): Promise<User> => {
     const userEmail = (userData.email || userData.orgEmail || '').trim().toLowerCase();
     const finalUnitId = userData.unitId || userData.unit;
@@ -340,7 +340,7 @@ export const api = {
     department?: string;
     empId?: string;
     designation?: string;
-    appAccess?: 'both' | 'bottleneck' | 'fives';
+    appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
   }): Promise<User> => {
     const users = await api.getUsers();
     const cleanEmail = (updates.email || updates.orgEmail || '').trim().toLowerCase();

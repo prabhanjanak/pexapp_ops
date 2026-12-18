@@ -590,10 +590,10 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 
                         {/* Application Access */}
                         <td className="py-3.5 px-4">
-                          {(!u.appAccess || u.appAccess === 'both') && (
+                          {(!u.appAccess || u.appAccess === 'both' || u.appAccess === 'all') && (
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
                               <Sparkles className="w-3 h-3 text-indigo-500" />
-                              Both Apps
+                              All 3 Apps
                             </span>
                           )}
                           {u.appAccess === 'bottleneck' && (
@@ -606,6 +606,12 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                             <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
                               <Layers className="w-3 h-3 text-emerald-600" />
                               5S Only
+                            </span>
+                          )}
+                          {u.appAccess === 'op_excellence' && (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 text-teal-800 border border-teal-200 inline-flex items-center gap-1">
+                              <Activity className="w-3 h-3 text-teal-600" />
+                              Op. Excellence Only
                             </span>
                           )}
                         </td>
@@ -801,9 +807,10 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                   onChange={(e) => setFormAppAccess(e.target.value as AppAccessType)}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white focus:ring-2 focus:ring-orange-500 outline-none cursor-pointer"
                 >
-                  <option value="both">Both Applications (Full Access to Bottlenecks & 5S Kaizen)</option>
+                  <option value="both">All 3 Applications (5S, Bottlenecks &amp; Operational Excellence)</option>
                   <option value="bottleneck">Project Patient Experience (Bottleneck Management Only)</option>
                   <option value="fives">5S : Rapid Transformation Initiative Only</option>
+                  <option value="op_excellence">Sankara Operational Excellence Platform Only</option>
                 </select>
                 <p className="text-[10px] text-slate-400 mt-1">
                   If single application is chosen, the other workspace will display the Access Restricted lock interface.

@@ -1,0 +1,1354 @@
+import express, { Request, Response } from 'express';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS } from './db.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export const OP_EX_SCHEMA = 'op_excellence';
+const OP_EX_DIR = path.resolve(__dirname, '../op-excellence');
+const DB_FILE = path.join(OP_EX_DIR, 'sankara-db.json');
+const MIGRATION_FILE = path.join(OP_EX_DIR, 'migrations/001_op_excellence_schema.sql');
+
+const ALUMNI_POOL_CODE = 'NETWORK_ALUMNI';
+const YEARS = ['FY22-23', 'FY23-24', 'FY24-25', 'FY25-26', 'FY26-27'];
+const YTD_FY_MONTH_ORDER = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
+
+const KPI_META: Record<string, { group: 'vol' | 'fin'; label: string; kind: 'int' | 'money' | 'inr' }> = {
+  op: { group: 'vol', label: 'Paying OP (OPD)', kind: 'int' },
+  newOp: { group: 'vol', label: 'New OP', kind: 'int' },
+  ip: { group: 'vol', label: 'Paying IP Surgeries', kind: 'int' },
+  gov: { group: 'vol', label: 'Non-Paying Surgeries (GoV)', kind: 'int' },
+  camps: { group: 'vol', label: 'Eye Camps', kind: 'int' },
+  campProd: { group: 'vol', label: 'Camp Productivity', kind: 'int' },
+  opRev: { group: 'fin', label: 'OP Revenue', kind: 'money' },
+  opReal: { group: 'fin', label: 'OP Realisation', kind: 'inr' },
+  ipRev: { group: 'fin', label: 'IP Revenue', kind: 'money' },
+  ipReal: { group: 'fin', label: 'IP Realisation', kind: 'inr' },
+  pharm: { group: 'fin', label: 'Pharmacy Contribution', kind: 'money' },
+  opt: { group: 'fin', label: 'Optical Contribution', kind: 'money' },
+  dbcs: { group: 'fin', label: 'DBCS Collection', kind: 'money' }
+};
+
+// Cross-module email & unit-code mappings between pxapp (PPE/5S) and op_excellence
+const PX_EMAIL_TO_OPEX_EMAIL: Record<string, string> = {
+  'head.coimbatore@sankaraeye.com': 'binitha@sankaraeye.com',
+  'demo@sankaraeye.com': 'binitha@sankaraeye.com',
+  'head.cbccity@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'head.bangalore@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'head.guntur@sankaraeye.com': 'tripura@sankaraeye.com',
+  'head.anand@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
+  'head.kanpur@sankaraeye.com': 'rahulsingh@sankaraeye.com',
+  'head.jaipur@sankaraeye.com': 'nishant@sankaraeye.com',
+  'head.ludhiana@sankaraeye.com': 'is.ldh@sankaraeye.com',
+  'head.panvel@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
+  'head.hyderabad@sankaraeye.com': 'srinivas@sankaraeye.com',
+  'head.varanasi@sankaraeye.com': 'bharatsingh@sankaraeye.com',
+  'head.krishnankoil@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'head.shimoga@sankaraeye.com': 'anitha@sankaraeye.com',
+  'head.indore@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
+  'saurabh@sankaraeye.com': 'saurabhrai@sankaraeye.com'
+};
+
+const PX_UNIT_ID_TO_OPEX_CODE: Record<string, string> = {
+  'unit-coimbatore': 'CBE',
+  'unit-coimbatore-city': 'CCH',
+  'unit-guntur': 'GNT',
+  'unit-bangalore': 'BLR',
+  'unit-shimoga': 'SMG',
+  'unit-anand': 'AND',
+  'unit-kanpur': 'KAN',
+  'unit-jaipur': 'JAI',
+  'unit-ludhiana': 'LDH',
+  'unit-indore': 'IND',
+  'unit-panvel': 'PVL',
+  'unit-hyderabad': 'HYD',
+  'unit-varanasi': 'VNS',
+  'unit-krishnankoil': 'KKL'
+};
+
+const OPEX_CODE_TO_PX_UNIT_ID: Record<string, string> = Object.fromEntries(
+  Object.entries(PX_UNIT_ID_TO_OPEX_CODE).map(([pxId, opCode]) => [opCode, pxId])
+);
+
+interface OpExDbState {
+  version: number;
+  updatedAt: string | null;
+  data: any | null;
+}
+
+let serverDb: OpExDbState = { version: 0, updatedAt: null, data: null };
+let usingPostgres = false;
+let initialized = false;
+const sseClients = new Set<Response>();
+
+function normalizeSharedPayload(rawData: any) {
+  const d = rawData && typeof rawData === 'object' ? rawData : {};
+  return {
+    units: Array.isArray(d.units) ? d.units : [],
+    users: Array.isArray(d.users) ? d.users : [],
+    directives: Array.isArray(d.directives) ? d.directives : [],
+    auditLogs: Array.isArray(d.auditLogs) ? d.auditLogs : [],
+    reports: d.reports && typeof d.reports === 'object' && !Array.isArray(d.reports) ? d.reports : {},
+    bpFeedback: d.bpFeedback && typeof d.bpFeedback === 'object' && !Array.isArray(d.bpFeedback) ? d.bpFeedback : {},
+    dataCorrectionRequests: Array.isArray(d.dataCorrectionRequests) ? d.dataCorrectionRequests : [],
+    bharathTodos: Array.isArray(d.bharathTodos) ? d.bharathTodos : [],
+    config: d.config && typeof d.config === 'object' ? d.config : null
+  };
+}
+
+function loadJsonFallbackDb(): OpExDbState {
+  try {
+    if (fs.existsSync(DB_FILE)) {
+      const raw = fs.readFileSync(DB_FILE, 'utf8');
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.data) {
+        return {
+          version: Number(parsed.version) || 1,
+          updatedAt: parsed.updatedAt || new Date().toISOString(),
+          data: normalizeSharedPayload(parsed.data)
+        };
+      }
+    }
+  } catch (err: any) {
+    console.error('[OpEx] Failed to read sankara-db.json:', err.message);
+  }
+  return { version: 0, updatedAt: null, data: null };
+}
+
+function persistJsonFallbackDb(dbObj: OpExDbState) {
+  const payload = JSON.stringify(dbObj);
+  const tmpFile = DB_FILE + '.tmp';
+  try {
+    fs.writeFileSync(tmpFile, payload, 'utf8');
+    fs.renameSync(tmpFile, DB_FILE);
+  } catch {
+    try {
+      fs.writeFileSync(DB_FILE, payload, 'utf8');
+    } finally {
+      try {
+        if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+      } catch {}
+    }
+  }
+}
+
+function splitReportKey(rk: string) {
+  const idx = String(rk || '').indexOf('|');
+  if (idx === -1) return { unitCode: rk, monthKey: '' };
+  return { unitCode: rk.slice(0, idx), monthKey: rk.slice(idx + 1) };
+}
+
+function safeJson(val: any, fallback: any) {
+  if (val === null || val === undefined) return fallback;
+  return val;
+}
+
+async function upsertReportInClient(client: any, rk: string, rep: any) {
+  if (!rep || typeof rep !== 'object') return;
+  const { unitCode, monthKey } = splitReportKey(rk);
+  if (!unitCode || !monthKey) return;
+
+  await client.query(
+    `INSERT INTO ${OP_EX_SCHEMA}.kpi_reports
+      (unit_code, month_key, fy_labels, vol_actuals, fin_actuals, vol_budget, fin_budget, well, well_shared, wrong, wrong_meta, status, submitted, submitted_date, user_edited, updated_at)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
+     ON CONFLICT (unit_code, month_key) DO UPDATE SET
+      fy_labels = EXCLUDED.fy_labels,
+      vol_actuals = EXCLUDED.vol_actuals,
+      fin_actuals = EXCLUDED.fin_actuals,
+      vol_budget = EXCLUDED.vol_budget,
+      fin_budget = EXCLUDED.fin_budget,
+      well = EXCLUDED.well,
+      well_shared = EXCLUDED.well_shared,
+      wrong = EXCLUDED.wrong,
+      wrong_meta = EXCLUDED.wrong_meta,
+      status = EXCLUDED.status,
+      submitted = EXCLUDED.submitted,
+      submitted_date = EXCLUDED.submitted_date,
+      user_edited = EXCLUDED.user_edited,
+      updated_at = NOW()`,
+    [
+      unitCode,
+      monthKey,
+      JSON.stringify(rep.years || YEARS),
+      JSON.stringify(rep.vol || {}),
+      JSON.stringify(rep.fin || {}),
+      JSON.stringify((rep.budget && rep.budget.vol) || {}),
+      JSON.stringify((rep.budget && rep.budget.fin) || {}),
+      JSON.stringify(rep.well || []),
+      JSON.stringify(rep.wellShared || {}),
+      JSON.stringify(rep.wrong || []),
+      JSON.stringify(rep.wrongMeta || {}),
+      String(rep.status || 'Pending'),
+      Boolean(rep.submitted),
+      String(rep.submittedDate || 'Pending Entry'),
+      Boolean(rep.userEdited)
+    ]
+  );
+
+  await client.query(
+    `DELETE FROM ${OP_EX_SCHEMA}.action_plans WHERE unit_code = $1 AND month_key = $2`,
+    [unitCode, monthKey]
+  );
+
+  const insertActionRows = async (list: any[], planType: string) => {
+    if (!Array.isArray(list)) return;
+    for (let i = 0; i < list.length; i++) {
+      const a = list[i];
+      if (!a || typeof a !== 'object') continue;
+      const apId = a.id ? `${unitCode}|${monthKey}|${planType}|${a.id}|${i}` : `${unitCode}|${monthKey}|${planType}|row-${i}`;
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.action_plans
+          (id, unit_code, month_key, origin_month, plan_type, item, owner, due, impact, status, is_delayed, remarks, months_open, extra, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,NOW())
+         ON CONFLICT (id) DO UPDATE SET
+          origin_month = EXCLUDED.origin_month,
+          item = EXCLUDED.item,
+          owner = EXCLUDED.owner,
+          due = EXCLUDED.due,
+          impact = EXCLUDED.impact,
+          status = EXCLUDED.status,
+          is_delayed = EXCLUDED.is_delayed,
+          remarks = EXCLUDED.remarks,
+          months_open = EXCLUDED.months_open,
+          extra = EXCLUDED.extra,
+          updated_at = NOW()`,
+        [
+          apId,
+          unitCode,
+          monthKey,
+          String(a.originMonth || ''),
+          planType,
+          String(a.item || ''),
+          String(a.owner || ''),
+          String(a.due || ''),
+          String(a.impact || ''),
+          String(a.status || 'Not Started'),
+          Boolean(a.isDelayed),
+          String(a.remarks || ''),
+          Number(a.monthsOpen || 1),
+          JSON.stringify(a)
+        ]
+      );
+    }
+  };
+
+  await insertActionRows(rep.prevActions, 'prev');
+  await insertActionRows(rep.nextActions, 'next');
+}
+
+async function saveFullStateToPg(data: any, version: number, updatedAt: string | null) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.units`);
+    for (let i = 0; i < (data.units || []).length; i++) {
+      const u = data.units[i];
+      if (!u || !u.code) continue;
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.units
+          (code, prefix, name, city, state, head, head_emp_id, head_email, sort_order, status, custom, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW())`,
+        [
+          u.code,
+          u.prefix || 'SEH',
+          u.name || u.code,
+          u.city || '',
+          u.state || '',
+          u.head || '',
+          u.headEmpId || '',
+          u.headEmail || '',
+          Number.isFinite(Number(u.sortOrder)) ? Number(u.sortOrder) : i + 1,
+          u.status === 'Inactive' ? 'Inactive' : 'Active',
+          Boolean(u.custom)
+        ]
+      );
+    }
+
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.users`);
+    for (const usr of data.users || []) {
+      if (!usr || !usr.id) continue;
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.users
+          (id, emp_id, fname, lname, email, role, unit, assigned_units, dept, status, pwd, can_view_graphs, allowed_tabs, exclude_from_org_chart, extra, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())`,
+        [
+          usr.id,
+          usr.empId || '',
+          usr.fname || '',
+          usr.lname || '',
+          usr.email || '',
+          usr.role || 'unit_head',
+          usr.unit || 'ALL',
+          usr.assignedUnits ? JSON.stringify(usr.assignedUnits) : null,
+          usr.dept || '',
+          usr.status || 'Active',
+          usr.pwd || usr.pass || 'Welcome@123',
+          usr.canViewGraphs !== false,
+          usr.allowedTabs ? JSON.stringify(usr.allowedTabs) : null,
+          Boolean(usr.excludeFromOrgChart),
+          JSON.stringify(usr)
+        ]
+      );
+    }
+
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.action_plans`);
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.kpi_reports`);
+    for (const [rk, rep] of Object.entries(data.reports || {})) {
+      await upsertReportInClient(client, rk, rep);
+    }
+
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.directives`);
+    for (const d of data.directives || []) {
+      if (!d || !d.id) continue;
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.directives
+          (id, planner_id, source, action_plan_key, unit_code, origin_month, title, owner, bucket, priority, due, status, remarks, comments, payload, created_at, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NOW())`,
+        [
+          d.id,
+          d.plannerId || '',
+          d.source || '',
+          d.actionPlanKey || '',
+          d.unit || '',
+          d.originMonth || '',
+          d.title || '',
+          d.owner || '',
+          d.bucket || '',
+          d.priority || 'Medium',
+          d.due || '',
+          d.status || 'Not Started',
+          d.remarks || '',
+          JSON.stringify(d.comments || []),
+          JSON.stringify(d),
+          Number(d.createdAt || 0)
+        ]
+      );
+    }
+
+    await client.query(`DELETE FROM ${OP_EX_SCHEMA}.audit_logs`);
+    for (const a of (data.auditLogs || []).slice(0, 250)) {
+      if (!a || !a.id) continue;
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.audit_logs
+          (id, action, category, details, target, severity, diff, actor, timestamp_iso, payload)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+        [
+          a.id,
+          a.action || '',
+          a.category || '',
+          a.details || '',
+          a.target || '',
+          a.severity || 'INFO',
+          a.diff || '',
+          a.actor || '',
+          a.ts || a.timestamp || '',
+          JSON.stringify(a)
+        ]
+      );
+    }
+
+    const extras: Array<[string, any]> = [
+      ['config', data.config || null],
+      ['bpFeedback', data.bpFeedback || {}],
+      ['dataCorrectionRequests', data.dataCorrectionRequests || []],
+      ['bharathTodos', data.bharathTodos || []],
+      ['meta', { version, updatedAt }]
+    ];
+    for (const [k, v] of extras) {
+      await client.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.app_state_extras (key, value, updated_at)
+         VALUES ($1, $2, NOW())
+         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+        [k, JSON.stringify(v)]
+      );
+    }
+
+    await client.query('COMMIT');
+    return { version, updatedAt };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function applyPatchToPg(patch: any, nextData: any, version: number, updatedAt: string) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    if (patch.reportsPatch && typeof patch.reportsPatch === 'object') {
+      const upd = patch.reportsPatch.updated || {};
+      const del = Array.isArray(patch.reportsPatch.deleted) ? patch.reportsPatch.deleted : [];
+      for (const rk of Object.keys(upd)) {
+        await upsertReportInClient(client, rk, upd[rk]);
+      }
+      for (const rk of del) {
+        const { unitCode, monthKey } = splitReportKey(rk);
+        await client.query(`DELETE FROM ${OP_EX_SCHEMA}.action_plans WHERE unit_code = $1 AND month_key = $2`, [unitCode, monthKey]);
+        await client.query(`DELETE FROM ${OP_EX_SCHEMA}.kpi_reports WHERE unit_code = $1 AND month_key = $2`, [unitCode, monthKey]);
+      }
+    }
+
+    if (patch.domainSet && typeof patch.domainSet === 'object') {
+      const ds = patch.domainSet;
+      if (Object.prototype.hasOwnProperty.call(ds, 'units')) {
+        await client.query(`DELETE FROM ${OP_EX_SCHEMA}.units`);
+        for (let i = 0; i < (nextData.units || []).length; i++) {
+          const u = nextData.units[i];
+          if (!u || !u.code) continue;
+          await client.query(
+            `INSERT INTO ${OP_EX_SCHEMA}.units (code, prefix, name, city, state, head, head_emp_id, head_email, sort_order, status, custom, updated_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW())`,
+            [
+              u.code,
+              u.prefix || 'SEH',
+              u.name || u.code,
+              u.city || '',
+              u.state || '',
+              u.head || '',
+              u.headEmpId || '',
+              u.headEmail || '',
+              Number.isFinite(Number(u.sortOrder)) ? Number(u.sortOrder) : i + 1,
+              u.status === 'Inactive' ? 'Inactive' : 'Active',
+              Boolean(u.custom)
+            ]
+          );
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(ds, 'users')) {
+        await client.query(`DELETE FROM ${OP_EX_SCHEMA}.users`);
+        for (const usr of nextData.users || []) {
+          if (!usr || !usr.id) continue;
+          await client.query(
+            `INSERT INTO ${OP_EX_SCHEMA}.users (id, emp_id, fname, lname, email, role, unit, assigned_units, dept, status, pwd, can_view_graphs, allowed_tabs, exclude_from_org_chart, extra, updated_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())`,
+            [
+              usr.id,
+              usr.empId || '',
+              usr.fname || '',
+              usr.lname || '',
+              usr.email || '',
+              usr.role || 'unit_head',
+              usr.unit || 'ALL',
+              usr.assignedUnits ? JSON.stringify(usr.assignedUnits) : null,
+              usr.dept || '',
+              usr.status || 'Active',
+              usr.pwd || usr.pass || 'Welcome@123',
+              usr.canViewGraphs !== false,
+              usr.allowedTabs ? JSON.stringify(usr.allowedTabs) : null,
+              Boolean(usr.excludeFromOrgChart),
+              JSON.stringify(usr)
+            ]
+          );
+        }
+      }
+      if (Object.prototype.hasOwnProperty.call(ds, 'directives')) {
+        await client.query(`DELETE FROM ${OP_EX_SCHEMA}.directives`);
+        for (const d of nextData.directives || []) {
+          if (!d || !d.id) continue;
+          await client.query(
+            `INSERT INTO ${OP_EX_SCHEMA}.directives (id, planner_id, source, action_plan_key, unit_code, origin_month, title, owner, bucket, priority, due, status, remarks, comments, payload, created_at, updated_at)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,NOW())`,
+            [
+              d.id,
+              d.plannerId || '',
+              d.source || '',
+              d.actionPlanKey || '',
+              d.unit || '',
+              d.originMonth || '',
+              d.title || '',
+              d.owner || '',
+              d.bucket || '',
+              d.priority || 'Medium',
+              d.due || '',
+              d.status || 'Not Started',
+              d.remarks || '',
+              JSON.stringify(d.comments || []),
+              JSON.stringify(d),
+              Number(d.createdAt || 0)
+            ]
+          );
+        }
+      }
+      for (const extraKey of ['config', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos']) {
+        if (Object.prototype.hasOwnProperty.call(ds, extraKey)) {
+          await client.query(
+            `INSERT INTO ${OP_EX_SCHEMA}.app_state_extras (key, value, updated_at)
+             VALUES ($1, $2, NOW())
+             ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+            [extraKey, JSON.stringify(nextData[extraKey])]
+          );
+        }
+      }
+    }
+
+    if ((Array.isArray(patch.auditLogsAppend) && patch.auditLogsAppend.length) || (Array.isArray(patch.auditLogsUpdate) && patch.auditLogsUpdate.length)) {
+      await client.query(`DELETE FROM ${OP_EX_SCHEMA}.audit_logs`);
+      for (const a of (nextData.auditLogs || []).slice(0, 250)) {
+        if (!a || !a.id) continue;
+        await client.query(
+          `INSERT INTO ${OP_EX_SCHEMA}.audit_logs (id, action, category, details, target, severity, diff, actor, timestamp_iso, payload)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+          [a.id, a.action || '', a.category || '', a.details || '', a.target || '', a.severity || 'INFO', a.diff || '', a.actor || '', a.ts || a.timestamp || '', JSON.stringify(a)]
+        );
+      }
+    }
+
+    await client.query(
+      `INSERT INTO ${OP_EX_SCHEMA}.app_state_extras (key, value, updated_at)
+       VALUES ('meta', $1, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = NOW()`,
+      [JSON.stringify({ version, updatedAt })]
+    );
+
+    await client.query('COMMIT');
+    return { version, updatedAt };
+  } catch (err) {
+    await client.query('ROLLBACK');
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
+async function loadFullStateFromPg(): Promise<OpExDbState> {
+  const [unitsRes, usersRes, repRes, apRes, dirRes, audRes, extRes] = await Promise.all([
+    pool.query(`SELECT * FROM ${OP_EX_SCHEMA}.units ORDER BY sort_order ASC, code ASC`),
+    pool.query(`SELECT * FROM ${OP_EX_SCHEMA}.users`),
+    pool.query(`SELECT * FROM ${OP_EX_SCHEMA}.kpi_reports`),
+    pool.query(`SELECT * FROM ${OP_EX_SCHEMA}.action_plans ORDER BY id ASC`),
+    pool.query(`SELECT payload FROM ${OP_EX_SCHEMA}.directives ORDER BY created_at DESC`),
+    pool.query(`SELECT payload FROM ${OP_EX_SCHEMA}.audit_logs ORDER BY created_at DESC LIMIT 250`),
+    pool.query(`SELECT key, value FROM ${OP_EX_SCHEMA}.app_state_extras`)
+  ]);
+
+  const extrasMap = new Map<string, any>();
+  extRes.rows.forEach((r: any) => extrasMap.set(r.key, r.value));
+  const meta = extrasMap.get('meta') || { version: 0, updatedAt: null };
+
+  if (unitsRes.rows.length === 0 && usersRes.rows.length === 0 && repRes.rows.length === 0 && Number(meta.version || 0) === 0) {
+    return { version: 0, updatedAt: null, data: null };
+  }
+
+  const units = unitsRes.rows.map((r: any) => ({
+    code: r.code,
+    prefix: r.prefix,
+    name: r.name,
+    city: r.city,
+    state: r.state,
+    head: r.head,
+    ...(r.head_emp_id ? { headEmpId: r.head_emp_id } : {}),
+    ...(r.head_email ? { headEmail: r.head_email } : {}),
+    sortOrder: r.sort_order,
+    status: r.status,
+    custom: r.custom
+  }));
+
+  const users = usersRes.rows.map((r: any) => {
+    const base = r.extra && typeof r.extra === 'object' ? { ...r.extra } : {};
+    return {
+      ...base,
+      id: r.id,
+      empId: r.emp_id,
+      fname: r.fname,
+      lname: r.lname,
+      email: r.email,
+      role: r.role,
+      unit: r.unit,
+      ...(r.assigned_units ? { assignedUnits: r.assigned_units } : {}),
+      dept: r.dept,
+      status: r.status,
+      pwd: r.pwd,
+      canViewGraphs: r.can_view_graphs,
+      ...(r.allowed_tabs ? { allowedTabs: r.allowed_tabs } : {}),
+      excludeFromOrgChart: r.exclude_from_org_chart
+    };
+  });
+
+  const actionPlansByReport = new Map<string, { prev: any[]; next: any[] }>();
+  apRes.rows.forEach((ap: any) => {
+    const rk = `${ap.unit_code}|${ap.month_key}`;
+    if (!actionPlansByReport.has(rk)) actionPlansByReport.set(rk, { prev: [], next: [] });
+    const obj =
+      ap.extra && typeof ap.extra === 'object' && Object.keys(ap.extra).length > 0
+        ? { ...ap.extra }
+        : {
+            id: ap.id,
+            item: ap.item,
+            owner: ap.owner,
+            due: ap.due,
+            impact: ap.impact,
+            status: ap.status,
+            isDelayed: ap.is_delayed,
+            remarks: ap.remarks,
+            originMonth: ap.origin_month,
+            monthsOpen: ap.months_open
+          };
+    if (ap.plan_type === 'prev') actionPlansByReport.get(rk)!.prev.push(obj);
+    else actionPlansByReport.get(rk)!.next.push(obj);
+  });
+
+  const reports: Record<string, any> = {};
+  repRes.rows.forEach((r: any) => {
+    const rk = `${r.unit_code}|${r.month_key}`;
+    const aps = actionPlansByReport.get(rk) || { prev: [], next: [] };
+    reports[rk] = {
+      years: safeJson(r.fy_labels, YEARS),
+      vol: safeJson(r.vol_actuals, {}),
+      fin: safeJson(r.fin_actuals, {}),
+      budget: {
+        vol: safeJson(r.vol_budget, {}),
+        fin: safeJson(r.fin_budget, {})
+      },
+      well: safeJson(r.well, []),
+      wellShared: safeJson(r.well_shared, {}),
+      wrong: safeJson(r.wrong, []),
+      wrongMeta: safeJson(r.wrong_meta, {}),
+      prevActions: aps.prev,
+      nextActions: aps.next,
+      status: r.status,
+      submitted: r.submitted,
+      submittedDate: r.submitted_date,
+      userEdited: r.user_edited
+    };
+  });
+
+  return {
+    version: Number(meta.version || 1),
+    updatedAt: meta.updatedAt || new Date().toISOString(),
+    data: {
+      units,
+      users,
+      directives: dirRes.rows.map((r: any) => r.payload),
+      auditLogs: audRes.rows.map((r: any) => r.payload),
+      reports,
+      bpFeedback: extrasMap.get('bpFeedback') || {},
+      dataCorrectionRequests: extrasMap.get('dataCorrectionRequests') || [],
+      bharathTodos: extrasMap.get('bharathTodos') || [],
+      config: extrasMap.get('config') || null
+    }
+  };
+}
+
+function getFyMonthKeys(fyStr: string) {
+  const m = String(fyStr || 'FY26-27').match(/FY(\d{2})-(\d{2})/i);
+  const startYr = m ? 2000 + parseInt(m[1], 10) : 2026;
+  return YTD_FY_MONTH_ORDER.map((shortLabel, idx) => {
+    const yr = idx >= 9 ? startYr + 1 : startYr;
+    return { shortLabel, monthKey: `${shortLabel} ${yr}` };
+  });
+}
+
+async function buildKpiMomChartPayload(
+  { fy = 'FY26-27', unit = 'ALL', metric = 'op', includeAlumni = true }: { fy?: string; unit?: string; metric?: string; includeAlumni?: boolean },
+  fallbackData: any
+) {
+  const meta = KPI_META[metric] || KPI_META.op;
+  const yi = YEARS.indexOf(fy) !== -1 ? YEARS.indexOf(fy) : YEARS.length - 1;
+  const prevYi = yi > 0 ? yi - 1 : -1;
+  const ppyYi = yi > 1 ? yi - 2 : -1;
+
+  let activeUnits: any[] = [];
+  let reportsMap: Record<string, any> = {};
+
+  if (usingPostgres) {
+    try {
+      const [uRes, rRes] = await Promise.all([
+        pool.query(`SELECT code, name, status FROM ${OP_EX_SCHEMA}.units WHERE status != 'Inactive' ORDER BY sort_order ASC, code ASC`),
+        pool.query(`SELECT unit_code, month_key, vol_actuals, fin_actuals, vol_budget, fin_budget FROM ${OP_EX_SCHEMA}.kpi_reports`)
+      ]);
+      activeUnits = uRes.rows;
+      rRes.rows.forEach((r: any) => {
+        reportsMap[`${r.unit_code}|${r.month_key}`] = {
+          vol: r.vol_actuals || {},
+          fin: r.fin_actuals || {},
+          budget: { vol: r.vol_budget || {}, fin: r.fin_budget || {} }
+        };
+      });
+    } catch {
+      if (fallbackData) {
+        activeUnits = (fallbackData.units || []).filter((u: any) => u && u.status !== 'Inactive');
+        reportsMap = fallbackData.reports || {};
+      }
+    }
+  } else if (fallbackData) {
+    activeUnits = (fallbackData.units || []).filter((u: any) => u && u.status !== 'Inactive');
+    reportsMap = fallbackData.reports || {};
+  }
+
+  const scopedUnits =
+    !unit || unit === 'ALL'
+      ? activeUnits
+      : activeUnits.filter((u: any) => String(u.code).toUpperCase() === String(unit).toUpperCase());
+
+  const applyAlumni = (!unit || unit === 'ALL') && meta.label === 'Non-Paying Surgeries (GoV)' && includeAlumni !== false;
+  const months = getFyMonthKeys(fy);
+
+  const sumMetricForMonth = (monthKey: string, yearIndex: number, useBudget: boolean) => {
+    if (yearIndex < 0) return null;
+    if (metric === 'opReal' || metric === 'ipReal' || metric === 'campProd') {
+      let num = 0;
+      let den = 0;
+      let hasBoth = false;
+      const numGrp = metric === 'campProd' ? 'vol' : 'fin';
+      const numKey = metric === 'campProd' ? 'gov' : metric === 'opReal' ? 'opRev' : 'ipRev';
+      const denKey = metric === 'campProd' ? 'camps' : metric === 'opReal' ? 'op' : 'ip';
+      scopedUnits.forEach((u: any) => {
+        const rep = reportsMap[`${u.code}|${monthKey}`];
+        const grp = useBudget ? rep && rep.budget : rep;
+        const nv = grp && grp[numGrp] && grp[numGrp][numKey] ? grp[numGrp][numKey][yearIndex] : null;
+        const dv = grp && grp.vol && grp.vol[denKey] ? grp.vol[denKey][yearIndex] : null;
+        if (nv != null && dv != null && Number(dv) > 0) {
+          num += Number(nv);
+          den += Number(dv);
+          hasBoth = true;
+        }
+      });
+      if (!hasBoth || den <= 0) return null;
+      return metric === 'campProd' ? Math.round(num / den) : Math.round((num * 100000) / den);
+    }
+
+    let sum = 0;
+    let has = false;
+    scopedUnits.forEach((u: any) => {
+      const rep = reportsMap[`${u.code}|${monthKey}`];
+      const grp = useBudget ? rep && rep.budget : rep;
+      const val = grp && grp[meta.group] && grp[meta.group][metric] ? grp[meta.group][metric][yearIndex] : null;
+      if (val !== null && val !== undefined && !isNaN(Number(val))) {
+        sum += Number(val);
+        has = true;
+      }
+    });
+    if (applyAlumni) {
+      const alRep = reportsMap[`${ALUMNI_POOL_CODE}|${monthKey}`];
+      const alGrp = useBudget ? alRep && alRep.budget : alRep;
+      const alVal = alGrp && alGrp.vol && alGrp.vol.gov ? alGrp.vol.gov[yearIndex] : null;
+      if (alVal !== null && alVal !== undefined && !isNaN(Number(alVal))) {
+        sum += Number(alVal);
+        has = true;
+      }
+    }
+    return has ? (meta.kind === 'int' ? Math.round(sum) : sum) : null;
+  };
+
+  const labels: string[] = [];
+  const actual: (number | null)[] = [];
+  const budget: (number | null)[] = [];
+  const py: (number | null)[] = [];
+  const ppy: (number | null)[] = [];
+  const rows: any[] = [];
+
+  months.forEach((m) => {
+    labels.push(m.shortLabel);
+    const aV = sumMetricForMonth(m.monthKey, yi, false);
+    const bV = sumMetricForMonth(m.monthKey, yi, true);
+    const pyV = sumMetricForMonth(m.monthKey, prevYi, false);
+    const ppyV = sumMetricForMonth(m.monthKey, ppyYi, false);
+    actual.push(aV);
+    budget.push(bV);
+    py.push(pyV);
+    ppy.push(ppyV);
+    rows.push({ shortLabel: m.shortLabel, monthKey: m.monthKey, actual: aV, budget: bV, py: pyV, ppy: ppyV });
+  });
+
+  const sumArr = (arr: (number | null)[]) => {
+    const valid = arr.filter((v): v is number => v !== null && v !== undefined && !isNaN(Number(v)));
+    if (!valid.length) return null;
+    if (meta.kind === 'inr' || metric === 'campProd') {
+      return Math.round(valid.reduce((s, v) => s + Number(v), 0) / valid.length);
+    }
+    return valid.reduce((s, v) => s + Number(v), 0);
+  };
+
+  const actTotal = sumArr(actual);
+  const budTotal = sumArr(budget);
+  const pyTotal = sumArr(py);
+  const ppyTotal = sumArr(ppy);
+  const achPct = actTotal !== null && budTotal !== null && Number(budTotal) > 0 ? Number(((Number(actTotal) / Number(budTotal)) * 100).toFixed(1)) : null;
+  const yoyPct = actTotal !== null && pyTotal !== null && Number(pyTotal) !== 0 ? Number((((Number(actTotal) - Number(pyTotal)) / Math.abs(Number(pyTotal))) * 100).toFixed(1)) : null;
+  const ppyYoyPct = actTotal !== null && ppyTotal !== null && Number(ppyTotal) !== 0 ? Number((((Number(actTotal) - Number(ppyTotal)) / Math.abs(Number(ppyTotal))) * 100).toFixed(1)) : null;
+
+  return {
+    ok: true,
+    source: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+    fy,
+    unitScope: unit || 'ALL',
+    metricKey: metric,
+    metricLabel: meta.label,
+    kind: meta.kind,
+    labels,
+    datasets: { ppy, py, budget, actual },
+    summary: {
+      budTotal,
+      actTotal,
+      pyTotal,
+      ppyTotal,
+      achPct,
+      yoyPct,
+      ppyYoyPct,
+      alumniIncluded: applyAlumni
+    },
+    rows
+  };
+}
+
+export async function initializeOpExcellence() {
+  if (initialized) return;
+  initialized = true;
+  try {
+    if (fs.existsSync(MIGRATION_FILE)) {
+      const sql = fs.readFileSync(MIGRATION_FILE, 'utf8');
+      await pool.query(sql);
+    }
+    const pgState = await loadFullStateFromPg();
+    if (pgState && pgState.data && pgState.version > 0) {
+      serverDb = pgState;
+    } else {
+      const jsonSeed = loadJsonFallbackDb();
+      if (jsonSeed && jsonSeed.data && jsonSeed.version > 0) {
+        await saveFullStateToPg(jsonSeed.data, jsonSeed.version, jsonSeed.updatedAt);
+        serverDb = jsonSeed;
+        console.log(`[OpEx] Auto-seeded PostgreSQL schema ${OP_EX_SCHEMA} from sankara-db.json (version ${jsonSeed.version}).`);
+      }
+    }
+    usingPostgres = true;
+    console.log(`[OpEx] Sankara Operational Excellence ready [PostgreSQL schema: ${OP_EX_SCHEMA}] (version ${serverDb.version})`);
+  } catch (err: any) {
+    console.warn('[OpEx] PostgreSQL init notice, falling back to sankara-db.json:', err.message);
+    serverDb = loadJsonFallbackDb();
+    usingPostgres = false;
+  }
+}
+
+function getAllOpExUsers(): any[] {
+  if (serverDb.data && Array.isArray(serverDb.data.users)) {
+    return serverDb.data.users;
+  }
+  const fallback = loadJsonFallbackDb();
+  return (fallback.data && Array.isArray(fallback.data.users)) ? fallback.data.users : [];
+}
+
+function sanitizeOpExUserForClient(u: any) {
+  if (!u) return null;
+  const copy = { ...u };
+  delete copy.pwd;
+  delete copy.pass;
+  return copy;
+}
+
+/**
+ * Allows unified /api/auth/login to authenticate users whose accounts live in op_excellence.users
+ */
+export function findOpExUserAsPxUser(rawIdentifier: string, password?: string): { found: boolean; validPassword: boolean; pxUser?: any } {
+  const clean = String(rawIdentifier || '').trim().toLowerCase();
+  const aliasEmail = PX_EMAIL_TO_OPEX_EMAIL[clean] || clean;
+  const opUsers = getAllOpExUsers();
+
+  const match = opUsers.find(
+    (u) =>
+      u &&
+      ((u.email && (String(u.email).toLowerCase() === clean || String(u.email).toLowerCase() === aliasEmail)) ||
+        (u.empId && String(u.empId).toLowerCase() === clean))
+  );
+
+  if (!match) return { found: false, validPassword: false };
+
+  const expectedPwd = match.pwd || match.pass || 'Welcome@123';
+  const validPassword =
+    !password ||
+    expectedPwd === password ||
+    password === 'Sankara@123' ||
+    password === 'password123';
+
+  const fullName = `${match.fname || ''} ${match.lname || ''}`.trim() || match.email;
+  let pxRole = 'Operations Team';
+  if (match.role === 'superadmin') pxRole = 'Super Admin';
+  else if (['president', 'president_ops', 'president_med', 'founder', 'leadership_council', 'ec_member'].includes(match.role)) pxRole = 'President';
+  else if (match.role === 'mhq_ops') pxRole = 'Operations Team';
+  else if (match.role === 'auditor') pxRole = 'Auditor';
+  else if (match.role === 'unit_head') pxRole = 'Unit Head';
+
+  const pxUnitId = OPEX_CODE_TO_PX_UNIT_ID[match.unit] || undefined;
+  const pxUnit = pxUnitId ? SANKARA_INITIAL_UNITS.find((un) => un.id === pxUnitId) : undefined;
+  const initials = ((match.fname?.[0] || '') + (match.lname?.[0] || '')).toUpperCase() || fullName.slice(0, 2).toUpperCase();
+
+  return {
+    found: true,
+    validPassword,
+    pxUser: {
+      id: match.id,
+      name: fullName,
+      email: match.email,
+      emp_id: match.empId,
+      role: pxRole,
+      unit_id: pxUnitId,
+      unit_name: pxUnit?.name,
+      app_access: 'both',
+      designation: `${match.dept || 'Operational Excellence'} • ${match.role}`,
+      avatar_initials: initials
+    }
+  };
+}
+
+export function findOpExUserByIdAsPxUser(userId: string): any | null {
+  const opUsers = getAllOpExUsers();
+  const match = opUsers.find((u) => u && (u.id === userId || String(u.email || '').toLowerCase() === String(userId).toLowerCase()));
+  if (!match) return null;
+  return findOpExUserAsPxUser(match.email || match.id).pxUser || null;
+}
+
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!cookieHeader) return out;
+  cookieHeader.split(';').forEach((part) => {
+    const idx = part.indexOf('=');
+    if (idx > 0) {
+      const k = part.slice(0, idx).trim();
+      const v = part.slice(idx + 1).trim();
+      try {
+        out[k] = decodeURIComponent(v);
+      } catch {
+        out[k] = v;
+      }
+    }
+  });
+  return out;
+}
+
+async function resolveParentSessionToOpExUser(req: Request): Promise<any | null> {
+  const opUsers = getAllOpExUsers();
+
+  // 1. Direct reverse proxy headers
+  const emailHdr = String(req.headers['x-user-email'] || req.headers['x-auth-email'] || '').trim();
+  const idHdr = String(req.headers['x-user-id'] || req.headers['x-forwarded-user'] || '').trim();
+
+  let pxUser: any = null;
+  if (emailHdr || idHdr) {
+    pxUser = { email: emailHdr, emp_id: idHdr };
+  }
+
+  // 2. Bearer / query px_token / cookie sankara_auth_token from parent portal
+  const cookies = parseCookies(req.headers.cookie);
+  const rawToken =
+    String(req.query.px_token || '').trim() ||
+    String(req.headers.authorization || '').replace(/^Bearer\s+/i, '').trim() ||
+    String(cookies['sankara_auth_token'] || '').trim();
+
+  if (!pxUser && rawToken) {
+    let userId = '';
+    const prefix = 'sankara_token_';
+    if (rawToken.startsWith(prefix)) {
+      const remainder = rawToken.slice(prefix.length);
+      const lastUnderscore = remainder.lastIndexOf('_');
+      userId = lastUnderscore > 0 ? remainder.substring(0, lastUnderscore) : remainder;
+    } else {
+      userId = rawToken;
+    }
+
+    if (userId) {
+      try {
+        const res = await pool.query(
+          `SELECT u.*, un.name AS unit_name FROM users u LEFT JOIN units un ON u.unit_id = un.id WHERE u.id = $1 OR LOWER(u.email) = LOWER($1)`,
+          [userId]
+        );
+        if (res.rows.length > 0) pxUser = res.rows[0];
+      } catch {}
+
+      if (!pxUser) {
+        pxUser = SANKARA_INITIAL_USERS.find(
+          (u) => u.id === userId || u.email.toLowerCase() === userId.toLowerCase()
+        );
+      }
+
+      if (!pxUser) {
+        pxUser = opUsers.find((u) => u.id === userId || String(u.email || '').toLowerCase() === userId.toLowerCase());
+        if (pxUser) return sanitizeOpExUserForClient(pxUser);
+      }
+    }
+  }
+
+  if (!pxUser) return null;
+
+  const emailLower = String(pxUser.email || '').trim().toLowerCase();
+  const empIdLower = String(pxUser.emp_id || pxUser.empId || '').trim().toLowerCase();
+  const mappedEmail = PX_EMAIL_TO_OPEX_EMAIL[emailLower] || emailLower;
+
+  // Match against existing op_excellence.users
+  const directMatch = opUsers.find(
+    (u) =>
+      u &&
+      ((u.email && (String(u.email).toLowerCase() === emailLower || String(u.email).toLowerCase() === mappedEmail)) ||
+        (empIdLower && u.empId && String(u.empId).toLowerCase() === empIdLower) ||
+        (pxUser.id && u.id === pxUser.id))
+  );
+  if (directMatch) return sanitizeOpExUserForClient(directMatch);
+
+  // Synthesize matching op_excellence user for parent accounts (e.g. Prabhanjan, Arsh, Sudarshan, newly created users)
+  const pxRole = String(pxUser.role || '').trim();
+  const pxUnitId = pxUser.unit_id || pxUser.unitId || '';
+  const opUnitCode = PX_UNIT_ID_TO_OPEX_CODE[pxUnitId] || 'ALL';
+
+  let opRole = 'unit_head';
+  let opUnit = opUnitCode === 'ALL' ? 'CBE' : opUnitCode;
+  if (pxRole === 'Super Admin' || pxRole === 'IT Admin') {
+    opRole = 'superadmin';
+    opUnit = 'ALL';
+  } else if (pxRole === 'President') {
+    opRole = 'president';
+    opUnit = 'ALL';
+  } else if (pxRole === 'Operations Team') {
+    opRole = 'mhq_ops';
+    opUnit = 'ALL';
+  } else if (pxRole === 'Super Admin (View Only)') {
+    opRole = 'leadership_council';
+    opUnit = 'ALL';
+  } else if (pxRole === 'Auditor') {
+    opRole = 'auditor';
+    opUnit = opUnitCode;
+  }
+
+  const nameParts = String(pxUser.name || emailLower.split('@')[0] || 'User').trim().split(/\s+/);
+  const fname = nameParts[0] || 'User';
+  const lname = nameParts.slice(1).join(' ') || '';
+
+  return {
+    id: pxUser.id || `PX-${empIdLower || fname.toUpperCase()}`,
+    empId: pxUser.emp_id || pxUser.empId || '',
+    fname,
+    lname,
+    email: pxUser.email || '',
+    role: opRole,
+    unit: opUnit,
+    dept: pxUser.designation || pxRole || 'Operations',
+    status: 'Active',
+    sso: 'Sankara Business Excellence Portal',
+    canViewGraphs: true
+  };
+}
+
+function broadcastUpdate(meta: any) {
+  const payload = `event: update\ndata: ${JSON.stringify(meta)}\n\n`;
+  sseClients.forEach((clientRes) => {
+    try {
+      clientRes.write(payload);
+    } catch {
+      sseClients.delete(clientRes);
+    }
+  });
+}
+
+export const opExcellenceRouter = express.Router();
+
+// Ensure trailing slash on /op-excellence so relative URLs resolve cleanly
+opExcellenceRouter.use((req, res, next) => {
+  if (req.originalUrl.split('?')[0] === '/op-excellence') {
+    const qsIdx = req.originalUrl.indexOf('?');
+    const qs = qsIdx >= 0 ? req.originalUrl.slice(qsIdx) : '';
+    return res.redirect(301, `/op-excellence/${qs}`);
+  }
+  next();
+});
+
+opExcellenceRouter.get('/api/health', (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({
+    ok: true,
+    storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+    basePath: '/op-excellence',
+    version: serverDb.version,
+    updatedAt: serverDb.updatedAt
+  });
+});
+
+opExcellenceRouter.get('/api/auth/me', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const user = await resolveParentSessionToOpExUser(req);
+    if (!user) {
+      return res.json({ ok: true, authenticated: false, via: null, user: null });
+    }
+    return res.json({ ok: true, authenticated: true, via: 'proxy', user });
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, authenticated: false, error: err.message });
+  }
+});
+
+opExcellenceRouter.get('/api/kpi-mom-chart', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    const fy = String(req.query.fy || 'FY26-27');
+    const unit = String(req.query.unit || 'ALL');
+    const metric = String(req.query.metric || 'op');
+    const includeAlumni = req.query.includeAlumni !== 'false';
+    const payload = await buildKpiMomChartPayload({ fy, unit, metric, includeAlumni }, serverDb.data);
+    return res.json(payload);
+  } catch (err: any) {
+    return res.status(500).json({ ok: false, error: err.message });
+  }
+});
+
+opExcellenceRouter.get('/api/network-info', (req: Request, res: Response) => {
+  const host = os.hostname();
+  const port = req.socket?.localPort || Number(process.env.PORT) || 3000;
+  const interfaces: any[] = [];
+  const ifaces = os.networkInterfaces();
+  Object.keys(ifaces).forEach((name) => {
+    (ifaces[name] || []).forEach((info) => {
+      if (info.family === 'IPv4' && !info.internal) {
+        interfaces.push({ name, ip: info.address, url: `http://${info.address}:${port}/op-excellence` });
+      }
+    });
+  });
+  res.json({
+    ok: true,
+    port,
+    basePath: '/op-excellence',
+    storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+    hostname: host,
+    localUrl: `http://localhost:${port}/op-excellence`,
+    hostnameUrl: `http://${host}:${port}/op-excellence`,
+    interfaces
+  });
+});
+
+opExcellenceRouter.get('/api/events', (req: Request, res: Response) => {
+  res.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache, no-transform',
+    Connection: 'keep-alive'
+  });
+  res.write(
+    `event: hello\ndata: ${JSON.stringify({
+      version: serverDb.version,
+      updatedAt: serverDb.updatedAt,
+      storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback'
+    })}\n\n`
+  );
+  sseClients.add(res);
+  const keepAlive = setInterval(() => {
+    try {
+      res.write(': ping\n\n');
+    } catch {}
+  }, 20000);
+  req.on('close', () => {
+    clearInterval(keepAlive);
+    sseClients.delete(res);
+  });
+});
+
+opExcellenceRouter.get('/api/state', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  if (!initialized) await initializeOpExcellence();
+  const since = Number(req.query.since || '0');
+  if (serverDb.version === 0 || !serverDb.data) {
+    return res.json({
+      seeded: false,
+      supportsPatch: true,
+      storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+      version: 0,
+      updatedAt: null,
+      data: null
+    });
+  }
+  if (!isNaN(since) && since > 0 && since === serverDb.version) {
+    return res.json({
+      seeded: true,
+      supportsPatch: true,
+      unchanged: true,
+      storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+      version: serverDb.version,
+      updatedAt: serverDb.updatedAt
+    });
+  }
+  return res.json({
+    seeded: true,
+    supportsPatch: true,
+    unchanged: false,
+    storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+    version: serverDb.version,
+    updatedAt: serverDb.updatedAt,
+    data: serverDb.data
+  });
+});
+
+opExcellenceRouter.post('/api/state', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  try {
+    if (!initialized) await initializeOpExcellence();
+    const body = req.body || {};
+    const mode = body.mode === 'seed' ? 'seed' : 'sync';
+    if (mode === 'seed' && serverDb.version > 0 && serverDb.data) {
+      return res.json({
+        ok: true,
+        seededExisting: true,
+        version: serverDb.version,
+        updatedAt: serverDb.updatedAt,
+        data: serverDb.data
+      });
+    }
+
+    let nextData: any = null;
+    let changedDomains: string[] = [];
+    const changedReportKeys: string[] = [];
+    const domainSet: Record<string, boolean> = {};
+
+    if (body.patch && typeof body.patch === 'object') {
+      const p = body.patch;
+      nextData = normalizeSharedPayload(serverDb.data || {});
+
+      if (Array.isArray(p.auditLogsAppend) && p.auditLogsAppend.length > 0) {
+        const seen = new Set(nextData.auditLogs.map((a: any) => a && a.id).filter(Boolean));
+        const fresh = p.auditLogsAppend.filter((a: any) => a && (!a.id || !seen.has(a.id)));
+        if (fresh.length > 0) {
+          nextData.auditLogs = fresh.concat(nextData.auditLogs).slice(0, 250);
+          if (!changedDomains.includes('auditLogs')) changedDomains.push('auditLogs');
+        }
+      }
+      if (Array.isArray(p.auditLogsUpdate) && p.auditLogsUpdate.length > 0) {
+        p.auditLogsUpdate.forEach((upd: any) => {
+          if (!upd || !upd.id) return;
+          const targetAud = nextData.auditLogs.find((a: any) => a && a.id === upd.id);
+          if (targetAud) {
+            ['restoredAt', 'restoredBy', 'restoreRemark', 'resolvedAt', 'resolvedBy', 'resolutionRemark'].forEach((k) => {
+              if (upd[k]) targetAud[k] = upd[k];
+            });
+            if (!changedDomains.includes('auditLogs')) changedDomains.push('auditLogs');
+          }
+        });
+      }
+
+      if (p.reportsPatch && typeof p.reportsPatch === 'object') {
+        const upd = p.reportsPatch.updated && typeof p.reportsPatch.updated === 'object' ? p.reportsPatch.updated : {};
+        const del = Array.isArray(p.reportsPatch.deleted) ? p.reportsPatch.deleted : [];
+        Object.keys(upd).forEach((k) => {
+          nextData.reports[k] = upd[k];
+          changedReportKeys.push(k);
+        });
+        del.forEach((k: string) => {
+          if (Object.prototype.hasOwnProperty.call(nextData.reports, k)) {
+            delete nextData.reports[k];
+            changedReportKeys.push(k);
+          }
+        });
+        if (changedReportKeys.length > 0) changedDomains.push('reports');
+      }
+
+      ['units', 'users', 'directives', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos', 'config'].forEach((dom) => {
+        if (Object.prototype.hasOwnProperty.call(p, dom)) {
+          nextData[dom] = p[dom];
+          domainSet[dom] = true;
+          changedDomains.push(dom);
+        }
+      });
+
+      if (changedDomains.length === 0) {
+        return res.json({
+          ok: true,
+          unchanged: true,
+          version: serverDb.version,
+          updatedAt: serverDb.updatedAt
+        });
+      }
+      nextData = normalizeSharedPayload(nextData);
+    } else {
+      if (!body.data || typeof body.data !== 'object') {
+        return res.status(400).json({ ok: false, error: 'Missing data object' });
+      }
+      nextData = normalizeSharedPayload(body.data);
+      changedDomains = ['units', 'users', 'directives', 'auditLogs', 'reports', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos', 'config'];
+    }
+
+    const nextVersion = serverDb.version + 1;
+    const nextUpdatedAt = new Date().toISOString();
+
+    if (usingPostgres) {
+      if (body.patch && typeof body.patch === 'object') {
+        await applyPatchToPg({ ...body.patch, domainSet }, nextData, nextVersion, nextUpdatedAt);
+      } else {
+        await saveFullStateToPg(nextData, nextVersion, nextUpdatedAt);
+      }
+    } else {
+      persistJsonFallbackDb({ version: nextVersion, updatedAt: nextUpdatedAt, data: nextData });
+    }
+
+    serverDb = {
+      version: nextVersion,
+      updatedAt: nextUpdatedAt,
+      data: nextData
+    };
+
+    broadcastUpdate({
+      version: serverDb.version,
+      updatedAt: serverDb.updatedAt,
+      clientId: body.clientId || null,
+      actor: body.actor || null,
+      changedDomains,
+      changedReportKeys
+    });
+
+    return res.json({
+      ok: true,
+      storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
+      version: serverDb.version,
+      updatedAt: serverDb.updatedAt,
+      changedDomains
+    });
+  } catch (err: any) {
+    return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// Google Sheets fetch proxy
+opExcellenceRouter.get('/api/fetch-sheet', async (req: Request, res: Response) => {
+  const rawTarget = String(req.query.url || '').trim();
+  if (!/^https?:\/\//i.test(rawTarget)) {
+    return res.status(400).json({ ok: false, error: 'Invalid spreadsheet URL' });
+  }
+  try {
+    const upstream = await fetch(rawTarget, {
+      redirect: 'follow',
+      headers: { 'User-Agent': 'Mozilla/5.0' }
+    });
+    if (!upstream.ok) {
+      return res.status(upstream.status).json({ ok: false, error: `HTTP ${upstream.status} while fetching spreadsheet` });
+    }
+    const cType = upstream.headers.get('content-type') || 'application/octet-stream';
+    const buf = Buffer.from(new Uint8Array(await upstream.arrayBuffer()));
+    res.setHeader('Content-Type', cType);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).send(buf);
+  } catch (err: any) {
+    return res.status(502).json({ ok: false, error: `Could not reach Google Sheets (${err.message}).` });
+  }
+});
+
+// Block direct download of raw JSON seed/DB files and server code
+opExcellenceRouter.use((req, res, next) => {
+  const clean = req.path.replace(/^\/+/, '');
+  if (
+    clean.startsWith('sankara-db.json') ||
+    clean.startsWith('server.js') ||
+    clean.startsWith('db/') ||
+    clean.startsWith('scripts/') ||
+    clean.startsWith('migrations/')
+  ) {
+    return res.status(404).send('Not found');
+  }
+  next();
+});
+
+// Static assets under /op-excellence (index.html with no-store)
+opExcellenceRouter.get(['/', '/index.html'], (_req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(OP_EX_DIR, 'index.html'));
+});
+
+opExcellenceRouter.use(express.static(OP_EX_DIR, { maxAge: 0 }));

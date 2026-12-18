@@ -21,7 +21,7 @@ import {
 
 interface PortalSelectorProps {
   currentUser: User;
-  onSelectPortal: (portal: '5s' | 'bottleneck' | 'staff') => void;
+  onSelectPortal: (portal: '5s' | 'bottleneck' | 'op_excellence' | 'staff') => void;
   onLogout: () => void;
   onOpenProfile: () => void;
 }
@@ -45,25 +45,27 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
     roleLower.includes('incharge') ||
     roleLower.includes('department');
 
-  // Strict bidirectional app locking:
-  // - 5S-only roles or users with appAccess='fives' are strictly LOCKED out of Bottleneck
-  // - Users with appAccess='bottleneck' are strictly LOCKED out of 5S
-  // - Users with appAccess='both' or Super Admin have access to both
+  // Strict bidirectional / tri-module app locking:
+  // - 5S-only roles or users with appAccess='fives' are locked to 5S
+  // - Users with appAccess='bottleneck' are locked to Bottleneck
+  // - Users with appAccess='op_excellence' are locked to Sankara Operational Excellence
+  // - Users with appAccess='all' or 'both' (or Super Admin / no restriction) have access to all 3 modules
+  const accessVal = currentUser.appAccess;
+  const hasFullModuleAccess = isSuperAdmin || accessVal === 'all' || accessVal === 'both' || !accessVal;
+
   const canAccess5S =
     isSuperAdmin ||
     is5SOnlyRole ||
-    (currentUser.appAccess !== 'bottleneck' &&
-      (currentUser.appAccess === 'fives' ||
-        currentUser.appAccess === 'both' ||
-        !currentUser.appAccess));
+    accessVal === 'fives' ||
+    hasFullModuleAccess;
 
   const canAccessBottleneck =
     isSuperAdmin ||
-    (!is5SOnlyRole &&
-      currentUser.appAccess !== 'fives' &&
-      (currentUser.appAccess === 'bottleneck' ||
-        currentUser.appAccess === 'both' ||
-        !currentUser.appAccess));
+    (!is5SOnlyRole && (accessVal === 'bottleneck' || hasFullModuleAccess));
+
+  const canAccessOpExcellence =
+    isSuperAdmin ||
+    (!is5SOnlyRole && (accessVal === 'op_excellence' || hasFullModuleAccess));
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col justify-between selection:bg-orange-500 selection:text-white relative font-sans">
       
@@ -142,8 +144,8 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
           </p>
         </div>
 
-        {/* 2 Interactive Portal Cards (Light UI with Orange Gradient Styling) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-8 max-w-5xl mx-auto w-full">
+        {/* 3 Interactive Portal Cards (All 3 Operations Modules) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7 max-w-6xl mx-auto w-full">
           
           {/* Card 1: 5S : Rapid Transformation Initiative */}
           <div
@@ -319,13 +321,99 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
             </div>
           </div>
 
+          {/* Card 3: Sankara Operational Excellence Platform */}
+          <div
+            onClick={() => onSelectPortal('op_excellence')}
+            className={`group relative bg-gradient-to-br border-2 rounded-3xl p-6 sm:p-8 transition-all duration-300 shadow-xl hover:shadow-2xl cursor-pointer flex flex-col justify-between overflow-hidden md:col-span-2 lg:col-span-1 ${
+              canAccessOpExcellence
+                ? 'from-white via-teal-50/30 to-sky-50/40 hover:to-teal-50/60 border-teal-300 hover:border-[#0F4C5C] hover:shadow-teal-900/10'
+                : 'from-white via-rose-50/20 to-rose-50/30 border-rose-200/80 hover:border-rose-400 hover:shadow-rose-500/10'
+            }`}
+          >
+            {/* Top Teal / Navy Bar */}
+            <div
+              className={`absolute top-0 left-0 right-0 h-1.5 ${
+                canAccessOpExcellence
+                  ? 'bg-gradient-to-r from-[#0B192C] via-[#0F4C5C] to-[#F58220]'
+                  : 'bg-gradient-to-r from-rose-400 to-rose-600'
+              }`}
+            />
+
+            {/* Ambient glow */}
+            <div className="absolute -top-12 -right-12 w-44 h-44 bg-teal-500/15 rounded-full blur-2xl pointer-events-none group-hover:bg-teal-500/25 transition-all duration-500" />
+
+            <div>
+              <div className="flex items-center justify-between mb-5">
+                <div
+                  className={`w-13 h-13 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-300 ${
+                    canAccessOpExcellence
+                      ? 'bg-gradient-to-br from-[#0B192C] via-[#0F4C5C] to-teal-600 shadow-teal-900/25'
+                      : 'bg-gradient-to-br from-rose-500 to-rose-700 shadow-rose-500/20'
+                  }`}
+                >
+                  {canAccessOpExcellence ? <TrendingUp className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
+                </div>
+
+                {canAccessOpExcellence ? (
+                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-teal-100 text-[#0F4C5C] border border-teal-300/90 flex items-center gap-1.5 shadow-2xs">
+                    <span className="w-2 h-2 rounded-full bg-teal-600 animate-pulse" />
+                    KPI &amp; Governance
+                  </span>
+                ) : (
+                  <span className="px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1.5 shadow-2xs">
+                    <Lock className="w-3 h-3 text-rose-600" />
+                    Access Restricted
+                  </span>
+                )}
+              </div>
+
+              <h3 className="text-xl sm:text-2xl font-black text-slate-900 group-hover:text-[#0F4C5C] transition-colors mb-2.5 flex items-center gap-2">
+                Sankara Operational Excellence
+              </h3>
+
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 font-medium">
+                Executive monthly performance governance, 5-year KPI trend &amp; forecast analytics, 6-slide review decks, and coordinated action tracking.
+              </p>
+
+              <div className="space-y-2 mb-6 bg-teal-50/50 p-3.5 rounded-2xl border border-teal-100/80">
+                <div className="flex items-center gap-2.5 text-xs text-slate-800 font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
+                  <span>Network Matrix, All-KPI MoM &amp; Performance Forecast</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-xs text-slate-800 font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
+                  <span>6-Slide Unit Review Deck &amp; .PPTX / .XLSX Export</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-xs text-slate-800 font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
+                  <span>Monthly Data Entry, Directives &amp; Best Practices</span>
+                </div>
+              </div>
+            </div>
+
+            <div
+              className={`pt-4 border-t flex items-center justify-between font-black text-xs sm:text-sm group-hover:translate-x-1 transition-transform ${
+                canAccessOpExcellence
+                  ? 'border-teal-100 text-[#0F4C5C]'
+                  : 'border-rose-100 text-rose-600'
+              }`}
+            >
+              <span>
+                {canAccessOpExcellence
+                  ? 'Launch Operational Excellence'
+                  : '🔒 Locked • Click to view access details'}
+              </span>
+              <ArrowRight className="w-4 h-4" />
+            </div>
+          </div>
+
         </div>
 
         {/* Super Admin Exclusive: Hospital Staff Directory & User Access Control */}
         {isSuperAdmin && (
           <div
             onClick={() => onSelectPortal('staff')}
-            className="mt-6 sm:mt-8 max-w-5xl mx-auto w-full group relative bg-white hover:bg-gradient-to-r hover:from-white hover:via-purple-50/30 hover:to-indigo-50/40 border-2 border-slate-200 hover:border-purple-400 rounded-3xl p-5 sm:p-6 transition-all duration-300 shadow-md hover:shadow-xl cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden"
+            className="mt-6 sm:mt-8 max-w-6xl mx-auto w-full group relative bg-white hover:bg-gradient-to-r hover:from-white hover:via-purple-50/30 hover:to-indigo-50/40 border-2 border-slate-200 hover:border-purple-400 rounded-3xl p-5 sm:p-6 transition-all duration-300 shadow-md hover:shadow-xl cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden"
           >
             <div className="absolute top-0 left-0 bottom-0 w-2 bg-gradient-to-b from-purple-600 to-indigo-600" />
 

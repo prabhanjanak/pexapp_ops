@@ -24,6 +24,7 @@ import { SuperAdminView } from './components/SuperAdminView';
 import { AuditLogModal } from './components/AuditLogModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ApplicationLockedScreen } from './components/ApplicationLockedScreen';
+import { OpExcellenceView } from './components/OpExcellenceView';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { CheckCircle2, AlertTriangle, RefreshCw, X } from 'lucide-react';
 
@@ -141,6 +142,9 @@ export default function App() {
     localStorage.removeItem('sankara_5s_token');
     localStorage.removeItem('sankara_5s_user');
     sessionStorage.clear();
+    if (typeof document !== 'undefined') {
+      document.cookie = 'sankara_auth_token=; path=/; max-age=0';
+    }
     setCurrentUser(null);
     setPortalView('portal');
     addToast('Logged out successfully', 'info');
@@ -151,6 +155,7 @@ export default function App() {
     localStorage.removeItem('sankara_5s_auth_user');
     localStorage.removeItem('sankara_5s_token');
     localStorage.removeItem('sankara_5s_user');
+    sessionStorage.removeItem('sankara_active_session_v9');
     setCurrentUser(user);
     if (user.unitId) {
       setSelectedUnitId(user.unitId);
@@ -161,6 +166,8 @@ export default function App() {
       setPortalView('5s');
     } else if (user.appAccess === 'bottleneck') {
       setPortalView('bottleneck');
+    } else if (user.appAccess === 'op_excellence') {
+      setPortalView('op_excellence');
     } else {
       setPortalView('portal');
     }
@@ -416,35 +423,39 @@ export default function App() {
     roleLower.includes('incharge') ||
     roleLower.includes('department');
 
-  // Strict bidirectional app locking:
-  // - 5S-only roles or users with appAccess='fives' are strictly LOCKED out of Bottleneck
-  // - Users with appAccess='bottleneck' are strictly LOCKED out of 5S
-  // - Users with appAccess='both' or Super Admin have access to both
+  const accessVal = currentUser.appAccess;
+  const hasFullModuleAccess = isSuperAdmin || accessVal === 'all' || accessVal === 'both' || !accessVal;
+
   const canAccessBottleneck =
     isSuperAdmin ||
-    (!is5SOnlyRole &&
-      currentUser.appAccess !== 'fives' &&
-      (currentUser.appAccess === 'bottleneck' ||
-        currentUser.appAccess === 'both' ||
-        !currentUser.appAccess));
+    (!is5SOnlyRole && (accessVal === 'bottleneck' || hasFullModuleAccess));
 
   const canAccess5S =
     isSuperAdmin ||
     is5SOnlyRole ||
-    (currentUser.appAccess !== 'bottleneck' &&
-      (currentUser.appAccess === 'fives' ||
-        currentUser.appAccess === 'both' ||
-        !currentUser.appAccess));
+    accessVal === 'fives' ||
+    hasFullModuleAccess;
+
+  const canAccessOpExcellence =
+    isSuperAdmin ||
+    (!is5SOnlyRole && (accessVal === 'op_excellence' || hasFullModuleAccess));
+
+  const getAllowedFallbackApp = (): '5s' | 'bottleneck' | 'op_excellence' => {
+    if (canAccessOpExcellence) return 'op_excellence';
+    if (canAccessBottleneck) return 'bottleneck';
+    return '5s';
+  };
 
   // Step 3: Render 5S Kaizen Audit In-Progress View (Guarded)
   if (portalView === '5s') {
     if (!canAccess5S) {
+      const allowed = getAllowedFallbackApp();
       return (
         <ApplicationLockedScreen
           attemptedApp="5s"
-          allowedApp="bottleneck"
+          allowedApp={allowed}
           currentUser={currentUser}
-          onNavigateToAllowed={() => setPortalView('bottleneck')}
+          onNavigateToAllowed={() => setPortalView(allowed)}
           onBackToPortal={() => setPortalView('portal')}
           onLogout={handleLogout}
         />
@@ -457,6 +468,33 @@ export default function App() {
         onBack={() => setPortalView('portal')}
         onLogout={handleLogout}
       />
+    );
+  }
+
+  // Step 3c: Render Module 3 — Sankara Operational Excellence Platform (Guarded)
+  if (portalView === 'op_excellence') {
+    if (!canAccessOpExcellence) {
+      const allowed = getAllowedFallbackApp();
+      return (
+        <ApplicationLockedScreen
+          attemptedApp="op_excellence"
+          allowedApp={allowed}
+          currentUser={currentUser}
+          onNavigateToAllowed={() => setPortalView(allowed)}
+          onBackToPortal={() => setPortalView('portal')}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    return (
+      <ErrorBoundary fallbackTitle="Sankara Operational Excellence Workspace Notice">
+        <OpExcellenceView
+          currentUser={currentUser}
+          onBack={() => setPortalView('portal')}
+          onLogout={handleLogout}
+        />
+      </ErrorBoundary>
     );
   }
 
@@ -482,12 +520,13 @@ export default function App() {
 
   // Step 4: Render Full Bottleneck (PPE) Workspace with Left Sidebar Pane (Guarded)
   if (!canAccessBottleneck) {
+    const allowed = getAllowedFallbackApp();
     return (
       <ApplicationLockedScreen
         attemptedApp="bottleneck"
-        allowedApp="5s"
+        allowedApp={allowed}
         currentUser={currentUser}
-        onNavigateToAllowed={() => setPortalView('5s')}
+        onNavigateToAllowed={() => setPortalView(allowed)}
         onBackToPortal={() => setPortalView('portal')}
         onLogout={handleLogout}
       />

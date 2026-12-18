@@ -1,0 +1,13 @@
+{
+  "name": "sankara-op-excellence",
+  "version": "5.0.0",
+  "description": "Sankara Operational Excellence Platform — PostgreSQL (op_excellence schema) + Sub-path & Reverse-Proxy Ready",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed-postgres.js"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

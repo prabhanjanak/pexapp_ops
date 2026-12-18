@@ -185,7 +185,7 @@ export type UserRole =
   | 'Auditor' 
   | 'Super Admin (View Only)';
 
-export type AppAccessType = 'both' | 'bottleneck' | 'fives';
+export type AppAccessType = 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
 
 export interface User {
   id: string;
@@ -264,7 +264,7 @@ export interface OrgStats {
 }
 
 // Module Portal selection
-export type PortalView = 'portal' | '5s' | 'bottleneck' | 'staff';
+export type PortalView = 'portal' | '5s' | 'bottleneck' | 'op_excellence' | 'staff';
 
 // Tab navigation definitions for role workspaces in the left sidebar
 export type UnitHeadTab = 'dashboard' | 'bottlenecks' | 'completed' | 'analytics' | 'profile';

@@ -3,6 +3,7 @@ import nodemailer from 'nodemailer';
 import fs from 'fs';
 import path from 'path';
 import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS, SANKARA_INITIAL_UNIT_EMPLOYEES } from './db.js';
+import { findOpExUserAsPxUser, findOpExUserByIdAsPxUser } from './opExcellence.js';
 
 export const router = Router();
 
@@ -566,6 +567,22 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     }
   }
 
+  // Fallback to op_excellence.users if account lives in Sankara Operational Excellence module
+  if (!user) {
+    const opRes = findOpExUserAsPxUser(rawKey, password);
+    if (opRes.found) {
+      if (!opRes.validPassword) {
+        return res.status(401).json({ error: 'Invalid password' });
+      }
+      const opToken = `sankara_token_${opRes.pxUser.id}_${Date.now()}`;
+      res.cookie('sankara_auth_token', opToken, { path: '/', sameSite: 'lax', httpOnly: false });
+      return res.json({
+        token: opToken,
+        user: formatUser(opRes.pxUser)
+      });
+    }
+  }
+
   if (!user) {
     return res.status(401).json({ error: 'User account not found with provided Email / Employee ID' });
   }
@@ -593,8 +610,10 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     );
   } catch (_) { }
 
+  const token = `sankara_token_${user.id}_${Date.now()}`;
+  res.cookie('sankara_auth_token', token, { path: '/', sameSite: 'lax', httpOnly: false });
   res.json({
-    token: `sankara_token_${user.id}_${Date.now()}`,
+    token,
     user: formatUser(user)
   });
 });
@@ -640,6 +659,10 @@ router.get('/auth/me', async (req: Request, res: Response) => {
 
     if (!user) {
       user = SANKARA_INITIAL_USERS.find(u => u.id === userId || u.email.toLowerCase() === userId.toLowerCase());
+    }
+
+    if (!user) {
+      user = findOpExUserByIdAsPxUser(userId);
     }
 
     if (!user) {

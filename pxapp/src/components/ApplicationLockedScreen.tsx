@@ -14,8 +14,8 @@ import {
 } from 'lucide-react';
 
 interface ApplicationLockedScreenProps {
-  attemptedApp: '5s' | 'bottleneck';
-  allowedApp: '5s' | 'bottleneck';
+  attemptedApp: '5s' | 'bottleneck' | 'op_excellence';
+  allowedApp: '5s' | 'bottleneck' | 'op_excellence';
   currentUser: User;
   onNavigateToAllowed: () => void;
   onBackToPortal?: () => void;
@@ -30,15 +30,13 @@ export const ApplicationLockedScreen: React.FC<ApplicationLockedScreenProps> = (
   onBackToPortal,
   onLogout
 }) => {
-  const attemptedTitle =
-    attemptedApp === '5s'
-      ? '5S : Rapid Transformation Initiative'
-      : 'Project Patient Experience (Bottleneck Management)';
-
-  const allowedTitle =
-    allowedApp === '5s'
-      ? '5S : Rapid Transformation Initiative'
-      : 'Project Patient Experience (Bottleneck Management)';
+  const getModuleTitle = (app: '5s' | 'bottleneck' | 'op_excellence') => {
+    if (app === '5s') return '5S : Rapid Transformation Initiative';
+    if (app === 'op_excellence') return 'Sankara Operational Excellence Platform';
+    return 'Project Patient Experience (Bottleneck Management)';
+  };
+  const attemptedTitle = getModuleTitle(attemptedApp);
+  const allowedTitle = getModuleTitle(allowedApp);
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col justify-between selection:bg-orange-500 selection:text-white relative">
@@ -160,7 +158,7 @@ export const ApplicationLockedScreen: React.FC<ApplicationLockedScreenProps> = (
               onClick={onNavigateToAllowed}
               className="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-black text-sm shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 cursor-pointer transition-all hover:scale-[1.01]"
             >
-              <span>Switch to Licensed Workspace ({allowedApp === '5s' ? '5S Kaizen' : 'Patient Experience'})</span>
+              <span>Switch to Licensed Workspace ({allowedApp === '5s' ? '5S Kaizen' : allowedApp === 'op_excellence' ? 'Operational Excellence' : 'Patient Experience'})</span>
               <ArrowRight className="w-4 h-4" />
             </button>
 

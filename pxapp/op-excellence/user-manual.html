@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Role-Wise User Manual &amp; SOP | Sankara Operational Excellence Platform</title>
+<link rel="icon" type="image/png" href="sankara_eye_icon.png">
+<script src="vendor/tailwindcss.js"></script>
+<link rel="stylesheet" href="vendor/fontawesome/css/all.min.css">
+<link href="vendor/fonts/plus-jakarta-sans.css" rel="stylesheet">
+<script>
+  if (typeof tailwind !== 'undefined') tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          sank: { orange: '#F58220', dark: '#D96B0C', lightOrange: '#FFF7ED', navy: '#0B192C', deepNavy: '#050E1A', slateNavy: '#0F223D' }
+        },
+        fontFamily: { sans: ['Plus Jakarta Sans', 'sans-serif'] }
+      }
+    }
+  };
+</script>
+<style>
+  * { font-family: 'Plus Jakarta Sans', sans-serif; }
+  body { background: #F8FAFC; color: #1E293B; }
+  .card { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 1.25rem; box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.04); }
+  .badge-on { background: #DCFCE7; color: #15803D; border: 1px solid #BBF7D0; }
+  .badge-risk { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+  .badge-crit { background: #FEE2E2; color: #B91C1C; border: 1px solid #FCA5A5; }
+  .role-pill-active { background: #0B192C; color: #FFFFFF; border-color: #0B192C; }
+  @media print {
+    .no-print { display: none !important; }
+    body { background: #FFFFFF; }
+    .card { box-shadow: none; break-inside: avoid; border-color: #CBD5E1; }
+    .role-section { display: block !important; }
+  }
+</style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Bar -->
+  <header class="bg-sank-navy text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+    <div class="w-full px-3 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="bg-white rounded-xl p-1.5 shadow-sm shrink-0">
+          <img src="sankara_logo_official.png" alt="Sankara Eye Foundation India" class="h-8 w-auto object-contain">
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="bg-orange-500/20 text-orange-300 border border-orange-400/40 text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider">Standard Operating Procedure (SOP)</span>
+            <span class="text-[11px] text-slate-400 font-semibold">Sri Kanchi Kamakoti Medical Trust</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-black tracking-tight mt-0.5">Sankara Operational Excellence Platform &mdash; Role-Wise User Manual</h1>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <div class="relative">
+          <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input id="sop-search" type="text" oninput="applyManualFilters()" placeholder="Search SOP, tab, rule..." class="bg-slate-900/90 border border-slate-700 text-white placeholder:text-slate-400 text-xs rounded-xl pl-8 pr-3 py-2 w-48 sm:w-60 focus:outline-none focus:ring-2 focus:ring-orange-400">
+        </div>
+        <button type="button" onclick="window.print()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 transition cursor-pointer">
+          <i class="fa-solid fa-print"></i><span>Print / Save PDF</span>
+        </button>
+        <a href="/" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 text-xs font-bold px-3.5 py-2 rounded-xl inline-flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-arrow-left"></i><span>Open Platform</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Interactive Role Filter Bar -->
+    <div id="role-filter-bar" class="bg-slate-900/80 border-t border-slate-800 no-print">
+      <div class="w-full px-3 sm:px-6 lg:px-8 py-2.5 flex items-center gap-2 overflow-x-auto">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 shrink-0 mr-1">Filter by Role:</span>
+        <button type="button" data-role-btn="all" onclick="selectRoleView('all')" class="role-pill role-pill-active border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">All Roles + Core Rules</button>
+        <button type="button" data-role-btn="unit_head" onclick="selectRoleView('unit_head')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">Hospital Unit Head</button>
+        <button type="button" data-role-btn="ec_member" onclick="selectRoleView('ec_member')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">EC Member</button>
+        <button type="button" data-role-btn="leadership_council" onclick="selectRoleView('leadership_council')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">Leadership Council</button>
+        <button type="button" data-role-btn="president" onclick="selectRoleView('president')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">O/o the President</button>
+        <button type="button" data-role-btn="founder" onclick="selectRoleView('founder')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">Founders</button>
+        <button type="button" data-role-btn="auditor" onclick="selectRoleView('auditor')" class="role-pill bg-white/10 text-slate-200 hover:bg-white/20 border border-slate-700 text-xs font-bold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">Internal Auditor / NABH</button>
+        <button type="button" data-role-btn="superadmin" onclick="selectRoleView('superadmin')" class="role-pill bg-orange-500/20 text-orange-200 hover:bg-orange-500/30 border border-orange-500/40 text-xs font-extrabold px-3 py-1.5 rounded-full whitespace-nowrap transition cursor-pointer">Super Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="w-full px-3 sm:px-6 lg:px-8 py-5 sm:py-6 space-y-6 flex-1">
+
+    <!-- Quick Purpose Banner (Leadership / All Roles) -->
+    <section id="sec-purpose" class="card p-5 sm:p-6 border-l-4 border-l-sank-orange searchable-block" data-roles="all ec_member leadership_council president founder auditor superadmin">
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="space-y-1.5 flex-1 min-w-[260px]">
+          <h2 class="text-lg font-black text-slate-900">1. Platform Purpose &amp; Governance Hierarchy</h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            The <strong>Sankara Operational Excellence Platform</strong> unifies monthly hospital performance reporting, executive 6-slide reviews, strategic directive cascading, metric verification discussions, and institutional best-practice sharing across all hospital units (<strong>SEH</strong>, <strong>RJSEH</strong>, <strong>SKKMT</strong>). Use the role filter above to focus on your role's exact Standard Operating Procedure (SOP), or print/export the complete handbook to PDF.
+          </p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-xs space-y-1 shrink-0">
+          <div class="font-extrabold text-slate-800"><i class="fa-solid fa-diagram-project text-sank-orange mr-1.5"></i>Governance Chain</div>
+          <div class="text-slate-600 font-semibold">Founders &rarr; Leadership Council &rarr; O/o the President &rarr; EC (MHQ) &rarr; Unit Heads</div>
+          <div class="text-[11px] text-slate-500">IT Administration &amp; Compliance Assurance: <strong>Super Admin</strong> &amp; <strong>Internal Auditor</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Scoped Unit Head Access Card (Shown in Unit Head View) -->
+    <section id="sec-uh-access-scope" class="hidden card p-5 sm:p-6 border-l-4 border-l-teal-600 searchable-block" data-roles="unit_head">
+      <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+        <div>
+          <span class="bg-teal-100 text-teal-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">Hospital Unit Head Scope</span>
+          <h2 class="text-lg font-black text-slate-900 mt-1">Your Modules &amp; Permitted Actions</h2>
+          <p class="text-xs text-slate-500">Everything visible inside your Unit Head workspace and what you can perform in each screen.</p>
+        </div>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs text-slate-700">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">1. 6-Slide Unit Review (Default Screen)</strong>Review your unit's KPI trends, charts, qualitative notes, Slide 1 carry-over actions, and export PPTX/PDF.</div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">2. Monthly Data Entry</strong>Submit monthly OP, IP, GoV, Camps, and Revenues; add Slide 5 notes, Next Action Plan, and share Best Practices.</div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">3. Tasks &amp; Action Tracker</strong>Update your unit's assigned tasks and Action Plan items with remarks up to <strong>Submitted for Review</strong>.</div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">4. Data Discussions</strong>View verification queries for your unit, reply with clarifications, and click <strong>&#10003; Mark for Review</strong> once fixed.</div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">5. Best Practice Exchange</strong>Share Slide 5 unit highlights to the network, browse peer unit wins, like, and adopt practices.</div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3"><strong class="text-slate-900 block mb-0.5">6. Organization &amp; Governance</strong>View institutional leadership structure and escalation hierarchy.</div>
+      </div>
+    </section>
+
+    <!-- Role Access & Authority Matrix -->
+    <section id="sec-matrix" class="card p-5 sm:p-6 searchable-block" data-roles="all ec_member leadership_council president founder auditor superadmin">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-black text-slate-900">2. Role-Wise Access &amp; Authority Matrix</h2>
+          <p class="text-xs text-slate-500">Default landing screen, module visibility, and write/approval authority per stakeholder role.</p>
+        </div>
+        <span class="text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-2.5 py-1 rounded-full">Post-Login Default: Network Matrix (Leadership) / 6-Slide Review (Unit Head)</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 text-[10.5px] uppercase tracking-wider">
+              <th class="p-3 rounded-tl-xl">Role</th>
+              <th class="p-3">First Screen After Login</th>
+              <th class="p-3">Network Scope</th>
+              <th class="p-3">Monthly Data Entry</th>
+              <th class="p-3">Tasks &amp; Action Tracker</th>
+              <th class="p-3">Data Discussions</th>
+              <th class="p-3 rounded-tr-xl">Admin / Bulk / Audit</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200 text-slate-700">
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">Hospital Unit Head<div class="text-[10px] font-semibold text-slate-500">Single-Unit Leader</div></td>
+              <td class="p-3 font-semibold text-teal-700">6-Slide Unit Review</td>
+              <td class="p-3">Assigned Unit Only (Locked Unit)</td>
+              <td class="p-3"><span class="badge-on px-2 py-0.5 rounded-full font-bold text-[10px]">Edit &amp; Submit</span><div class="text-[10px] text-slate-500 mt-0.5">Share Slide 5 Best Practices</div></td>
+              <td class="p-3">Update unit tasks up to <strong>Submitted for Review</strong> (Cannot Close)</td>
+              <td class="p-3">View unit threads, reply &amp; click <strong>&#10003; Mark for Review</strong></td>
+              <td class="p-3 text-slate-400">No Admin Access</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">Executive Committee (EC)<div class="text-[10px] font-semibold text-slate-500">MHQ Functional Heads</div></td>
+              <td class="p-3 font-semibold text-indigo-700">Network Matrix</td>
+              <td class="p-3">All Active Units</td>
+              <td class="p-3"><span class="badge-on px-2 py-0.5 rounded-full font-bold text-[10px]">Edit / Assist</span> + Flag Data</td>
+              <td class="p-3">Assign to <strong>Unit Heads</strong>; Verify &amp; Close Unit Head tasks (Cannot close EC-assigned tasks)</td>
+              <td class="p-3">Raise Flag, Mark Pending, <strong>Close / Apply &amp; Close</strong></td>
+              <td class="p-3 text-slate-400">No Admin Access</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">Leadership Council (LC)<div class="text-[10px] font-semibold text-slate-500">Executive Council Oversight</div></td>
+              <td class="p-3 font-semibold text-indigo-700">Network Matrix</td>
+              <td class="p-3">All Active Units</td>
+              <td class="p-3">Read Review + <strong>Flag Data</strong> + Council Advisory Notes</td>
+              <td class="p-3">Assign to <strong>EC Members, Unit Heads, OTP</strong>; Verify &amp; Close tasks</td>
+              <td class="p-3">Raise Flag, Mark Pending, <strong>Close / Reopen</strong></td>
+              <td class="p-3 text-slate-400">No Admin Access</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">O/o the President / MHQ Ops<div class="text-[10px] font-semibold text-slate-500">Central Governance Office</div></td>
+              <td class="p-3 font-semibold text-indigo-700">Network Matrix</td>
+              <td class="p-3">All Active Units</td>
+              <td class="p-3"><span class="badge-on px-2 py-0.5 rounded-full font-bold text-[10px]">Edit</span> + Flag Data + Advisory Notes</td>
+              <td class="p-3">Assign to <strong>Unit Heads &amp; EC Members</strong>; Verify &amp; Close tasks</td>
+              <td class="p-3">Raise Flag, Mark Pending, <strong>Close / Apply &amp; Close</strong></td>
+              <td class="p-3 text-slate-400">No Admin Access</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">Founders &amp; Co-Founder<div class="text-[10px] font-semibold text-slate-500">Apex Leadership</div></td>
+              <td class="p-3 font-semibold text-indigo-700">Network Matrix</td>
+              <td class="p-3">All Active Units</td>
+              <td class="p-3">Executive View + <strong>Flag Data</strong> + Advisory Notes</td>
+              <td class="p-3">Cascade mandates to <strong>LC &amp; O/o the President</strong>; Verify &amp; Close all tasks</td>
+              <td class="p-3">Raise Flag, Mark Pending, <strong>Close / Reopen</strong></td>
+              <td class="p-3 text-slate-400">No Admin Access</td>
+            </tr>
+            <tr class="hover:bg-slate-50">
+              <td class="p-3 font-extrabold text-slate-900">Internal Auditor &amp; NABH<div class="text-[10px] font-semibold text-slate-500">Compliance Assurance</div></td>
+              <td class="p-3 font-semibold text-indigo-700">Network Matrix</td>
+              <td class="p-3">All Active Units</td>
+              <td class="p-3">Read-Only Verification</td>
+              <td class="p-3">View Tasks &amp; Action status (Cannot assign or close)</td>
+              <td class="p-3">Read discussion trails &amp; verify resolution history</td>
+              <td class="p-3 text-slate-400">Governance View Only</td>
+            </tr>
+            <tr class="bg-orange-50/40 hover:bg-orange-50/70">
+              <td class="p-3 font-black text-slate-900">Super Admin<div class="text-[10px] font-bold text-orange-700">IT &amp; Master Platform Control</div></td>
+              <td class="p-3 font-bold text-orange-700">Network Matrix</td>
+              <td class="p-3">All Active &amp; Inactive Units</td>
+              <td class="p-3"><span class="badge-on px-2 py-0.5 rounded-full font-bold text-[10px]">Full Edit</span> + 5-Year Historical</td>
+              <td class="p-3">Assign All Tiers + <strong>Full Edit &amp; Delete</strong> any Task</td>
+              <td class="p-3">Full Control + <strong>Edit &amp; Delete</strong> Threads / Replies</td>
+              <td class="p-3 font-bold text-orange-800">Full Access: AD/IAM, Audit Logs, Bulk Upload, Studio</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Core Platform Business Logic & Rules -->
+    <section id="sec-logic" class="card p-5 sm:p-6 searchable-block" data-roles="all unit_head ec_member leadership_council president founder auditor superadmin">
+      <h2 class="text-base sm:text-lg font-black text-slate-900 mb-1">3. Core Status Logic &amp; Standard Workflows</h2>
+      <p class="text-xs text-slate-500 mb-4">Understand how performance badges, discussion statuses, and task locks behave automatically across logins.</p>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Box 1: Unit Performance Badges -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">A. Unit Health Status Logic</h3>
+            <span class="text-[10px] font-bold text-slate-500">Network &amp; Review</span>
+          </div>
+          <p class="text-[11px] text-slate-600">Calculated automatically from Year-over-Year (YoY) <strong>Paying OP</strong> volume compared against the same period last FY:</p>
+          <div class="space-y-1.5 text-xs">
+            <div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200">
+              <span class="badge-on px-2 py-0.5 rounded-full font-bold text-[11px]">On Track</span>
+              <span class="font-bold text-slate-700">YoY Growth &ge; +2.0%</span>
+            </div>
+            <div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200">
+              <span class="badge-risk px-2 py-0.5 rounded-full font-bold text-[11px]">Watchlist</span>
+              <span class="font-bold text-slate-700">YoY between -4.0% &amp; +1.9%</span>
+            </div>
+            <div class="flex items-center justify-between bg-white p-2 rounded-lg border border-slate-200">
+              <span class="badge-crit px-2 py-0.5 rounded-full font-bold text-[11px]">Critical</span>
+              <span class="font-bold text-slate-700">YoY Decline &lt; -4.0%</span>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 pt-1">Click any status pill in <strong>Network Matrix</strong> (e.g., <em>Critical (2)</em>) to filter the table to those units.</p>
+        </div>
+
+        <!-- Box 2: Data Discussions Status Logic -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">B. Data Discussions Lifecycle</h3>
+            <span class="text-[10px] font-bold text-slate-500">Cross-Role Linked</span>
+          </div>
+          <div class="space-y-1.5 text-[11.5px] text-slate-700">
+            <div class="bg-white p-2 rounded-lg border border-slate-200"><strong class="text-rose-700">Open:</strong> Newly raised metric flag / discussion awaiting Unit Head review or clarification.</div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200"><strong class="text-amber-700">Pending:</strong> Marked Pending by reviewer/leadership while awaiting supporting numbers, formula check, or next cycle.</div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200"><strong class="text-purple-700">Marked for Review:</strong> Unit Head has updated numbers / replied and clicked <strong>&#10003; Mark for Review</strong>. Visible immediately in Leadership logins for sign-off.</div>
+            <div class="bg-white p-2 rounded-lg border border-slate-200"><strong class="text-emerald-700">Closed:</strong> Verified &amp; closed by Leadership / EC / O/o the President / Super Admin (via <strong>Apply &amp; Close</strong> or <strong>Close Task</strong>).</div>
+          </div>
+        </div>
+
+        <!-- Box 3: Tasks & Action Tracker Lock Rules -->
+        <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/60 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-slate-900">C. Tasks &amp; Closure Lock Rules</h3>
+            <span class="text-[10px] font-bold text-slate-500">Kanban Board</span>
+          </div>
+          <ul class="space-y-1.5 text-[11.5px] text-slate-700 list-disc pl-4">
+            <li><strong>4 Columns:</strong> <em>Not Started</em> &rarr; <em>In Progress</em> &rarr; <em>Submitted for Review</em> &rarr; <em>Closed</em>.</li>
+            <li><strong>Bi-Directional Sync:</strong> Monthly Action Plan items entered by Unit Heads on Slide 5 automatically create synced tasks in <strong>Tasks &amp; Action Tracker</strong>.</li>
+            <li><strong>Verification Lock:</strong> Unit Heads <strong>cannot mark a task Closed directly</strong>; they update progress to <em>Submitted for Review</em>. Only authorized reviewers (EC / OTP / LC / Founders / Super Admin) can close it.</li>
+            <li><strong>Reopening Closed Tasks:</strong> Once closed, Unit Heads see the task locked; only Leadership/Super Admin can reopen if follow-up is needed.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ROLE-WISE SOP PLAYBOOKS -->
+    <div class="space-y-5">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-base sm:text-lg font-black text-slate-900">4. Detailed Role-Wise SOP Playbooks</h2>
+        <span class="text-xs text-slate-500 font-semibold">Each role card works as a standalone checklist</span>
+      </div>
+
+      <!-- SOP 1: HOSPITAL UNIT HEAD -->
+      <article id="role-unit-head" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-teal-600 space-y-4" data-roles="all unit_head">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-teal-100 text-teal-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-01 &bull; Unit Level</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: 6-Slide Unit Review</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Hospital Unit Head SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: Own Assigned Hospital Unit Only</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-calendar-check text-teal-600 mr-1.5"></i>Monthly Reporting Routine (After Month-End)</h4>
+            <ol class="list-decimal pl-4 space-y-1.5 text-slate-700">
+              <li>Sign in with your Sankara ID/password or SSO. You will land on your unit's <strong>6-Slide Unit Review</strong> (refreshing keeps you logged in on the same screen).</li>
+              <li>Verify the top-bar <strong>FY</strong> (e.g., FY 26-27), <strong>Period = Monthly</strong>, and target <strong>Month</strong>.</li>
+              <li>Open <strong>Monthly Data Entry</strong> from the left sidebar to enter/confirm:
+                <ul class="list-disc pl-4 mt-1 text-[11px] text-slate-600">
+                  <li>Clinical Volumes (<em>Paying OP, New OP, Paying IP, Non-Paying GoV, Camps</em>) &mdash; <em>Prod/Camp</em> auto-calculates.</li>
+                  <li>Financials in Actual &#8377; (<em>OP Rev, IP Rev, Pharmacy, Optical, DBCS Collection</em>) &mdash; <em>OP/IP Realisation (&#8377;)</em> auto-calculates, with read-only <em>Budget</em> targets &amp; live <em>% Ach.</em> indicators.</li>
+                  <li><strong>Slide 5 Qualitative Remarks:</strong> Enter <em>What Went Well</em>, <em>Setbacks / Areas of Concern</em>, and <em>Next Month's Action Plan</em> (Owner, Due Date, Item).</li>
+                </ul>
+              </li>
+              <li>To spotlight a unit win across all hospitals, click <strong>Share to Network</strong> beside a Slide 5 highlight &mdash; it appears immediately in <strong>Best Practice Exchange</strong>.</li>
+              <li>Click <strong>Save &amp; Submit Monthly Report</strong>. Return to <strong>6-Slide Unit Review</strong> to inspect charts before leadership review (and use Export PPTX if needed).</li>
+            </ol>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-list-check text-teal-600 mr-1.5"></i>Tasks &amp; Data Verification Workflow</h4>
+            <ol class="list-decimal pl-4 space-y-1.5 text-slate-700">
+              <li>Open <strong>Tasks &amp; Action Tracker</strong> daily/weekly. Click any assigned card (or your synced Action Plan card) to open the detail modal.</li>
+              <li>Update status to <strong>In Progress</strong> while executing, add concise progress remarks, and save.</li>
+              <li>Once completed, change status to <strong>Submitted for Review</strong> with final remarks. Your EC/LC/OTP reviewer will verify and mark it <strong>Closed</strong>.</li>
+              <li>If a red badge appears on <strong>Data Discussions</strong> (or a yellow banner appears inside your 6-Slide Review), open <strong>Data Discussions</strong>:
+                <ul class="list-disc pl-4 mt-1 text-[11px] text-slate-600">
+                  <li>Correct the metric in <strong>Monthly Data Entry</strong> if required, or reply in the thread explaining the number.</li>
+                  <li>Click <strong>&#10003; Mark for Review</strong> so Leadership / Super Admin immediately sees your response for closure.</li>
+                </ul>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </article>
+
+      <!-- SOP 2: EXECUTIVE COMMITTEE MEMBER -->
+      <article id="role-ec" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-indigo-600 space-y-4" data-roles="all ec_member">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-indigo-100 text-indigo-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-02 &bull; MHQ Functional Oversight</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Executive Committee (EC) Member SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: All Active Units (CORP / Business / Marketing)</span>
+        </div>
+
+        <ol class="list-decimal pl-5 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Start on Network Matrix:</strong> Check the KPI summary strip and the live status counts (<strong>On Track (N)</strong>, <strong>Watchlist (N)</strong>, <strong>Critical (N)</strong>). Click <strong>Critical</strong> or <strong>Watchlist</strong> pills to filter underperforming units, or click any unit row to jump straight into its <strong>6-Slide Unit Review</strong>.</li>
+          <li><strong>Switch Time &amp; Money Scales:</strong> Use top-bar selectors for <em>Monthly / Quarterly (Q1-Q4) / Half-Yearly / YTD (Year-to-Date) / Full FY</em> rollups and switch money display between <em>Crores / Lakhs / K / Actual &#8377;</em>.</li>
+          <li><strong>All-KPI Dashboard &amp; Trends:</strong> Open <strong>All-KPI Dashboard</strong> to track your unit's Month-on-Month spline trend (Actual vs Budget vs Prior FY) and Month-wise KPI breakdown with <strong>% Achieved (% Ach.)</strong> across all 13 KPIs (including <strong>DBCS Collection</strong>).</li>
+          <li><strong>Verify Numbers &amp; Raise Flags:</strong> If an OP, IP, Realisation, Camp Productivity, Pharmacy, Optical, or DBCS figure looks off in Review or Monthly Data Entry, click <strong>Flag / Discuss Metric</strong> (or <strong>+ New Discussion / Flag</strong> in <strong>Data Discussions</strong>) with suggested correction and rationale.</li>
+          <li><strong>Close Verified Unit Corrections:</strong> When a Unit Head responds and marks a thread <strong>Marked for Review</strong>, validate the figure and click <strong>Close Task</strong> (or <strong>Apply &amp; Close</strong> if using suggested values), or <strong>Mark Pending</strong> if awaiting follow-up.</li>
+          <li><strong>Assign &amp; Verify Unit Tasks:</strong> In <strong>Tasks &amp; Action Tracker</strong>, click <strong>Assign Task</strong> to create deliverables for <strong>Hospital Unit Heads</strong>. For tasks completed by Unit Heads in <em>Submitted for Review</em>, click the card or quick-verify checkmark to move them to <strong>Closed</strong>. <em>(Note: Tasks assigned BY LC/OTP/Founders TO EC Members must be closed by LC / O/o the President / Founders.)</em></li>
+        </ol>
+      </article>
+
+      <!-- SOP 3: LEADERSHIP COUNCIL MEMBER -->
+      <article id="role-lc" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-purple-600 space-y-4" data-roles="all leadership_council">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-purple-100 text-purple-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-03 &bull; Executive Leadership</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Leadership Council (LC) Member SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: All Units + Cross-Tier Governance</span>
+        </div>
+
+        <ol class="list-decimal pl-5 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Network Triage &amp; Review Preparation:</strong> On login to <strong>Network Matrix</strong>, inspect Reporting Completion (<em>Entered vs Pending</em>), filter <strong>Watchlist</strong> / <strong>Critical</strong> units via the top pills, and drill into specific units via row click.</li>
+          <li><strong>6-Slide Unit Review &amp; Strategic Advisory Notes:</strong> Inspect Slides 1&ndash;6 (Volumes, Financials/Realisations, YoY Trends, Qualitative Setbacks, and Action Plans). Record executive guidance in the <strong>Leadership Council Advisory Notes</strong> panel on the review deck &mdash; saved with timestamp across all stakeholders.</li>
+          <li><strong>Multi-Tier Task Cascading:</strong> In <strong>Tasks &amp; Action Tracker</strong>, issue strategic directives targeting <strong>EC Members (MHQ)</strong>, <strong>Hospital Unit Heads</strong>, or <strong>Office of the President</strong>. Filter board view by scope (<em>Leadership Council Tasks</em>, <em>EC Tasks</em>, or specific unit).</li>
+          <li><strong>Verify &amp; Close Submitted Deliverables:</strong> Review items in <strong>Submitted for Review</strong> across both Unit Heads and EC Members; approve into <strong>Closed</strong> or add follow-up remarks.</li>
+          <li><strong>Data Discussions Sign-Off:</strong> Filter <strong>Data Discussions</strong> by <strong>Marked for Review</strong> to audit Unit Head fixes, and click <strong>Close Task</strong> once reconciled (or <strong>Mark Pending</strong> / <strong>Reopen</strong>).</li>
+          <li><strong>Best Practice Replication:</strong> Visit <strong>Best Practice Exchange</strong> to review unit-shared successes and endorse scalable practices for network rollout.</li>
+        </ol>
+      </article>
+
+      <!-- SOP 4: OFFICE OF THE PRESIDENT -->
+      <article id="role-president" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-sky-600 space-y-4" data-roles="all president">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-sky-100 text-sky-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-04 &bull; Central Operations &amp; Review Secretariat</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Office of the President / MHQ Operations SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: All Units &bull; Review Deck Secretariat</span>
+        </div>
+
+        <ol class="list-decimal pl-5 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Pre-Review Readiness Check:</strong> On <strong>Network Matrix</strong>, verify the <em>Units Entered (N / Total Active Units)</em> status pill in the Performance Matrix header before Monthly Review meetings. Follow up with any unit showing <em>Pending</em>.</li>
+          <li><strong>Deck Inspection &amp; PowerPoint Export:</strong> Open each unit's <strong>6-Slide Unit Review</strong>, check 5-year / QoQ / YTD charts and qualitative commentary, assist with edits in <strong>Monthly Data Entry</strong> if required, and use <strong>Export to PPTX</strong> to generate standardized slides for President Review.</li>
+          <li><strong>Operational Directive Cascade:</strong> In <strong>Tasks &amp; Action Tracker</strong>, assign mandates to <strong>Hospital Unit Heads</strong> and <strong>EC Members</strong>, track overdue items, and verify/close tasks in <strong>Submitted for Review</strong>.</li>
+          <li><strong>Coordinate Data Verification:</strong> Raise flags in <strong>Data Discussions</strong>, monitor <strong>Pending</strong> &amp; <strong>Marked for Review</strong> queues, and close verified threads before finalizing monthly MIS.</li>
+        </ol>
+      </article>
+
+      <!-- SOP 5: FOUNDERS -->
+      <article id="role-founder" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-amber-600 space-y-4" data-roles="all founder">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-05 &bull; Institutional Governance</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Founder &amp; Co-Founder SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: Entire Network &bull; Apex Directive Cascade</span>
+        </div>
+
+        <ol class="list-decimal pl-5 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Executive Snapshot &amp; All-KPI Dashboard:</strong> Review network-wide Paying OP, Paying IP, Non-Paying (GoV), Camp Productivity, and OP/IP/DBCS Revenues on <strong>Network Matrix</strong>, or open <strong>All-KPI Dashboard</strong> for Consolidated / Unit-wise Month-on-Month graphs and all-13-KPI comparisons with Budget <strong>% Ach.</strong> across <em>Monthly / Quarterly / YTD</em> views.</li>
+          <li><strong>Unit Deep-Dive:</strong> Click any hospital row (especially <strong>Critical</strong> or <strong>Watchlist</strong> units) to review its <strong>6-Slide Unit Review</strong> and post Founder advisory guidance.</li>
+          <li><strong>Apex Task Assignment &amp; Closure:</strong> In <strong>Tasks &amp; Action Tracker</strong>, cascade strategic directives directly to <strong>Leadership Council Members</strong> or <strong>Office of the President</strong>, and exercise final verification/closure authority across all task tiers.</li>
+          <li><strong>Institutional Culture &amp; Best Practices:</strong> Review peer innovations in <strong>Best Practice Exchange</strong> and monitor metric integrity via <strong>Data Discussions</strong>.</li>
+        </ol>
+      </article>
+
+      <!-- SOP 6: INTERNAL AUDITOR & NABH -->
+      <article id="role-auditor" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-slate-600 space-y-4" data-roles="all auditor">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-slate-200 text-slate-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-06 &bull; Assurance &amp; Quality Compliance</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix (Read-Only)</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Internal Auditor &amp; NABH Compliance SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-xl">Scope: Read-Only Verification Across All Units</span>
+        </div>
+
+        <ol class="list-decimal pl-5 space-y-2 text-xs text-slate-700 leading-relaxed">
+          <li><strong>Completeness Audit:</strong> Inspect <strong>Network Matrix</strong> submission timestamps and unit statuses across periods (Monthly / Quarterly / Annual).</li>
+          <li><strong>Cross-Slide Consistency Check:</strong> Open unit <strong>6-Slide Unit Reviews</strong> to verify quantitative metrics align with qualitative setbacks and Action Plan follow-through.</li>
+          <li><strong>CAPA &amp; Task Trail Verification:</strong> Review <strong>Tasks &amp; Action Tracker</strong> for overdue corrective actions and verify closure attribution (<em>Submitted for Review</em> vs <em>Closed By</em>).</li>
+          <li><strong>Data Correction Governance:</strong> Review <strong>Data Discussions</strong> (including timestamps and role attribution) to verify transparent resolution of reported variances.</li>
+        </ol>
+      </article>
+
+      <!-- SOP 7: SUPER ADMIN -->
+      <article id="role-superadmin" class="role-section searchable-block card p-5 sm:p-6 border-t-4 border-t-orange-500 space-y-4" data-roles="all superadmin">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="bg-orange-100 text-orange-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase">SOP-07 &bull; System Owner &amp; Master Data Governance</span>
+              <span class="text-xs font-bold text-slate-500">Default Landing: Network Matrix + Admin Modules</span>
+            </div>
+            <h3 class="text-lg font-black text-slate-900 mt-1">Super Admin SOP</h3>
+          </div>
+          <span class="text-[11px] font-bold bg-orange-50 text-orange-800 border border-orange-200 px-3 py-1 rounded-xl">Exclusive Access: IAM, Audit Trails, Bulk Upload, Super Admin Studio</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs leading-relaxed">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-sliders text-orange-600 mr-1.5"></i>1. Super Admin Studio &amp; Unit Registry</h4>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+              <li><strong>Unit Lifecycle (Active / Inactive):</strong> Add new hospitals selecting entity prefix (<strong>SEH</strong> &mdash; Sankara Eye Hospital, <strong>RJSEH</strong> &mdash; RJ Sankara Eye Hospital, <strong>SKKMT</strong> &mdash; Sri Kanchi Kamakoti Medical Trust). Instead of deleting an existing unit accidentally, toggle units between <strong>Active</strong> and <strong>Inactive</strong>. Permanent removal is protected behind confirmation safeguards.</li>
+              <li><strong>Platform Branding &amp; Calendar:</strong> Update light/dark logos, platform titles, active Review Months, and Task Buckets.</li>
+              <li><strong>Disaster Recovery:</strong> Use <strong>Export Full Backup (JSON)</strong> before major data imports, and <strong>Restore Backup</strong> if rollback is ever required.</li>
+            </ul>
+
+            <h4 class="font-extrabold text-slate-900 text-sm pt-2"><i class="fa-solid fa-users-gear text-orange-600 mr-1.5"></i>2. Active Directory &amp; IAM + Audit Trails</h4>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+              <li>Manage user accounts, employee IDs, roles, assigned units, Active/Suspended status, and SSO metadata in <strong>Active Directory &amp; IAM</strong>.</li>
+              <li>Monitor authentication, unit changes, spreadsheet syncs, task edits/deletions, and security alerts in <strong>Audit Trails &amp; Logs</strong>.</li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
+            <h4 class="font-extrabold text-slate-900 text-sm"><i class="fa-solid fa-file-excel text-orange-600 mr-1.5"></i>3. Bulk Data Upload &amp; Live Spreadsheet Sync</h4>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+              <li>In <strong>Bulk Data Upload</strong>, import single-month 14-unit sheets or full 5-year rolling historical sheets (<code>FY22-23</code> to <code>FY26-27</code>).</li>
+              <li>For live <strong>Google Sheets / OneDrive CSV Sync</strong>, paste the shared URL, enable <strong>Exact Mirror (Clear Stale Cache)</strong> &amp; <strong>Auto-Sync</strong> as needed, and toggle <strong>Lock Sheet Link</strong> so URLs are not changed accidentally. Server proxy handles CORS automatically when host PC has internet access.</li>
+            </ul>
+
+            <h4 class="font-extrabold text-slate-900 text-sm pt-2"><i class="fa-solid fa-wrench text-orange-600 mr-1.5"></i>4. Mistake Correction (Task &amp; Discussion Edit/Delete)</h4>
+            <ul class="list-disc pl-4 space-y-1.5 text-slate-700">
+              <li><strong>Tasks &amp; Action Tracker:</strong> Use inline card <strong>Edit / Delete</strong> icons or open the task modal's <strong>Super Admin Task Control (Edit / Delete)</strong> panel to fix title, unit, bucket, priority, owner, due date, notes, or delete mistaken tasks cleanly (also removes linked Slide 5 Action Plan keys).</li>
+              <li><strong>Data Discussions:</strong> Super Admin sees card-level <strong>Edit</strong> (including <em>Suggested Value</em>) and <strong>Delete</strong> buttons on threads, plus <strong>Delete</strong> buttons on any reply. Use <strong>Apply &amp; Close</strong> on Backend Correction Queue items to push approved corrections straight into unit reports.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Multi-Device Wi-Fi / LAN & Troubleshooting -->
+    <section id="sec-network-help" class="card p-5 sm:p-6 searchable-block" data-roles="all unit_head ec_member leadership_council president founder auditor superadmin">
+      <h2 class="text-base sm:text-lg font-black text-slate-900 mb-1">5. Wi-Fi / LAN Multi-Device Access &amp; Quick Troubleshooting</h2>
+      <p class="text-xs text-slate-500 mb-4">Operational guidance for running across office Wi-Fi, Ethernet LAN, and multi-user sessions.</p>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-700">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900"><i class="fa-solid fa-wifi text-teal-600 mr-1.5"></i>Wi-Fi &amp; LAN Access URLs</div>
+          <p>The platform listens on all network adapters (<code>0.0.0.0:8080</code>). On a Wi-Fi or LAN device on the same network, open the host machine's active Wi-Fi IP or Ethernet LAN IP (e.g., <code>http://&lt;host-ip&gt;:8080</code>), or its Windows hostname URL.</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900"><i class="fa-solid fa-rotate text-indigo-600 mr-1.5"></i>Real-Time Sync &amp; Session Refresh</div>
+          <p>All saves push to the central server DB (<code>sankara-db.json</code>) and broadcast via Server-Sent Events (SSE) to other logged-in screens automatically. Refreshing the browser preserves your login and active tab.</p>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-1.5">
+          <div class="font-extrabold text-slate-900"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1.5"></i>If Sync Says "Failed to fetch"</div>
+          <p>Ensure the host Node server (<code>server.js</code>) is running on port <code>8080</code>, both devices are on reachable Wi-Fi/LAN subnets with Windows Firewall allowing Node.js port <code>8080</code>, and external Google Sheets URLs have internet access on the host PC.</p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 px-6 text-center text-[11px] text-slate-500">
+    Sankara Eye Foundation, India &bull; Sri Kanchi Kamakoti Medical Trust &bull; Operational Excellence Governance SOP
+  </footer>
+
+  <script>
+    let selectedRole = 'all';
+    let isUnitHeadLocked = false;
+
+    function selectRoleView(role) {
+      if (isUnitHeadLocked) role = 'unit_head';
+      selectedRole = role || 'all';
+      document.querySelectorAll('.role-pill').forEach(btn => {
+        const isMatch = btn.getAttribute('data-role-btn') === selectedRole;
+        btn.classList.toggle('role-pill-active', isMatch);
+      });
+      applyManualFilters();
+    }
+
+    function applyManualFilters() {
+      const q = (document.getElementById('sop-search')?.value || '').trim().toLowerCase();
+      document.querySelectorAll('.searchable-block').forEach(el => {
+        const roles = (el.getAttribute('data-roles') || '').split(/\s+/);
+        const roleMatch = selectedRole === 'all' || roles.includes(selectedRole);
+        const textMatch = !q || el.textContent.toLowerCase().includes(q);
+        el.classList.toggle('hidden', !(roleMatch && textMatch));
+      });
+      const uhScope = document.getElementById('sec-uh-access-scope');
+      if (uhScope && !isUnitHeadLocked && selectedRole !== 'unit_head') {
+        uhScope.classList.add('hidden');
+      }
+    }
+
+    (function initFromQueryOrHash() {
+      const params = new URLSearchParams(window.location.search);
+      const aliasMap = { president_ops: 'president', president_med: 'president', president_ops_lead: 'president', mhq_ops: 'president' };
+      const rawParam = params.get('role');
+      let qRole = aliasMap[rawParam] || rawParam;
+      try {
+        if (qRole === 'unit_head') {
+          sessionStorage.setItem('sankara_manual_role_lock', 'unit_head');
+        } else if (rawParam && rawParam !== 'unit_head') {
+          sessionStorage.removeItem('sankara_manual_role_lock');
+        } else if (!qRole && sessionStorage.getItem('sankara_manual_role_lock') === 'unit_head') {
+          qRole = 'unit_head';
+        }
+      } catch (e) {}
+
+      if (qRole === 'unit_head') {
+        isUnitHeadLocked = true;
+        const bar = document.getElementById('role-filter-bar');
+        if (bar) bar.classList.add('hidden');
+        const h1 = document.querySelector('header h1');
+        if (h1) h1.textContent = 'Sankara Operational Excellence Platform — Hospital Unit Head User Manual & SOP';
+        selectRoleView('unit_head');
+      } else if (qRole && document.querySelector(`[data-role-btn="${qRole}"]`)) {
+        selectRoleView(qRole);
+      } else {
+        applyManualFilters();
+      }
+    })();
+  </script>
+</body>
+</html>

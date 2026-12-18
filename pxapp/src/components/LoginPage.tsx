@@ -1,20 +1,16 @@
-import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
+import React, { useState, useRef, useEffect } from 'react';
 import { api } from '../services/api';
-import { AuraCursor } from './ui/AuraCursor';
 import {
-  Lock,
-  Mail,
-  ArrowRight,
-  AlertCircle,
-  ShieldCheck,
-  Building2,
   Eye,
   EyeOff,
-  Award,
-  Sparkles,
-  MapPin,
-  Activity
+  AlertCircle,
+  Info,
+  Lock,
+  LogIn,
+  X,
+  LifeBuoy,
+  Loader2,
+  MapPin
 } from 'lucide-react';
 
 interface LoginPageProps {
@@ -35,353 +31,434 @@ const PRESENCE_STATES = [
 ];
 
 export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+  const [isLoginOpen, setIsLoginOpen] = useState(false);
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [alertType, setAlertType] = useState<'error' | 'warn'>('error');
   const [loading, setLoading] = useState(false);
+  const [isShaking, setIsShaking] = useState(false);
+  const [showForgotHelp, setShowForgotHelp] = useState(false);
+  const [revealedHelp, setRevealedHelp] = useState(false);
 
-  const handleLogin = async (loginKey: string, loginPass?: string) => {
+  const emailInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (isLoginOpen) {
+      const timer = setTimeout(() => {
+        emailInputRef.current?.focus();
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoginOpen]);
+
+  const triggerShake = () => {
+    setIsShaking(false);
+    requestAnimationFrame(() => {
+      setIsShaking(true);
+    });
+    setTimeout(() => setIsShaking(false), 350);
+  };
+
+  const handleBackdropClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!isLoginOpen) return;
+    const target = e.target as HTMLElement;
+    if (
+      target.closest('#landing-login-popover') ||
+      target.closest('#landing-login-toggle-btn') ||
+      target.closest('[data-open-login]')
+    ) {
+      return;
+    }
+    setIsLoginOpen(false);
+  };
+
+  const handleTogglePopover = (forceOpen?: boolean) => {
+    const next = typeof forceOpen === 'boolean' ? forceOpen : !isLoginOpen;
+    setIsLoginOpen(next);
+    if (next) {
+      setError(null);
+    }
+  };
+
+  const handleFormSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanId = identifier.trim();
+    if (!cleanId || !password) {
+      setAlertType('warn');
+      setError('Please enter your Username and Password.');
+      triggerShake();
+      return;
+    }
+
     setError(null);
     setLoading(true);
     try {
-      const session = await api.login(loginKey, loginPass !== undefined ? loginPass : password);
+      const session = await api.login(cleanId, password);
+      setIsLoginOpen(false);
       onLoginSuccess(session.user);
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please verify your credentials.');
+      const msg = err?.message || 'Account not recognized. Please verify your credentials or contact Super Admin.';
+      setAlertType(msg.toLowerCase().includes('password') ? 'error' : 'error');
+      setError(msg);
+      triggerShake();
     } finally {
       setLoading(false);
     }
   };
 
-  const handleFormSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!identifier.trim()) {
-      setError('Please enter your registered hospital email address or employee ID');
-      return;
-    }
-    handleLogin(identifier, password);
-  };
+  const targetMailLabel = identifier.trim() || 'Unidentified User';
+  const mailHref = `mailto:is.support@sankaraeye.com?cc=saurabhrai@sankaraeye.com&subject=${encodeURIComponent(
+    `Login / Password Assistance - ${targetMailLabel}`
+  )}&body=${encodeURIComponent(
+    `Dear Super Admin,\n\nPlease assist with login / password access for: ${targetMailLabel}.\n\nRegards`
+  )}`;
 
   return (
-    <div className="min-h-screen w-screen overflow-x-hidden bg-slate-900 text-slate-100 flex flex-col justify-between selection:bg-orange-500 selection:text-white relative font-sans">
-      
-      {/* Background Interactive Aura Canvas */}
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-40">
-        <AuraCursor
-          backdrop="dark"
-          paletteColors={[
-            "#EA580C", // Saffron Orange
-            "#F59E0B", // Radiant Amber
-            "#0284C7", // Medical Sky Blue
-            "#0D9488", // Institutional Teal
-            "#4F46E5", // Deep Royal
-            "#E11D48"  // Crimson
-          ]}
-          densityDissipation={4.2}
-          curl={3.8}
-          splatRadius={4.2}
-          splatForce={5.5}
-          intensity={0.85}
-          label={false}
+    <div
+      id="login-view"
+      onClick={handleBackdropClick}
+      className="min-h-screen w-full flex flex-col justify-between relative overflow-x-hidden font-sans text-slate-800 antialiased selection:bg-orange-500 selection:text-white"
+      style={{
+        background:
+          'radial-gradient(at 10% 10%, rgba(224, 242, 254, 0.72) 0px, transparent 55%), radial-gradient(at 90% 15%, rgba(204, 251, 241, 0.55) 0px, transparent 50%), radial-gradient(at 50% 95%, rgba(254, 243, 199, 0.42) 0px, transparent 55%), linear-gradient(155deg, #F8FAFC 0%, #F1F7FA 52%, #FAFDFB 100%)'
+      }}
+    >
+      {/* Highlighted Left Background Shade: Girl's Eyes Reflecting Sankara Eye Hospitals */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none absolute inset-y-0 left-0 w-full lg:w-[60%] overflow-hidden z-0"
+      >
+        <img
+          src="/sankara_hope_eyes.jpg"
+          alt=""
+          className="w-full h-full object-cover object-center opacity-[0.34] brightness-[1.04] contrast-[1.05]"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(90deg, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 55%, rgba(0,0,0,0) 100%)',
+            maskImage:
+              'linear-gradient(90deg, rgba(0,0,0,0.96) 0%, rgba(0,0,0,0.72) 55%, rgba(0,0,0,0) 100%)'
+          }}
         />
       </div>
 
-      {/* Subtle Structural Ambient Grids & Vignette */}
-      <div className="fixed inset-0 bg-radial-gradient from-slate-900/40 via-slate-950/80 to-slate-950 pointer-events-none z-0" />
-      <div className="fixed inset-0 bg-[linear-gradient(to_right,#ffffff0a_1px,transparent_1px),linear-gradient(to_bottom,#ffffff0a_1px,transparent_1px)] bg-[size:3.5rem_3.5rem] pointer-events-none z-0 opacity-40" />
+      {/* Soft Right Background Shade: Smiling Patient After Restorative Eye Care */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none hidden md:block absolute inset-y-0 right-0 w-[48%] lg:w-[44%] overflow-hidden z-0"
+      >
+        <img
+          src="/sankara_hope_smile.jpg"
+          alt=""
+          className="w-full h-full object-cover object-top opacity-[0.20]"
+          style={{
+            WebkitMaskImage:
+              'linear-gradient(270deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 52%, rgba(0,0,0,0) 100%)',
+            maskImage:
+              'linear-gradient(270deg, rgba(0,0,0,0.92) 0%, rgba(0,0,0,0.52) 52%, rgba(0,0,0,0) 100%)'
+          }}
+        />
+      </div>
 
-      {/* Institutional Top Header Bar */}
-      <header className="relative z-20 bg-slate-900/90 backdrop-blur-xl border-b border-slate-800/80 py-3 px-4 sm:px-8 shadow-xl shrink-0">
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          
-          {/* Logo & Trust Heritage */}
-          <div className="flex items-center gap-3 sm:gap-4">
-            <div className="p-1.5 bg-white/10 backdrop-blur-md rounded-2xl border border-white/20 shadow-lg">
-              <img
-                src="/sankara-emblem.png"
-                alt="Sankara Emblem"
-                className="w-9 h-9 sm:w-10 sm:h-10 object-contain rounded-xl"
-              />
+      {/* Sticky Top Landing Header with Eye Symbol, Full App Name & Top-Right Login Trigger */}
+      <header className="sticky top-0 z-40 w-full bg-white/85 backdrop-blur-md border-b border-slate-200/70 px-5 sm:px-10 py-3 flex items-center justify-between gap-4 shadow-2xs">
+        <div className="flex items-center gap-3.5 min-w-0">
+          <img
+            id="logo-login-header"
+            src="/sankara_eye_icon.png"
+            alt="Sankara Business Excellence Platform"
+            className="h-9 sm:h-10 w-auto object-contain shrink-0"
+          />
+          <div className="border-l border-slate-200/80 pl-3.5 min-w-0">
+            <div className="text-xs sm:text-sm lg:text-base font-extrabold text-slate-800 tracking-tight leading-snug">
+              Sankara Business Excellence Platform
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs sm:text-sm font-black tracking-wider text-white uppercase">
-                  Sankara Eye Foundation India
-                </span>
-                <span className="hidden md:inline-flex items-center gap-1 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-400 border border-orange-500/30">
-                  <Award className="w-3 h-3" /> NABH Standards
-                </span>
-              </div>
-              <span className="text-[11px] text-amber-400 font-bold block tracking-tight">
-                Sri Kanchi Kamakoti Medical Trust • Est. 1977
-              </span>
+            <div className="text-[10.5px] font-medium text-teal-700 truncate">
+              Sankara Eye Foundation, India
             </div>
           </div>
+        </div>
 
-          {/* Network Live Status Indicator */}
-          <div className="flex items-center gap-2.5 bg-slate-800/90 border border-slate-700/80 px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-200 shadow-md">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="hidden sm:inline">14 Hospital Units Active</span>
-            <span className="sm:hidden">14 Units</span>
-            <span className="text-slate-600">•</span>
-            <span className="text-orange-400 font-extrabold">Excellence Portal</span>
-          </div>
-
+        {/* Pinned Login Button */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            id="landing-login-toggle-btn"
+            type="button"
+            onClick={() => handleTogglePopover()}
+            className={`border border-teal-700/70 bg-white/95 hover:bg-teal-50 text-[#0F4C5C] font-bold text-xs sm:text-sm px-5 py-2 rounded-xl shadow-2xs transition flex items-center gap-2 cursor-pointer ${
+              isLoginOpen ? 'bg-teal-50 ring-2 ring-[#0F4C5C]/25' : ''
+            }`}
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span>Login</span>
+          </button>
         </div>
       </header>
 
-      {/* Main Showcase Stage: Two-Column Panoramic Experience */}
-      <main className="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-8">
-        
-        <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center">
-          
-          {/* Left Column: Institutional Prestige, Hospital Network & 5S Excellence */}
-          <motion.div
-            initial={{ opacity: 0, x: -24 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.5, ease: 'easeOut' }}
-            className="lg:col-span-7 space-y-5"
-          >
-            {/* Main Hospital Emblem & Official Title */}
-            <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-gradient-to-r from-orange-500/20 to-amber-500/20 border border-orange-500/30 text-orange-300 text-xs font-black uppercase tracking-wider shadow-sm">
-                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                <span>Central Operations & Quality Directorate</span>
-              </div>
+      {/* PINNED NON-SCROLLING LOGIN WINDOW POPOVER (Stays fixed in viewport) */}
+      <div
+        id="landing-login-popover"
+        className={`fixed top-[70px] right-4 left-4 sm:left-auto sm:right-10 z-50 sm:w-[400px] max-h-[calc(100dvh-84px)] overflow-y-auto bg-white rounded-2xl shadow-[0_24px_60px_rgba(11,25,44,0.16)] border border-slate-200 transition-all duration-200 ${
+          isLoginOpen
+            ? 'opacity-100 visible pointer-events-auto translate-y-0 scale-100'
+            : 'opacity-0 invisible pointer-events-none -translate-y-2.5 scale-[0.97]'
+        } ${isShaking ? 'animate-[shakeCard_0.32s_ease]' : ''}`}
+      >
+        {/* Sankara Brand Color Top Accent Bar */}
+        <div
+          id="login-brand-bar"
+          className={`h-1.5 w-full ${loading ? 'animate-pulse' : ''}`}
+          style={{
+            background: 'linear-gradient(90deg, #F58220 0%, #0F4C5C 52%, #0B192C 100%)',
+            backgroundSize: '200% 100%'
+          }}
+        />
 
-              <div className="flex items-center gap-4">
-                <div className="p-3 bg-white rounded-2xl shadow-2xl border border-white/20 max-w-[280px] sm:max-w-[320px]">
-                  <img
-                    src="/sankara-logo.png"
-                    alt="Sankara Eye Foundation India Logo"
-                    className="w-full h-auto max-h-14 object-contain"
-                  />
-                </div>
-              </div>
-
-              <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
-                Business Excellence Platform
-              </h1>
-              <p className="text-sm sm:text-base text-slate-300 font-normal leading-relaxed max-w-xl">
-                The centralized operational governance system powering clinical throughput, bottleneck resolution, patient experience, and 5S Lean workplace standards across India.
-              </p>
-            </div>
-
-            {/* Key Trust Statistics & Highlights Grid */}
-            <div className="grid grid-cols-3 gap-3 max-w-xl">
-              <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 backdrop-blur-md">
-                <div className="text-xl sm:text-2xl font-black text-orange-400">14 Units</div>
-                <div className="text-[11px] text-slate-400 font-medium mt-0.5">Pan-India Network</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 backdrop-blur-md">
-                <div className="text-xl sm:text-2xl font-black text-amber-400">45+ Years</div>
-                <div className="text-[11px] text-slate-400 font-medium mt-0.5">Trust & Service</div>
-              </div>
-              <div className="p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/80 backdrop-blur-md">
-                <div className="text-xl sm:text-2xl font-black text-emerald-400">5S Certified</div>
-                <div className="text-[11px] text-slate-400 font-medium mt-0.5">Lean Quality System</div>
+        <div className="p-5">
+          {/* Sankara Eye Symbol + Full Untruncated Application Name inside Popover */}
+          <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-3 min-w-0">
+              <img
+                id="logo-login-card"
+                src="/sankara_eye_icon.png"
+                alt="Sankara Eye Symbol"
+                className="h-8 w-auto object-contain shrink-0"
+              />
+              <div className="min-w-0">
+                <h2 className="text-xs font-extrabold text-slate-800 leading-snug">
+                  Sankara Business Excellence Platform
+                </h2>
+                <p className="text-[10.5px] text-teal-700 font-semibold mt-0.5">
+                  Sankara Eye Foundation, India
+                </p>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={() => handleTogglePopover(false)}
+              title="Close Login Window"
+              className="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs transition shrink-0 cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
 
-            {/* States Footprint Grid Cloud */}
-            <div className="p-4 rounded-2xl bg-slate-800/50 border border-slate-700/60 backdrop-blur-md max-w-xl">
-              <div className="flex items-center justify-between mb-2.5">
-                <span className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-                  <Building2 className="w-3.5 h-3.5 text-orange-400" />
-                  Pan-India Footprint
-                </span>
-                <span className="text-[10px] text-slate-400 font-semibold">10 States Across India</span>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {PRESENCE_STATES.map((stateName, idx) => (
-                  <span
-                    key={idx}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-700/80 text-[11px] text-slate-200 font-semibold hover:border-orange-500/50 transition-colors"
-                  >
-                    <MapPin className="w-2.5 h-2.5 text-orange-400 shrink-0" />
-                    <span>{stateName}</span>
-                  </span>
-                ))}
-              </div>
+          <div className="flex items-center justify-between mt-3.5 mb-3">
+            <h3 className="text-lg font-extrabold text-slate-800">Log In</h3>
+            <span className="text-[10.5px] font-semibold text-teal-700">Authorized Access</span>
+          </div>
+
+          {/* Clean Authenticated Credentials Form */}
+          <form onSubmit={handleFormSubmit} className="space-y-3.5" autoComplete="off">
+            <div>
+              <label className="block text-[11px] font-bold text-[#0F4C5C] mb-1">
+                Username *
+              </label>
+              <input
+                ref={emailInputRef}
+                type="text"
+                id="login-identifier-input"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="Enter your workspace email"
+                className="w-full bg-slate-50 focus:bg-white border-0 border-b-2 border-slate-300 focus:border-[#F58220] text-slate-900 placeholder:text-slate-400 text-xs font-semibold px-2.5 py-2 rounded-t-lg transition-colors duration-200 focus:outline-none"
+              />
             </div>
 
-            {/* Accreditation Badges */}
-            <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 pt-1">
-              <div className="flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-400" />
-                <span>256-Bit SSL Encrypted Healthcare Core</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Activity className="w-4 h-4 text-orange-400" />
-                <span>Real-Time Clinical Bottleneck Tracking</span>
-              </div>
-            </div>
-
-          </motion.div>
-
-          {/* Right Column: Secure Access Form */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1, ease: 'easeOut' }}
-            className="lg:col-span-5 w-full"
-          >
-            <div className="w-full bg-white text-slate-900 rounded-3xl border border-slate-200/90 shadow-2xl shadow-black/50 overflow-hidden relative">
-              
-              {/* Saffron & Gold Header Accent Strip */}
-              <div className="h-2 w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-400" />
-
-              <div className="p-6 sm:p-8 space-y-5">
-                
-                {/* Form Header */}
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-black uppercase tracking-wider text-orange-600 bg-orange-50 px-2.5 py-0.5 rounded-full border border-orange-200">
-                      Authorized Personnel
-                    </span>
-                    <span className="text-[11px] text-slate-400 font-medium">Internal Secure Gateway</span>
-                  </div>
-                  <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight mt-1">
-                    Sign In to Portal
-                  </h2>
-                  <p className="text-xs text-slate-500 font-medium mt-0.5">
-                    Enter your registered Sankara hospital email or employee ID
-                  </p>
-                </div>
-
-                {/* Error Banner */}
-                <AnimatePresence>
-                  {error && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-3.5 rounded-xl flex items-center gap-2.5 shadow-xs"
-                    >
-                      <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                      <span className="font-bold leading-tight">{error}</span>
-                    </motion.div>
+            <div>
+              <label className="block text-[11px] font-bold text-[#0F4C5C] mb-1">
+                Password *
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  id="login-password-input"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="Enter the password"
+                  className="w-full bg-slate-50 focus:bg-white border-0 border-b-2 border-slate-300 focus:border-[#F58220] text-slate-900 placeholder:text-slate-400 text-xs font-semibold px-2.5 py-2 pr-8 rounded-t-lg transition-colors duration-200 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  tabIndex={-1}
+                  title={showPassword ? 'Hide password' : 'View password'}
+                  className="absolute right-2 top-2 text-slate-400 hover:text-[#0F4C5C] focus:outline-none transition cursor-pointer"
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-3.5 h-3.5 text-slate-600" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
                   )}
-                </AnimatePresence>
+                </button>
+              </div>
+            </div>
 
-                {/* Login Form */}
-                <form onSubmit={handleFormSubmit} className="space-y-4" autoComplete="off">
-                  
-                  {/* Email ID / Employee ID Input */}
-                  <div>
-                    <label className="block text-[11px] font-black text-slate-700 uppercase tracking-wider mb-1.5">
-                      Hospital Email / Employee ID
-                    </label>
-                    <div className="relative">
-                      <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type="text"
-                        required
-                        id="login-identifier-input"
-                        placeholder="Enter your workspace email"
-                        autoComplete="off"
-                        autoCapitalize="none"
-                        autoCorrect="off"
-                        spellCheck={false}
-                        value={identifier}
-                        onChange={(e) => setIdentifier(e.target.value)}
-                        className="w-full pl-10 pr-3.5 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
-                      />
-                    </div>
+            {error && (
+              <div
+                id="login-alert"
+                className={`p-2.5 rounded-xl text-[11px] font-bold flex items-start gap-2 ${
+                  alertType === 'warn'
+                    ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                    : 'bg-rose-50 text-rose-800 border border-rose-200'
+                }`}
+              >
+                {alertType === 'warn' ? (
+                  <Info className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                ) : error.toLowerCase().includes('password') ? (
+                  <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                ) : (
+                  <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+                )}
+                <span>{error}</span>
+              </div>
+            )}
+
+            <button
+              id="login-submit-btn"
+              type="submit"
+              disabled={loading}
+              className={`w-full bg-[#0F4C5C] hover:bg-[#0B192C] text-white font-bold text-xs py-2.5 rounded-xl shadow-xs transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer ${
+                loading ? 'opacity-90 pointer-events-none' : ''
+              }`}
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Signing in...</span>
+                </>
+              ) : (
+                <span>Log In</span>
+              )}
+            </button>
+
+            {/* Forgot Password Link Directly Below Login Button */}
+            <div className="pt-1 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !showForgotHelp;
+                  setShowForgotHelp(next);
+                  if (next) setRevealedHelp(true);
+                }}
+                className="text-[11px] font-semibold text-[#D96B0C] hover:text-[#0F4C5C] hover:underline transition cursor-pointer"
+              >
+                Forgot password?
+              </button>
+              <span className="text-[10px] text-slate-400 font-medium">Super Admin assistance</span>
+            </div>
+
+            {/* Super Admin Assistance Panel */}
+            {showForgotHelp && (
+              <div className="rounded-xl bg-teal-50/70 border border-teal-200/80 p-3 text-[11px] text-slate-700 space-y-2">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="font-bold text-[#0F4C5C] flex items-center gap-1.5">
+                    <LifeBuoy className="w-3.5 h-3.5" />
+                    <span>Password &amp; Login Assistance</span>
                   </div>
-
-                  {/* Password Input */}
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-[11px] font-black text-slate-700 uppercase tracking-wider">
-                        Security Password
-                      </label>
-                      <span className="text-[10px] text-slate-400 font-semibold">Protected Credential</span>
-                    </div>
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        required
-                        id="login-password-input"
-                        placeholder="Enter the password"
-                        autoComplete="new-password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        className="w-full pl-10 pr-10 py-3 rounded-xl bg-slate-50 hover:bg-white focus:bg-white border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:ring-2 focus:ring-orange-500 focus:border-orange-500 outline-none font-medium transition-all shadow-inner"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 transition-colors cursor-pointer rounded-lg hover:bg-slate-100"
-                        title={showPassword ? 'Hide password' : 'View password'}
-                        tabIndex={-1}
-                      >
-                        {showPassword ? (
-                          <EyeOff className="w-4 h-4 text-slate-600" />
-                        ) : (
-                          <Eye className="w-4 h-4 text-slate-400" />
-                        )}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Submit Button */}
                   <button
-                    type="submit"
-                    id="login-submit-btn"
-                    disabled={loading}
-                    className={`w-full py-3.5 px-5 btn-orange-gradient rounded-xl font-black text-sm text-white shadow-lg shadow-orange-500/25 flex items-center justify-center gap-2 transition-all cursor-pointer hover:shadow-orange-500/40 hover:scale-[1.01] active:scale-[0.99] ${
-                      loading ? 'opacity-70 pointer-events-none' : ''
-                    }`}
+                    type="button"
+                    onClick={() => setShowForgotHelp(false)}
+                    className="text-slate-400 hover:text-slate-600 cursor-pointer"
                   >
-                    <span>{loading ? 'Authenticating...' : 'Sign In to Portal'}</span>
-                    <ArrowRight className="w-4 h-4" />
+                    <X className="w-3.5 h-3.5" />
                   </button>
-
-                </form>
-
-                {/* Central IT Support Footer Notice */}
-                <div className="text-center pt-2 border-t border-slate-100 text-[11px] text-slate-400">
-                  <span>Central IT & Quality Support: </span>
-                  <a
-                    href="mailto:is.support@sankaraeye.com"
-                    className="text-orange-600 font-bold hover:underline"
-                  >
-                    is.support@sankaraeye.com
-                  </a>
                 </div>
 
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10.5px] text-slate-600">
+                    Contact Super Admin to reset your password:
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRevealedHelp(true)}
+                    className="text-[10.5px] font-bold text-[#0F4C5C] hover:text-[#D96B0C] hover:underline transition shrink-0 cursor-pointer"
+                  >
+                    Reveal Contact
+                  </button>
+                </div>
+
+                {revealedHelp && (
+                  <>
+                    <div className="rounded-lg bg-white border border-teal-200 p-2 text-[10.5px] text-slate-700 space-y-1">
+                      <div>
+                        <span className="font-bold text-slate-500">To:</span>{' '}
+                        <a
+                          href={mailHref}
+                          className="font-extrabold text-[#0F4C5C] hover:underline"
+                        >
+                          is.support@sankaraeye.com
+                        </a>
+                      </div>
+                      <div>
+                        <span className="font-bold text-slate-500">CC:</span>{' '}
+                        <span className="font-semibold text-slate-700">saurabhrai@sankaraeye.com</span>
+                      </div>
+                    </div>
+                    <div className="text-[10.5px] font-bold text-teal-800 leading-snug">
+                      Click the email address above to contact Super Admin for password reset.
+                    </div>
+                  </>
+                )}
               </div>
-
-            </div>
-          </motion.div>
-
+            )}
+          </form>
         </div>
+      </div>
 
+      {/* Main Crisp Executive Landing Content Over Shaded Photography */}
+      <main className="relative z-10 flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-12 flex items-center justify-center">
+        <div className="w-full max-w-4xl xl:max-w-5xl bg-white/60 backdrop-blur-[3px] rounded-3xl p-6 sm:p-10 border border-white/80 shadow-[0_12px_40px_rgba(15,23,42,0.05)] flex flex-col justify-center space-y-5">
+          <div>
+            <h1 className="text-2xl sm:text-4xl lg:text-[2.55rem] xl:text-[2.75rem] font-extrabold text-slate-900 tracking-tight leading-[1.15] lg:whitespace-nowrap mb-4">
+              Operational excellence across <span className="text-[#F58220]">Sankara.</span>
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
+              The <strong className="text-slate-900 font-bold">Sankara Business Excellence Platform</strong> unifies Sankara Eye Hospitals&apos; nationwide network &mdash; connecting executive leadership, unit heads, and the Office of the President across{' '}
+              <strong className="text-slate-900 font-bold">10 states</strong> with 5S Rapid Transformation, Project Patient Experience, Monthly KPI Governance, 5-Year Trend Analytics, and Coordinated Task Tracking.
+            </p>
+          </div>
+
+          {/* Clean 10 States Footprint Strip (No District Names) */}
+          <div className="pt-3 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              {PRESENCE_STATES.map((stateName) => (
+                <span
+                  key={stateName}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/80 border border-slate-200/80 text-[11px] font-semibold text-slate-700 shadow-2xs"
+                >
+                  <MapPin className="w-2.5 h-2.5 text-[#F58220] shrink-0" />
+                  <span>{stateName}</span>
+                </span>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              data-open-login="true"
+              onClick={() => handleTogglePopover(true)}
+              className="inline-flex items-center gap-2 bg-[#0F4C5C] hover:bg-[#0B192C] text-white font-bold text-xs px-4 py-2 rounded-xl shadow-xs transition cursor-pointer shrink-0"
+            >
+              <LogIn className="w-3.5 h-3.5" />
+              <span>Sign In to Workspace</span>
+            </button>
+          </div>
+        </div>
       </main>
 
-      {/* Institutional Global Footer */}
-      <footer className="relative z-20 bg-slate-900/90 backdrop-blur-md border-t border-slate-800 py-3 px-4 sm:px-8 text-xs text-slate-400 shrink-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <div className="flex items-center gap-2">
-            <img src="/sankara-emblem.png" alt="Sankara Emblem" className="w-4 h-4 object-contain" />
-            <span className="font-bold text-slate-200">Sankara Eye Foundation India</span>
-            <span>•</span>
-            <span className="text-slate-400">Sri Kanchi Kamakoti Medical Trust</span>
-          </div>
-          <div className="flex items-center gap-3 text-slate-400 text-[11px]">
-            <span>Coimbatore Headquarters</span>
-            <span>•</span>
-            <span className="font-medium text-slate-300">All rights reserved © 2026</span>
-          </div>
-        </div>
+      {/* Bottom Executive Footer Strip */}
+      <footer className="relative z-10 w-full px-6 sm:px-10 py-3.5 border-t border-slate-200/70 bg-white/80 backdrop-blur-xs text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-3">
+        <span className="font-semibold text-slate-700">
+          &copy; Sankara Eye Foundation, India &bull; Sri Kanchi Kamakoti Medical Trust
+        </span>
       </footer>
-
     </div>
   );
 };
