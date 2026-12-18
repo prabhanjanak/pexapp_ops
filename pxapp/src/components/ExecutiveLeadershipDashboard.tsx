@@ -105,7 +105,7 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
     let standardCompleted = 0;
 
     relevantUnits.forEach((u) => {
-      u.bottlenecks.forEach((b) => {
+      (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).forEach((b) => {
         totalBottlenecks++;
         const isDone = b.status === 'Completed' || b.percentComplete >= 100;
         if (isDone) {
@@ -165,11 +165,12 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
   // Ranked Hospital Units for Leadership Scorecard
   const rankedUnits = useMemo(() => {
     return [...units].map((u) => {
-      const total = u.bottlenecks.length;
-      const done = u.bottlenecks.filter((b) => b.status === 'Completed' || b.percentComplete >= 100).length;
+      const list = Array.isArray(u?.bottlenecks) ? u.bottlenecks : [];
+      const total = list.length;
+      const done = list.filter((b) => b.status === 'Completed' || b.percentComplete >= 100).length;
       const active = total - done;
       const rate = total > 0 ? Math.round((done / total) * 100) : 100;
-      const highImpactActive = u.bottlenecks.filter(b => b.impactLevel === 'High' && b.status !== 'Completed').length;
+      const highImpactActive = list.filter(b => b.impactLevel === 'High' && b.status !== 'Completed').length;
       
       // Score calculation: higher resolution rate, fewer active bottlenecks
       let score = 98 - (active * 2) - (highImpactActive * 4);
@@ -211,7 +212,7 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
     }
 
     relevantUnits.forEach((u) => {
-      u.bottlenecks.forEach((b) => {
+      (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).forEach((b) => {
         const d = b.department || 'Outpatient (OPD)';
         if (!depts[d]) depts[d] = { total: 0, resolved: 0 };
         depts[d].total++;
@@ -250,7 +251,7 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
     units.forEach((u) => {
       if (selectedUnitId !== 'ALL' && u.id !== selectedUnitId) return;
 
-      u.bottlenecks.forEach((b) => {
+      (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).forEach((b) => {
         const tasksTotal = b.tasks?.length || 0;
         const tasksDone = b.tasks?.filter((t) => t.isCompleted).length || 0;
         list.push({
@@ -290,10 +291,10 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
       if (ticketSearchQuery.trim()) {
         const q = ticketSearchQuery.toLowerCase();
         return (
-          t.title.toLowerCase().includes(q) ||
-          t.city.toLowerCase().includes(q) ||
-          t.category.toLowerCase().includes(q) ||
-          t.owner.toLowerCase().includes(q) ||
+          (t.title || '').toLowerCase().includes(q) ||
+          (t.city || '').toLowerCase().includes(q) ||
+          (t.category || '').toLowerCase().includes(q) ||
+          (t.owner || '').toLowerCase().includes(q) ||
           (t.department && t.department.toLowerCase().includes(q))
         );
       }
@@ -404,7 +405,7 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
                 const globalIndex = carouselIndex + idx + 1;
                 const isSelected = selectedUnitId === u.id;
                 const imgUrl = u.imageUrl || HOSPITAL_CARD_IMAGES[u.id] || DEFAULT_HOSPITAL_IMG;
-                const activeCount = u.bottlenecks.filter((b) => b.status !== 'Completed').length;
+                const activeCount = (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).filter((b) => b.status !== 'Completed').length;
 
                 return (
                   <div

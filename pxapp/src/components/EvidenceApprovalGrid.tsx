@@ -56,7 +56,7 @@ export const EvidenceApprovalGrid: React.FC<EvidenceApprovalGridProps> = ({
 
   // Extract all bottlenecks with their unit metadata
   const allBottlenecksWithUnit = units.flatMap((u) =>
-    u.bottlenecks.map((b) => ({
+    (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).map((b) => ({
       ...b,
       unitName: u.name,
       unitCity: u.city,

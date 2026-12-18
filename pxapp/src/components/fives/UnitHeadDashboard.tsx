@@ -84,12 +84,12 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
   const zoneStats = zoneNames.map((zName) => {
     const depts = unitConfig.zones[zName] || [];
     const zoneNcsCount = unitNcs.filter(
-      (n) => n.zone.toLowerCase() === zName.toLowerCase() && n.status !== 'Closed'
+      (n) => (n.zone || '').toLowerCase() === zName.toLowerCase() && n.status !== 'Closed'
     ).length;
 
     // Check actual audits for this zone
     const matchingAudits = unitAudits.filter(
-      (a) => a.zone.toLowerCase() === zName.toLowerCase()
+      (a) => (a.zone || '').toLowerCase() === zName.toLowerCase()
     );
 
     let pct = 75;
@@ -126,7 +126,7 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
 
   // Selected Zone Elements
   const selectedZoneAudits = unitAudits.filter(
-    (a) => a.zone.toLowerCase() === selectedZone.toLowerCase()
+    (a) => (a.zone || '').toLowerCase() === (selectedZone || '').toLowerCase()
   );
   const latestZoneAudit = selectedZoneAudits[0];
 

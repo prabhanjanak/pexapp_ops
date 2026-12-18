@@ -126,8 +126,8 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
   // Filter NCs matching selected scope
   const filteredNcs = ncs.filter((n) => {
     if (n.unit !== selectedUnit) return false;
-    if (selectedZone && n.zone.toLowerCase() !== selectedZone.toLowerCase()) return false;
-    if (selectedDept !== 'All departments' && n.department.toLowerCase() !== selectedDept.toLowerCase()) return false;
+    if (selectedZone && (n.zone || '').toLowerCase() !== selectedZone.toLowerCase()) return false;
+    if (selectedDept !== 'All departments' && (n.department || '').toLowerCase() !== selectedDept.toLowerCase()) return false;
     return true;
   });
 

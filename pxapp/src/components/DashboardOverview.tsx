@@ -67,14 +67,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const filteredUnits = useMemo(() => {
     return units.filter(u => {
       const matchesSearch =
-        u.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
-        u.city.toLowerCase().includes(searchFilter.toLowerCase()) ||
-        u.state.toLowerCase().includes(searchFilter.toLowerCase()) ||
+        (u.name || '').toLowerCase().includes(searchFilter.toLowerCase()) ||
+        (u.city || '').toLowerCase().includes(searchFilter.toLowerCase()) ||
+        (u.state || '').toLowerCase().includes(searchFilter.toLowerCase()) ||
         (u.contactHead || '').toLowerCase().includes(searchFilter.toLowerCase());
 
       if (!matchesSearch) return false;
 
-      const stats = calculateUnitStats(u.bottlenecks);
+      const stats = calculateUnitStats(Array.isArray(u?.bottlenecks) ? u.bottlenecks : []);
       if (unitStatusFilter === 'ACTIVE' && (stats.pending + stats.inProgress === 0)) return false;
       if (unitStatusFilter === 'RESOLVED' && (stats.total === 0 || stats.completed !== stats.total)) return false;
 
@@ -87,7 +87,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     if (!isDateFiltered) return filteredUnits;
     return filteredUnits.map(u => ({
       ...u,
-      bottlenecks: u.bottlenecks.filter(b => {
+      bottlenecks: (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).filter(b => {
         const bDate = getBottleneckDate(b);
         if (selectedMonth) {
           const mKey = bDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });

@@ -692,9 +692,16 @@ router.put('/auth/change-password', async (req: Request, res: Response) => {
   }
 
   try {
-    const token = authHeader.replace('Bearer ', '');
-    const parts = token.split('_');
-    const userId = parts[2];
+    const token = authHeader.replace('Bearer ', '').trim();
+    let userId = '';
+    if (token.startsWith('sankara_token_')) {
+      const withoutPrefix = token.slice('sankara_token_'.length);
+      const lastSep = withoutPrefix.lastIndexOf('_');
+      userId = lastSep > 0 ? withoutPrefix.slice(0, lastSep) : withoutPrefix;
+    } else {
+      const parts = token.split('_');
+      userId = parts[2] || '';
+    }
 
     const userRes = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
     if (userRes.rows.length === 0) {

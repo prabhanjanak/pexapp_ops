@@ -51,14 +51,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   if (currentUser.role === 'Unit Head') {
     const unit = units.find(u => u.id === currentUser.unitId);
-    if (unit) {
-      activeCount = unit.bottlenecks.filter(b => b.status !== 'Completed').length;
-      completedCount = unit.bottlenecks.filter(b => b.status === 'Completed').length;
-    }
+    const list = Array.isArray(unit?.bottlenecks) ? unit!.bottlenecks : [];
+    activeCount = list.filter(b => b.status !== 'Completed').length;
+    completedCount = list.filter(b => b.status === 'Completed').length;
   } else {
     for (const u of units) {
-      activeCount += u.bottlenecks.filter(b => b.status !== 'Completed').length;
-      completedCount += u.bottlenecks.filter(b => b.status === 'Completed').length;
+      const list = Array.isArray(u?.bottlenecks) ? u.bottlenecks : [];
+      activeCount += list.filter(b => b.status !== 'Completed').length;
+      completedCount += list.filter(b => b.status === 'Completed').length;
     }
   }
 
@@ -75,8 +75,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }
 
     const isPresident = currentUser.role === 'President' || 
-      currentUser.name.toLowerCase().includes('president') || 
-      currentUser.email.toLowerCase().includes('president');
+      (currentUser.name || '').toLowerCase().includes('president') || 
+      (currentUser.email || '').toLowerCase().includes('president');
 
     if (isPresident) {
       return [
@@ -130,17 +130,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className={`bg-slate-900 text-white border-r border-slate-800 flex flex-col justify-between shrink-0 transition-all duration-300 z-30 sticky top-0 h-screen overflow-hidden ${
+      className={`bg-[#0B192C] text-white border-r border-slate-800 flex flex-col justify-between shrink-0 transition-all duration-300 z-30 sticky top-0 h-screen overflow-hidden ${
         isCollapsed ? 'w-20' : 'w-64 sm:w-72'
       }`}
     >
       {/* Top Brand & Portal Switcher & Navigation */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
+        <div className="p-4 border-b border-slate-800/80 flex items-center justify-between">
           {!isCollapsed && (
             <div className="flex items-center space-x-3 overflow-hidden">
               <img
-                src="/sankara-emblem.png"
+                src="/sankara_eye_icon.png"
                 alt="Sankara"
                 className="w-8 h-8 object-contain rounded-lg shrink-0 bg-white p-0.5"
               />
@@ -148,7 +148,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <h2 className="text-sm font-black text-white leading-tight truncate">
                   Patient Experience
                 </h2>
-                <p className="text-[10px] font-bold text-orange-400 uppercase tracking-wider truncate">
+                <p className="text-[10px] font-bold text-[#F58220] uppercase tracking-wider truncate">
                   {currentUser.role}
                 </p>
               </div>
@@ -157,7 +157,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           {isCollapsed && (
             <img
-              src="/sankara-emblem.png"
+              src="/sankara_eye_icon.png"
               alt="Sankara"
               className="w-8 h-8 object-contain rounded-lg mx-auto bg-white p-0.5"
             />
@@ -166,7 +166,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {onToggleCollapse && (
             <button
               onClick={onToggleCollapse}
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-[#0F4C5C] text-slate-400 hover:text-white transition-colors cursor-pointer"
               title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
             >
               {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
@@ -178,13 +178,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="p-3">
           <button
             onClick={onBackToPortal}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/80 text-xs font-bold text-slate-300 hover:text-white transition-all cursor-pointer ${
+            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-[#0F4C5C] border border-slate-700/80 hover:border-teal-500 text-xs font-bold text-slate-200 hover:text-white transition-all cursor-pointer ${
               isCollapsed ? 'justify-center px-2' : ''
             }`}
-            title="Switch Workspace Portal"
+            title="Switch Module Portal"
           >
-            <ArrowLeft className="w-4 h-4 text-orange-400 shrink-0" />
-            {!isCollapsed && <span>Switch Workspace</span>}
+            <ArrowLeft className="w-4 h-4 text-[#F58220] shrink-0" />
+            {!isCollapsed && <span>Switch Module Portal</span>}
           </button>
         </div>
 
@@ -209,8 +209,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onTabChange(item.id)}
                 className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-gradient-to-r from-orange-600 to-amber-600 text-white shadow-md shadow-orange-600/20'
-                    : 'text-slate-400 hover:bg-slate-800/60 hover:text-slate-200'
+                    ? 'bg-[#0F4C5C] text-white border-l-4 border-[#F58220] shadow-md shadow-teal-950/30'
+                    : 'text-slate-300 hover:bg-slate-800/60 hover:text-white'
                 } ${isCollapsed ? 'justify-center px-2' : ''}`}
                 title={item.label}
               >

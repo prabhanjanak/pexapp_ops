@@ -44,18 +44,18 @@ export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
   const badgeStyle = roleBadgeStyles[currentUser.role] || roleBadgeStyles.auditor;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 text-slate-800 shadow-xs">
-      {/* Top Saffron/Orange Accent Bar */}
-      <div className="h-1 w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-400" />
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 text-slate-800 shadow-2xs">
+      {/* Top Sankara Brand Accent Ribbon */}
+      <div className="sankara-brand-bar h-1 w-full" />
 
       <div className="max-w-[1680px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
         
         {/* Brand & Scope Indicator */}
         <div className="flex items-center gap-3">
           <img
-            src="/sankara-emblem.png"
+            src="/sankara_eye_icon.png"
             alt="Sankara Emblem"
-            className="w-10 h-10 object-contain rounded-xl border border-orange-200/80 p-0.5 bg-white shadow-2xs shrink-0"
+            className="w-9 h-9 object-contain shrink-0"
           />
           <div>
             <div className="flex items-center gap-2">
@@ -94,7 +94,7 @@ export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
               onClick={() => onScreenChange('dashboard')}
               className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                 activeScreen === 'dashboard'
-                  ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-xs'
+                  ? 'bg-[#0F4C5C] text-white shadow-xs'
                   : 'text-slate-600 hover:text-slate-900'
               }`}
             >
@@ -107,7 +107,7 @@ export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
                 onClick={() => onScreenChange('reports')}
                 className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   activeScreen === 'reports'
-                    ? 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-xs'
+                    ? 'bg-[#0F4C5C] text-white shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
@@ -148,22 +148,22 @@ export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
             </button>
           )}
 
-          {/* Switch to Bottleneck Portal Button */}
+          {/* Switch Module Portal Button */}
           {onBackToPortal && (
             <button
               onClick={onBackToPortal}
-              title="Return to Workspace Hub (Switch to Bottlenecks / PPE)"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 hover:text-orange-700 hover:border-orange-300 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              title="Switch Module Portal"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-[#0F4C5C] hover:border-teal-300 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-orange-500" />
-              <span className="hidden sm:inline">Workspace Hub</span>
+              <ArrowLeft className="w-3.5 h-3.5 text-[#F58220]" />
+              <span className="hidden sm:inline">Switch Module Portal</span>
             </button>
           )}
 
           {/* Logout Button */}
           <button
             onClick={onLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B192C] hover:bg-rose-600 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out</span>

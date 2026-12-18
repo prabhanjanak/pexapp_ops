@@ -81,10 +81,10 @@ export const NcReviewSection: React.FC<NcReviewSectionProps> = ({
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       const match =
-        n.id.toLowerCase().includes(q) ||
-        n.department.toLowerCase().includes(q) ||
-        n.checkpointText.toLowerCase().includes(q) ||
-        n.auditorComment.toLowerCase().includes(q) ||
+        (n.id || '').toLowerCase().includes(q) ||
+        (n.department || '').toLowerCase().includes(q) ||
+        (n.checkpointText || '').toLowerCase().includes(q) ||
+        (n.auditorComment || '').toLowerCase().includes(q) ||
         (n.correctiveAction && n.correctiveAction.toLowerCase().includes(q)) ||
         (n.preventiveAction && n.preventiveAction.toLowerCase().includes(q));
       if (!match) return false;

@@ -81,8 +81,8 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
   onRefreshUnits
 }) => {
   const isPresident = currentUser.role === 'President' || 
-    currentUser.name.toLowerCase().includes('president') || 
-    currentUser.email.toLowerCase().includes('president');
+    (currentUser.name || '').toLowerCase().includes('president') || 
+    (currentUser.email || '').toLowerCase().includes('president');
   const [inspectedUnitId, setInspectedUnitId] = useState<string | null>(null);
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
   const [isAddBottleneckModalOpen, setIsAddBottleneckModalOpen] = useState(false);
@@ -136,7 +136,7 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
     let completed = 0;
     for (const u of units) {
       if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
-      for (const b of u.bottlenecks) {
+      for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         total++;
         const norm = normalizeStatus(b.status, b.percentComplete);
         if (norm === 'Completed') {
@@ -164,7 +164,7 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
   const allBottlenecks = useMemo(() => {
     const list: { unit: HospitalUnit; bottleneck: Bottleneck }[] = [];
     for (const u of units) {
-      for (const b of u.bottlenecks) {
+      for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         const norm = normalizeStatus(b.status, b.percentComplete);
         if (viewScope === 'active' && norm === 'Completed') continue;
         if (viewScope === 'not_started' && norm !== 'Not Started' && norm !== 'Pending') continue;

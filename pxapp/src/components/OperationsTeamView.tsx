@@ -111,7 +111,7 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
     let mhqIntervention = 0;
     for (const u of units) {
       if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
-      for (const b of u.bottlenecks) {
+      for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         total++;
         if (b.requiresMhqIntervention || b.status === 'Requires MHQ Intervention') {
           mhqIntervention++;
@@ -143,7 +143,7 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
   const allBottlenecks = useMemo(() => {
     const list: { unit: HospitalUnit; bottleneck: Bottleneck }[] = [];
     for (const u of units) {
-      for (const b of u.bottlenecks) {
+      for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         if (filterMhqInterventionOnly && !b.requiresMhqIntervention && b.status !== 'Requires MHQ Intervention') {
           continue;
         }

@@ -42,21 +42,23 @@ export const Header: React.FC<HeaderProps> = ({
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'Super Admin':
-        return 'bg-gradient-to-r from-orange-600 to-amber-500 text-white shadow-xs';
+        return 'bg-[#0B192C] text-white shadow-xs';
+      case 'President':
+        return 'bg-[#0F4C5C] text-white shadow-xs';
       case 'Super Admin (View Only)':
-        return 'bg-purple-100 text-purple-900 border border-purple-300';
+        return 'bg-slate-100 text-slate-800 border border-slate-300';
       case 'Operations Team':
-        return 'bg-amber-100 text-amber-900 border border-amber-300';
+        return 'bg-teal-50 text-[#0F4C5C] border border-teal-200';
       case 'Unit Head':
       default:
-        return 'bg-orange-50 text-orange-800 border border-orange-200';
+        return 'bg-orange-50 text-[#D96B0C] border border-orange-200';
     }
   };
 
   return (
-    <header className="bg-white text-slate-800 shadow-xs border-b border-slate-200 sticky top-0 z-20">
-      {/* Top Saffron Accent Line */}
-      <div className="h-1 w-full bg-gradient-to-r from-orange-600 via-amber-500 to-orange-400" />
+    <header className="bg-white/95 backdrop-blur-md text-slate-800 shadow-2xs border-b border-slate-200 sticky top-0 z-20">
+      {/* Top Sankara Brand Accent Ribbon */}
+      <div className="sankara-brand-bar h-1 w-full" />
 
       {/* Main Header Container */}
       <div className="w-full px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -66,10 +68,10 @@ export const Header: React.FC<HeaderProps> = ({
           {canGoBack && onGlobalBack && (
             <button
               onClick={onGlobalBack}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-orange-50 hover:text-orange-600 text-slate-700 text-xs font-bold transition-all border border-slate-200 hover:border-orange-300 cursor-pointer group"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-[#0F4C5C] text-slate-700 text-xs font-bold transition-all border border-slate-200 hover:border-teal-300 cursor-pointer group"
               title={backLabel}
             >
-              <ArrowLeft className="w-4 h-4 text-orange-500 group-hover:-translate-x-0.5 transition-transform" />
+              <ArrowLeft className="w-4 h-4 text-[#F58220] group-hover:-translate-x-0.5 transition-transform" />
               <span>{backLabel}</span>
             </button>
           )}
@@ -127,9 +129,9 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onLogout}
             title="Sign out of application"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 hover:text-rose-800 transition-colors border border-rose-200 cursor-pointer text-xs font-bold"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B192C] hover:bg-rose-600 text-white transition-colors cursor-pointer text-xs font-bold shadow-2xs"
           >
-            <LogOut className="w-3.5 h-3.5 text-rose-600" />
+            <LogOut className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Sign Out</span>
           </button>
 

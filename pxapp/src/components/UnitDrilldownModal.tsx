@@ -137,7 +137,7 @@ export const UnitDrilldownModal: React.FC<UnitDrilldownModalProps> = ({
             )}
           </div>
 
-          {unit.bottlenecks.length === 0 ? (
+          {(Array.isArray(unit?.bottlenecks) ? unit.bottlenecks : []).length === 0 ? (
             <div className="p-8 text-center bg-orange-50/50 rounded-2xl border border-dashed border-orange-200">
               <p className="text-sm text-slate-700 font-bold">
                 Assessment not yet started for this unit.
@@ -148,7 +148,7 @@ export const UnitDrilldownModal: React.FC<UnitDrilldownModalProps> = ({
             </div>
           ) : (
             <div className="divide-y divide-slate-200 border border-slate-200 rounded-3xl overflow-hidden">
-              {unit.bottlenecks.map((item) => {
+              {(Array.isArray(unit?.bottlenecks) ? unit.bottlenecks : []).map((item) => {
                 const style = getStatusBadgeStyle(item.status);
                 const impactBadge = getImpactBadgeStyle(item.impactLevel);
                 const beforePhotos = item.beforePhotos || [];

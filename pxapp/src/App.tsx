@@ -116,7 +116,7 @@ export default function App() {
         .then((freshUser) => {
           if (freshUser && freshUser.id) {
             setCurrentUser(freshUser);
-            localStorage.setItem('sankara_auth_user', JSON.stringify(freshUser));
+            try { localStorage.setItem('sankara_auth_user', JSON.stringify(freshUser)); } catch (_) {}
           }
         })
         .catch((err) => {
@@ -510,7 +510,7 @@ export default function App() {
           api.getCurrentUser().then((fresh) => {
             if (fresh && fresh.id) {
               setCurrentUser(fresh);
-              localStorage.setItem('sankara_auth_user', JSON.stringify(fresh));
+              try { localStorage.setItem('sankara_auth_user', JSON.stringify(fresh)); } catch (_) {}
             }
           }).catch(() => {});
         }}
@@ -534,8 +534,8 @@ export default function App() {
   }
 
   const isPresident = currentUser.role === 'President' || 
-    currentUser.name.toLowerCase().includes('president') || 
-    currentUser.email.toLowerCase().includes('president');
+    (currentUser.name || '').toLowerCase().includes('president') || 
+    (currentUser.email || '').toLowerCase().includes('president');
   const isSuperAdminOrPresident = currentUser.role === 'Super Admin' || currentUser.role === 'IT Admin' || isPresident;
 
   const effectiveAdminTab = isPresident && (activeAdminTab === 'units' || activeAdminTab === 'activity' || activeAdminTab === 'database')

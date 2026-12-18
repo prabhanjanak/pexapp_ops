@@ -201,23 +201,31 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
 
   // Sync state to local storage for persistence
   useEffect(() => {
-    if (fivesUser) {
-      localStorage.setItem('sankara_5s_auth_user', JSON.stringify(fivesUser));
-    } else {
-      localStorage.removeItem('sankara_5s_auth_user');
-    }
+    try {
+      if (fivesUser) {
+        localStorage.setItem('sankara_5s_auth_user', JSON.stringify(fivesUser));
+      } else {
+        localStorage.removeItem('sankara_5s_auth_user');
+      }
+    } catch (_) {}
   }, [fivesUser]);
 
   useEffect(() => {
-    localStorage.setItem('sankara_5s_units', JSON.stringify(units));
+    try {
+      localStorage.setItem('sankara_5s_units', JSON.stringify(units));
+    } catch (_) {}
   }, [units]);
 
   useEffect(() => {
-    localStorage.setItem('sankara_5s_audits', JSON.stringify(audits));
+    try {
+      localStorage.setItem('sankara_5s_audits', JSON.stringify(audits));
+    } catch (_) {}
   }, [audits]);
 
   useEffect(() => {
-    localStorage.setItem('sankara_5s_ncs', JSON.stringify(ncs));
+    try {
+      localStorage.setItem('sankara_5s_ncs', JSON.stringify(ncs));
+    } catch (_) {}
   }, [ncs]);
 
   // Login Handler

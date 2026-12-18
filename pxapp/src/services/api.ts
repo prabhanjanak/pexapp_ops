@@ -173,8 +173,10 @@ export const api = {
         body: JSON.stringify({ identifier, email: cleanKey, empId: identifier, password })
       });
       if (data && data.token && data.user) {
-        localStorage.setItem('sankara_auth_token', data.token);
-        localStorage.setItem('sankara_auth_user', JSON.stringify(data.user));
+        try {
+          localStorage.setItem('sankara_auth_token', data.token);
+          localStorage.setItem('sankara_auth_user', JSON.stringify(data.user));
+        } catch (_) {}
         return data;
       }
     } catch (err: any) {
@@ -199,8 +201,10 @@ export const api = {
           token: `sankara_token_${localMatch.id}_${Date.now()}`,
           user: localMatch as User
         };
-        localStorage.setItem('sankara_auth_token', session.token);
-        localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
+        try {
+          localStorage.setItem('sankara_auth_token', session.token);
+          localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
+        } catch (_) {}
         return session;
       }
       throw err;
@@ -211,8 +215,10 @@ export const api = {
         token: `sankara_token_${localMatch.id}_${Date.now()}`,
         user: localMatch as User
       };
-      localStorage.setItem('sankara_auth_token', session.token);
-      localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
+      try {
+        localStorage.setItem('sankara_auth_token', session.token);
+        localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
+      } catch (_) {}
       return session;
     }
 
@@ -422,7 +428,20 @@ export const api = {
       if (units && units.length > 0) {
         try {
           localStorage.setItem(CACHED_UNITS_KEY, JSON.stringify(units));
-        } catch (_) {}
+        } catch (_) {
+          try {
+            // Strip large inline base64 photo blobs if localStorage quota is full
+            const lightweight = units.map((u) => ({
+              ...u,
+              bottlenecks: (Array.isArray(u?.bottlenecks) ? u.bottlenecks : []).map((b) => ({
+                ...b,
+                beforePhotos: [],
+                afterPhotos: []
+              }))
+            }));
+            localStorage.setItem(CACHED_UNITS_KEY, JSON.stringify(lightweight));
+          } catch (_e) {}
+        }
       }
     } catch (err) {
       console.warn('Network getUnits delayed/failed, loading from local cache:', err);
@@ -833,10 +852,12 @@ export const api = {
         ...data,
         id: `emp-${Date.now()}`
       };
-      const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-      const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
-      list.push(newEmp);
-      localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
+      try {
+        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
+        const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
+        list.push(newEmp);
+        localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
+      } catch (_e) {}
       return newEmp;
     }
   },
@@ -848,14 +869,16 @@ export const api = {
         body: JSON.stringify(updates)
       });
     } catch (_) {
-      const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-      const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
-      const idx = list.findIndex(e => e.id === id);
-      if (idx >= 0) {
-        list[idx] = { ...list[idx], ...updates };
-        localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-        return list[idx];
-      }
+      try {
+        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
+        const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
+        const idx = list.findIndex(e => e.id === id);
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...updates };
+          localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
+          return list[idx];
+        }
+      } catch (_e) {}
       return { id, ...updates } as UnitEmployee;
     }
   },
@@ -866,11 +889,13 @@ export const api = {
         method: 'DELETE'
       });
     } catch (_) {
-      const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-      if (raw) {
-        const list = JSON.parse(raw).filter((e: any) => e.id !== id);
-        localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-      }
+      try {
+        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
+        if (raw) {
+          const list = JSON.parse(raw).filter((e: any) => e.id !== id);
+          localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
+        }
+      } catch (_e) {}
       return { success: true, deletedId: id };
     }
   },

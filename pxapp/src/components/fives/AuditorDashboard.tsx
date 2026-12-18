@@ -58,7 +58,7 @@ export const AuditorDashboard: React.FC<AuditorDashboardProps> = ({
     if (currentUser.allowedUnits && currentUser.allowedUnits.length > 0) {
       const filtered = list.filter((u) => 
         currentUser.allowedUnits?.includes(u.code) ||
-        currentUser.allowedUnits?.some(code => code.toLowerCase() === u.code.toLowerCase() || u.name.toLowerCase().includes(code.toLowerCase()))
+        currentUser.allowedUnits?.some(code => (code || '').toLowerCase() === (u.code || '').toLowerCase() || (u.name || '').toLowerCase().includes((code || '').toLowerCase()))
       );
       if (filtered.length > 0) return filtered;
     }
@@ -129,7 +129,7 @@ export const AuditorDashboard: React.FC<AuditorDashboardProps> = ({
 
   // Filter conducted audits by this auditor
   const myAudits = audits.filter(
-    (a) => a.auditorName.toLowerCase() === currentUser.name.toLowerCase() || a.auditorId === currentUser.id
+    (a) => (a.auditorName || '').toLowerCase() === (currentUser.name || '').toLowerCase() || a.auditorId === currentUser.id
   );
 
   const totalQuestions = FIVE_S_CHECKLIST.length; // 36

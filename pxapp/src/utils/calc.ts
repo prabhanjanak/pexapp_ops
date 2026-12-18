@@ -14,7 +14,7 @@ export function normalizeStatus(status: string, percentComplete?: number): Bottl
 }
 
 export function calculateUnitStats(bottlenecks: Bottleneck[]): UnitStats {
-  if (!bottlenecks || bottlenecks.length === 0) {
+  if (!Array.isArray(bottlenecks) || bottlenecks.length === 0) {
     return {
       total: 0,
       pending: 0,
@@ -35,7 +35,8 @@ export function calculateUnitStats(bottlenecks: Bottleneck[]): UnitStats {
   let totalPercentSum = 0;
 
   for (const b of bottlenecks) {
-    const normStatus = normalizeStatus(b.status);
+    if (!b) continue;
+    const normStatus = normalizeStatus(b.status, b.percentComplete);
     if (normStatus === 'Not Started') notStarted++;
     else if (normStatus === 'In progress') inProgress++;
     else if (normStatus === 'Completed') completed++;
@@ -72,10 +73,11 @@ export function calculateOrgStats(units: HospitalUnit[]): OrgStats {
   let unitAvgSum = 0;
 
   for (const unit of units) {
-    const isUnitAssessed = unit.isAssessed || (unit.bottlenecks && unit.bottlenecks.length > 0);
-    if (isUnitAssessed && unit.bottlenecks && unit.bottlenecks.length > 0) {
+    const unitBottlenecks = Array.isArray(unit?.bottlenecks) ? unit.bottlenecks : [];
+    const isUnitAssessed = unit.isAssessed || unitBottlenecks.length > 0;
+    if (isUnitAssessed && unitBottlenecks.length > 0) {
       assessedUnits++;
-      const stats = calculateUnitStats(unit.bottlenecks);
+      const stats = calculateUnitStats(unitBottlenecks);
       totalBottlenecks += stats.total;
       pending += stats.pending;
       inProgress += stats.inProgress;

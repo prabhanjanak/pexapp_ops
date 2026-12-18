@@ -876,7 +876,14 @@ export function findOpExUserAsPxUser(rawIdentifier: string, password?: string): 
   else if (match.role === 'auditor') pxRole = 'Auditor';
   else if (match.role === 'unit_head') pxRole = 'Unit Head';
 
-  const pxUnitId = OPEX_CODE_TO_PX_UNIT_ID[match.unit] || undefined;
+  const primaryOpExUnit =
+    match.unit === 'MULTI' && Array.isArray(match.assignedUnits) && match.assignedUnits.length > 0
+      ? match.assignedUnits[0]
+      : match.unit;
+  const pxUnitId =
+    OPEX_CODE_TO_PX_UNIT_ID[primaryOpExUnit] ||
+    (Array.isArray(match.assignedUnits) ? OPEX_CODE_TO_PX_UNIT_ID[match.assignedUnits[0]] : undefined) ||
+    undefined;
   const pxUnit = pxUnitId ? SANKARA_INITIAL_UNITS.find((un) => un.id === pxUnitId) : undefined;
   const initials = ((match.fname?.[0] || '') + (match.lname?.[0] || '')).toUpperCase() || fullName.slice(0, 2).toUpperCase();
 
