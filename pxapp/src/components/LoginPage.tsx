@@ -398,7 +398,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       <main className="relative z-10 flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-12 flex items-center justify-center">
         <div className="w-full max-w-4xl xl:max-w-5xl bg-white/60 backdrop-blur-[3px] rounded-3xl p-6 sm:p-10 border border-white/80 shadow-[0_12px_40px_rgba(15,23,42,0.05)] flex flex-col justify-center">
           <h1 className="text-2xl sm:text-4xl lg:text-[2.55rem] xl:text-[2.75rem] font-extrabold text-slate-900 tracking-tight leading-[1.15] lg:whitespace-nowrap mb-5">
-            Operational excellence across <span className="text-[#F58220]">Sankara.</span>
+            Business Excellence across <span className="text-[#F58220]">Sankara.</span>
           </h1>
 
           <p className="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
