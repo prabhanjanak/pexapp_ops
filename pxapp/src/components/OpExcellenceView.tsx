@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { User } from '../types';
-import { ArrowLeft, LogOut, BarChart3 } from 'lucide-react';
+import { ArrowLeft, BarChart3 } from 'lucide-react';
 
 interface OpExcellenceViewProps {
   currentUser: User;
@@ -55,21 +55,6 @@ export const OpExcellenceView: React.FC<OpExcellenceViewProps> = ({
               Monthly Governance, Forecasting &amp; 6-Slide Review
             </span>
           </div>
-        </div>
-
-        <div className="flex items-center gap-2.5 shrink-0">
-          <div className="hidden md:flex items-center gap-2 px-2.5 py-0.5 rounded-lg bg-slate-800/80 border border-slate-700 text-[11px]">
-            <span className="font-bold text-white">{currentUser.name}</span>
-            <span className="text-[#F58220] font-bold">• {currentUser.role}</span>
-          </div>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 border border-slate-700 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Sign Out</span>
-          </button>
         </div>
       </div>
 
