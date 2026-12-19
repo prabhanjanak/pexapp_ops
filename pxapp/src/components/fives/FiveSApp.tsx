@@ -3,6 +3,7 @@ import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSRole }
 import { FIVE_S_UNITS, FIVE_S_DEFAULT_USERS, INITIAL_AUDITS, INITIAL_NON_CONFORMITIES } from './seedData';
 import { FiveSLogin } from './FiveSLogin';
 import { FiveSHeader } from './FiveSHeader';
+import { FiveSSidebar } from './FiveSSidebar';
 import { AuditorDashboard } from './AuditorDashboard';
 import { DepartmentDashboard } from './DepartmentDashboard';
 import { ZonalDashboard } from './ZonalDashboard';
@@ -166,6 +167,8 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
 
   // Active Screen: 'dashboard' | 'reports'
   const [activeScreen, setActiveScreen] = useState<'dashboard' | 'reports'>('dashboard');
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
   // Master Data & Operations State
   const [isGlobalDirectoryOpen, setIsGlobalDirectoryOpen] = useState(false);
@@ -302,11 +305,14 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
     );
   }
 
-  // Step 2: Render Authenticated Role-Based Workspace
+  // Open NC count for sidebar badge
+  const openNcsCount = ncs.filter((n) => n.status !== 'Closed').length;
+
+  // Step 2: Render Authenticated Role-Based Workspace matching Module 3 Shell
   return (
-    <div className="min-h-screen bg-slate-50/70 text-slate-800 flex flex-col font-sans selection:bg-orange-600 selection:text-white">
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-800 flex flex-col font-sans selection:bg-orange-600 selection:text-white">
       
-      {/* Top Header with Role Indicator, Scope Badge, and Logout */}
+      {/* Top Organization Header */}
       <FiveSHeader
         currentUser={fivesUser}
         activeScreen={activeScreen}
@@ -315,10 +321,33 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
         onBackToPortal={onBackToPortal}
         onRoleSwitch={handleRoleSwitch}
         onOpenDirectory={() => setIsGlobalDirectoryOpen(true)}
+        onToggleSidebar={() => {
+          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setIsMobileSidebarOpen((prev) => !prev);
+          } else {
+            setIsSidebarCollapsed((prev) => !prev);
+          }
+        }}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 pb-16">
+      {/* Workspace Shell: Collapsible White Left Sidebar + Fluid Content Area */}
+      <div className="flex-1 flex flex-col lg:flex-row min-w-0">
+        <FiveSSidebar
+          currentUser={fivesUser}
+          activeScreen={activeScreen}
+          onScreenChange={(s) => setActiveScreen(s)}
+          onOpenDirectory={() => setIsGlobalDirectoryOpen(true)}
+          onBackToPortal={onBackToPortal}
+          onLogout={handleLogout}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
+          openNcsCount={openNcsCount}
+        />
+
+        <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+          <main className="flex-1 pb-12">
         
         {/* If Reports screen is active */}
         {activeScreen === 'reports' ? (
@@ -426,6 +455,8 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
           </span>
         </div>
       </footer>
+        </div>
+      </div>
 
       {/* Global 5S Email Modal */}
       <Send5SAuditEmailModal

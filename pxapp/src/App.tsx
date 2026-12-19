@@ -48,8 +48,9 @@ export default function App() {
   // Dual-Portal Selection State: 'portal' | '5s' | 'bottleneck'
   const [portalView, setPortalView] = useState<PortalView>('portal');
 
-  // Sidebar Collapse state
+  // Sidebar Collapse & Mobile Drawer state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
   // Left Sidebar Tab selections per role
   const [activeUnitTab, setActiveUnitTab] = useState<UnitHeadTab>('dashboard');
@@ -564,49 +565,55 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased flex selection:bg-orange-500 selection:text-white">
-      
-      {/* Left Sidebar Pane Navigation */}
-      <Sidebar
+    <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased flex flex-col selection:bg-orange-500 selection:text-white">
+      {/* Top Organization Navbar matching Module 3 */}
+      <Header
         currentUser={currentUser}
-        activeTab={currentTab}
-        onTabChange={handleTabChange}
-        onBackToPortal={() => setPortalView('portal')}
-        units={units}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
         onLogout={handleLogout}
         onOpenProfile={() => setIsProfileModalOpen(true)}
+        onRefreshData={() => {
+          loadData();
+          addToast('Refreshed live network records', 'info');
+        }}
+        onGlobalBack={() => setPortalView('portal')}
+        onToggleSidebar={() => {
+          if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+            setIsMobileSidebarOpen((prev) => !prev);
+          } else {
+            setIsSidebarCollapsed((prev) => !prev);
+          }
+        }}
+        canGoBack={true}
+        backLabel="Switch Module"
+        pageTitle={
+          currentUser.role === 'Unit Head'
+            ? `${currentUser.unitName || 'Hospital Unit'} • Patient Experience`
+            : 'Project Patient Experience (PPE) • Operations Directorate'
+        }
+        assessedCount={orgStats.assessedUnits}
+        totalUnits={orgStats.totalUnits}
+        orgAvgPercent={orgStats.orgAvgPercent}
+        isLoading={isLoading}
       />
 
-      {/* Main App Container */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
-        
-        {/* Top Header with Breadcrumbs, Global Back Button & User Profile */}
-        <Header
+      {/* Workspace Shell: Collapsible White Sidebar + Fluid Content Area */}
+      <div className="flex-1 flex flex-col lg:flex-row min-w-0">
+        <Sidebar
           currentUser={currentUser}
+          activeTab={currentTab}
+          onTabChange={handleTabChange}
+          onBackToPortal={() => setPortalView('portal')}
+          units={units}
+          isCollapsed={isSidebarCollapsed}
+          onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
+          isMobileOpen={isMobileSidebarOpen}
+          onCloseMobile={() => setIsMobileSidebarOpen(false)}
           onLogout={handleLogout}
           onOpenProfile={() => setIsProfileModalOpen(true)}
-          onRefreshData={() => {
-            loadData();
-            addToast('Refreshed live network records', 'info');
-          }}
-          onGlobalBack={() => setPortalView('portal')}
-          canGoBack={true}
-          backLabel="Switch Module Portal"
-          pageTitle={
-            currentUser.role === 'Unit Head'
-              ? `${currentUser.unitName || 'Hospital Unit'} • Patient Experience`
-              : 'Project Patient Experience (PPE) • Operations Directorate'
-          }
-          assessedCount={orgStats.assessedUnits}
-          totalUnits={orgStats.totalUnits}
-          orgAvgPercent={orgStats.orgAvgPercent}
-          isLoading={isLoading}
         />
 
-        {/* Main Workspace Body */}
-        <main className="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-8 py-6">
+        <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+          <main className="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-8 py-6">
           
           {/* Tier 1: Unit Head Workspace */}
           {currentUser.role === 'Unit Head' && (
@@ -681,6 +688,7 @@ export default function App() {
           </div>
         </footer>
 
+      </div>
       </div>
 
       {/* User Profile & Change Password Modal */}

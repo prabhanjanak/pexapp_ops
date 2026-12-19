@@ -146,3 +146,38 @@ input[type=range]::-moz-range-thumb {
   background: linear-gradient(90deg, #F58220 0%, #0F4C5C 52%, #0B192C 100%);
   background-size: 200% 100%;
 }
+
+/* Unified Module 3 Workspace Navigation Styles */
+.tab-on {
+  background: #FFF7ED;
+  color: #EA580C;
+  font-weight: 800;
+  border-left: 3.5px solid #F58220;
+}
+
+.tab-off {
+  border-left: 3.5px solid transparent;
+  color: #475569;
+  font-weight: 600;
+}
+
+.tab-off:hover {
+  background: #F8FAFC;
+  color: #0F172A;
+}
+
+.pulse-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: #22C55E;
+  box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+  animation: pulseDot 2s infinite;
+}
+
+@keyframes pulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+  70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+}

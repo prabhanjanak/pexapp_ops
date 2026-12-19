@@ -2,15 +2,9 @@ import React from 'react';
 import { FiveSUser, FiveSRole } from './types';
 import {
   LogOut,
-  BarChart2,
-  LayoutDashboard,
-  ShieldCheck,
-  Building2,
-  MapPin,
   ArrowLeft,
-  Sparkles,
-  Layers,
-  Users
+  ShieldCheck,
+  Menu
 } from 'lucide-react';
 
 interface FiveSHeaderProps {
@@ -21,156 +15,104 @@ interface FiveSHeaderProps {
   onBackToPortal?: () => void;
   onRoleSwitch?: (role: FiveSRole) => void;
   onOpenDirectory?: () => void;
+  onToggleSidebar?: () => void;
 }
 
 export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
   currentUser,
-  activeScreen,
-  onScreenChange,
   onLogout,
   onBackToPortal,
-  onRoleSwitch,
-  onOpenDirectory
+  onToggleSidebar
 }) => {
   const roleBadgeStyles: Record<FiveSRole, { bg: string; text: string; border: string }> = {
-    auditor: { bg: 'bg-orange-50', text: 'text-orange-800', border: 'border-orange-200' },
+    auditor: { bg: 'bg-orange-50', text: 'text-[#D96B0C]', border: 'border-orange-200' },
     incharge: { bg: 'bg-amber-50', text: 'text-amber-800', border: 'border-amber-200' },
-    zonal: { bg: 'bg-blue-50', text: 'text-blue-800', border: 'border-blue-200' },
+    zonal: { bg: 'bg-teal-50', text: 'text-[#0F4C5C]', border: 'border-teal-200' },
     unithead: { bg: 'bg-orange-100', text: 'text-orange-900', border: 'border-orange-300' },
-    superadmin: { bg: 'bg-purple-50', text: 'text-purple-800', border: 'border-purple-200' },
-    president: { bg: 'bg-orange-500', text: 'text-white', border: 'border-orange-600' }
+    superadmin: { bg: 'bg-[#0B192C]', text: 'text-white', border: 'border-[#0B192C]' },
+    president: { bg: 'bg-[#0F4C5C]', text: 'text-white', border: 'border-[#0F4C5C]' }
   };
 
   const badgeStyle = roleBadgeStyles[currentUser.role] || roleBadgeStyles.auditor;
 
   return (
-    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200 text-slate-800 shadow-2xs">
-      {/* Top Sankara Brand Accent Ribbon */}
-      <div className="sankara-brand-bar h-1 w-full" />
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-sm border-b border-slate-200 text-slate-800 px-3 sm:px-5 lg:px-6 py-2.5 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 sm:gap-3">
+        {/* Left: Hamburger + Official Sankara Logo + Subtitle matching Module 3 */}
+        <div className="flex items-center space-x-3 min-w-0">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              title="Open / Collapse Workspace Menu"
+              aria-label="Toggle Workspace Menu"
+              className="w-9 h-9 lg:w-8 lg:h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center transition shrink-0 cursor-pointer"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+          )}
 
-      <div className="max-w-[1680px] mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
-        
-        {/* Brand & Scope Indicator */}
-        <div className="flex items-center gap-3">
           <img
-            src="/sankara_eye_icon.png"
-            alt="Sankara Emblem"
-            className="w-9 h-9 object-contain shrink-0"
+            src="/sankara_logo_official.png"
+            alt="Sankara Eye Foundation, India"
+            className="h-9 sm:h-10 w-auto object-contain shrink-0"
           />
-          <div>
+
+          <div className="hidden sm:block border-l border-slate-200 pl-3 min-w-0">
             <div className="flex items-center gap-2">
-              <span className="font-black text-slate-900 text-base sm:text-lg tracking-tight">
-                5S Digital Audit
+              <span className="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800 truncate">
+                Sankara Eye Foundation, India
               </span>
-              <span className="text-xs text-slate-400 font-bold hidden sm:inline">•</span>
-              <span className="text-xs font-bold text-slate-600 hidden sm:inline">
-                Sankara Eye Hospitals
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-orange-100 text-orange-900 border border-orange-300">
-                Kaizen Operational Excellence
+              <span className={`px-2 py-0.5 rounded-full text-[9.5px] font-black uppercase tracking-wider border shrink-0 ${badgeStyle.bg} ${badgeStyle.text} ${badgeStyle.border}`}>
+                {currentUser.roleLabel}
               </span>
             </div>
-
-            {/* Scope Badge */}
-            <div className="flex items-center gap-2 text-xs text-slate-500 font-medium mt-0.5">
-              <span className="inline-flex items-center gap-1 font-bold text-orange-700">
-                <ShieldCheck className="w-3.5 h-3.5 text-orange-600" />
-                {currentUser.unit}
-              </span>
-              {currentUser.zone && <span>/ {currentUser.zone}</span>}
-              {currentUser.department && (
-                <span className="truncate max-w-[200px]">/ {currentUser.department}</span>
-              )}
+            <div className="text-[10.5px] text-teal-700 font-semibold truncate">
+              5S Digital Audit &amp; Kaizen Standards
+              {currentUser.unit ? ` • ${currentUser.unit}` : ''}
+              {currentUser.zone ? ` / ${currentUser.zone}` : ''}
             </div>
           </div>
         </div>
 
-        {/* Center / Right Navigation Controls */}
-        <div className="flex items-center flex-wrap gap-2.5">
-          
-          {/* Navigation Tabs (Dashboard & Reports) */}
-          <div className="flex items-center bg-slate-100/90 p-1 rounded-xl border border-slate-200">
-            <button
-              onClick={() => onScreenChange('dashboard')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeScreen === 'dashboard'
-                  ? 'bg-[#0F4C5C] text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <LayoutDashboard className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
-            </button>
-
-            {currentUser.role !== 'auditor' && (
-              <button
-                onClick={() => onScreenChange('reports')}
-                className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                  activeScreen === 'reports'
-                    ? 'bg-[#0F4C5C] text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <BarChart2 className="w-3.5 h-3.5" />
-                <span>Reports & Analytics</span>
-              </button>
-            )}
-          </div>
-
-          {/* User Profile Pill */}
-          <div className="flex items-center gap-2 pl-2 border-l border-slate-200">
-            <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-orange-600 to-amber-500 text-white flex items-center justify-center text-xs font-black shadow-2xs">
-              {currentUser.avatarInitials}
-            </div>
-            <div className="text-left hidden lg:block">
-              <div className="text-xs font-bold text-slate-900 leading-none">
-                {currentUser.name}
-              </div>
-              <div className="text-[10px] text-slate-500 font-medium leading-tight mt-0.5">
-                {currentUser.designation}
-              </div>
-            </div>
-
-            <span className={`text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full border ${badgeStyle.bg} ${badgeStyle.text} ${badgeStyle.border}`}>
-              {currentUser.roleLabel}
+        {/* Right: Unit Scope Pill + Mobile Quick Controls */}
+        <div className="flex items-center flex-wrap gap-2">
+          <div className="hidden md:flex items-center bg-teal-50/70 border border-teal-200/80 rounded-xl px-2.5 py-1.5 shadow-2xs gap-2">
+            <ShieldCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">Scope</span>
+            <span className="text-xs font-bold text-teal-950 max-w-[200px] truncate">
+              {currentUser.unit}
+              {currentUser.department ? ` • ${currentUser.department}` : ''}
             </span>
           </div>
 
-          {/* 5S Organizational Directory */}
-          {onOpenDirectory && (
-            <button
-              onClick={onOpenDirectory}
-              title="5S Organizational Email Directory & Contact Master"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 hover:text-orange-900 border border-orange-200 text-orange-800 text-xs font-bold transition-all cursor-pointer"
-            >
-              <Users className="w-3.5 h-3.5 text-orange-600" />
-              <span className="hidden md:inline">5S Directory</span>
-            </button>
-          )}
+          <div className="hidden lg:flex items-center bg-orange-50 border border-orange-200/90 rounded-xl px-2.5 py-1.5 shadow-2xs">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D96B0C]">
+              Kaizen Operational Excellence
+            </span>
+          </div>
 
-          {/* Switch Module Portal Button */}
+          {/* Mobile quick icons (desktop controls live cleanly in left sidebar) */}
           {onBackToPortal && (
             <button
+              type="button"
               onClick={onBackToPortal}
-              title="Switch Module Portal"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-teal-50 hover:text-[#0F4C5C] hover:border-teal-300 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer"
+              title="Switch Module"
+              className="lg:hidden w-8 h-8 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 flex items-center justify-center transition cursor-pointer"
             >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#F58220]" />
-              <span className="hidden sm:inline">Switch Module Portal</span>
+              <ArrowLeft className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Logout Button */}
           <button
+            type="button"
             onClick={onLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B192C] hover:bg-rose-600 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            title="Sign Out & End Session"
+            className="lg:hidden w-8 h-8 rounded-xl bg-[#0B192C] hover:bg-rose-600 text-white flex items-center justify-center transition cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
-            <span>Sign Out</span>
           </button>
-
         </div>
-
       </div>
     </header>
   );
