@@ -9,7 +9,11 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export const OP_EX_SCHEMA = 'op_excellence';
-const OP_EX_DIR = path.resolve(__dirname, '../op-excellence');
+const OP_EX_DIR = [
+  path.resolve(__dirname, '../op-excellence'),
+  path.resolve(process.cwd(), 'pxapp/op-excellence'),
+  path.resolve(process.cwd(), 'op-excellence'),
+].find((candidate) => fs.existsSync(path.join(candidate, 'index.html'))) || path.resolve(__dirname, '../op-excellence');
 const DB_FILE = path.join(OP_EX_DIR, 'sankara-db.json');
 const MIGRATION_FILE = path.join(OP_EX_DIR, 'migrations/001_op_excellence_schema.sql');
 
