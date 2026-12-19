@@ -5,7 +5,6 @@ import {
   Activity,
   ArrowRight,
   Layers,
-  CheckCircle2,
   TrendingUp,
   LogOut,
   Users,
@@ -143,26 +142,27 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
         {/* 3 Unified Module Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto w-full">
           {/* Module 1: 5S : Rapid Transformation Initiative */}
-          <div
+          <button
+            type="button"
             onClick={() => onSelectPortal('5s')}
-            className={`group relative bg-white rounded-2xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_4px_16px_-4px_rgba(11,25,44,0.06)] hover:shadow-[0_18px_36px_-10px_rgba(15,76,92,0.16)] cursor-pointer flex flex-col justify-between overflow-hidden ${
+            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(217,107,12,0.22)] cursor-pointer flex flex-col justify-between overflow-hidden ${
               canAccess5S
-                ? 'border-slate-200 hover:border-[#F58220]'
+                ? 'border-slate-200/90 hover:border-[#F58220]'
                 : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
             }`}
           >
             <div
               className={`absolute top-0 left-0 right-0 h-1.5 ${
                 canAccess5S
-                  ? 'bg-gradient-to-r from-[#F58220] to-amber-500'
+                  ? 'bg-gradient-to-r from-[#F58220] via-amber-500 to-orange-400'
                   : 'bg-gradient-to-r from-rose-400 to-rose-600'
               }`}
             />
 
             <div>
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-start justify-between gap-3 mb-6">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-300 ${
+                  className={`w-13 h-13 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-300 ${
                     canAccess5S
                       ? 'bg-gradient-to-br from-[#F58220] to-[#D96B0C]'
                       : 'bg-gradient-to-br from-rose-500 to-rose-700'
@@ -171,59 +171,54 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
                   {canAccess5S ? <Layers className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
                 </div>
 
-                {canAccess5S ? (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-orange-50 text-[#D96B0C] border border-orange-200 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#F58220] animate-pulse" />
-                    5S Audits
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    Module 01
                   </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-rose-600" />
-                    Restricted
-                  </span>
-                )}
+                  {canAccess5S ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-orange-50 text-[#D96B0C] border border-orange-200/90 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#F58220] animate-pulse" />
+                      5S Audits
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-rose-600" />
+                      Restricted
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#D96B0C] transition-colors mb-2">
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#D96B0C] transition-colors mb-2.5 leading-snug">
                 5S : Rapid Transformation Initiative
               </h3>
 
-              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 font-medium">
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-7 font-medium">
                 Workplace organization &amp; Kaizen audit protocols across units: <span className="font-bold text-slate-800">Sort, Set in Order, Shine, Standardize, Sustain</span>.
               </p>
-
-              <div className="space-y-2 mb-6 bg-slate-50/90 p-3.5 rounded-xl border border-slate-100">
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#F58220] shrink-0" />
-                  <span>Digital Red-tagging &amp; Kaizen photo scoring</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#F58220] shrink-0" />
-                  <span>NC remediation, CAPA &amp; closure verification</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#F58220] shrink-0" />
-                  <span>Automated HTML audit report mail dispatch</span>
-                </div>
-              </div>
             </div>
 
             <div
-              className={`pt-4 border-t flex items-center justify-between font-extrabold text-xs sm:text-sm group-hover:translate-x-1 transition-transform ${
-                canAccess5S ? 'border-slate-100 text-[#0F4C5C]' : 'border-rose-100 text-rose-600'
+              className={`w-full px-4 py-3 rounded-2xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition-all duration-300 ${
+                canAccess5S
+                  ? 'bg-orange-50/80 text-[#D96B0C] border border-orange-200/80 group-hover:bg-gradient-to-r group-hover:from-[#F58220] group-hover:to-[#D96B0C] group-hover:text-white group-hover:border-transparent'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200 group-hover:bg-rose-600 group-hover:text-white'
               }`}
             >
               <span>{canAccess5S ? 'Open 5S Workspace' : 'Locked • View Access Details'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="w-7 h-7 rounded-xl bg-white/80 group-hover:bg-white/20 flex items-center justify-center transition-colors">
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </span>
             </div>
-          </div>
+          </button>
 
           {/* Module 2: Project Patient Experience (Bottlenecks) */}
-          <div
+          <button
+            type="button"
             onClick={() => onSelectPortal('bottleneck')}
-            className={`group relative bg-white rounded-2xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_4px_16px_-4px_rgba(11,25,44,0.06)] hover:shadow-[0_18px_36px_-10px_rgba(15,76,92,0.16)] cursor-pointer flex flex-col justify-between overflow-hidden ${
+            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(15,76,92,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden ${
               canAccessBottleneck
-                ? 'border-slate-200 hover:border-[#0F4C5C]'
+                ? 'border-slate-200/90 hover:border-[#0F4C5C]'
                 : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
             }`}
           >
@@ -236,9 +231,9 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
             />
 
             <div>
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-start justify-between gap-3 mb-6">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-300 ${
+                  className={`w-13 h-13 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-300 ${
                     canAccessBottleneck
                       ? 'bg-gradient-to-br from-[#0F4C5C] to-[#0B192C]'
                       : 'bg-gradient-to-br from-rose-500 to-rose-700'
@@ -247,59 +242,54 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
                   {canAccessBottleneck ? <Activity className="w-6 h-6" /> : <Lock className="w-6 h-6" />}
                 </div>
 
-                {canAccessBottleneck ? (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-teal-50 text-[#0F4C5C] border border-teal-200 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Bottlenecks
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    Module 02
                   </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-rose-600" />
-                    Restricted
-                  </span>
-                )}
+                  {canAccessBottleneck ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-teal-50 text-[#0F4C5C] border border-teal-200/90 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                      Bottlenecks
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-rose-600" />
+                      Restricted
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#0F4C5C] transition-colors mb-2">
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#0F4C5C] transition-colors mb-2.5 leading-snug">
                 Project Patient Experience
               </h3>
 
-              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 font-medium">
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-7 font-medium">
                 Live operational bottleneck platform tracking outpatient flow, surgical turnaround, before/after evidence photos, and directives.
               </p>
-
-              <div className="space-y-2 mb-6 bg-slate-50/90 p-3.5 rounded-xl border border-slate-100">
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>Real-time resolution across 14 hospital units</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>Before &amp; after photo evidence &amp; MHQ routing</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>Action checklists &amp; audit trail logs</span>
-                </div>
-              </div>
             </div>
 
             <div
-              className={`pt-4 border-t flex items-center justify-between font-extrabold text-xs sm:text-sm group-hover:translate-x-1 transition-transform ${
-                canAccessBottleneck ? 'border-slate-100 text-[#0F4C5C]' : 'border-rose-100 text-rose-600'
+              className={`w-full px-4 py-3 rounded-2xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition-all duration-300 ${
+                canAccessBottleneck
+                  ? 'bg-teal-50/80 text-[#0F4C5C] border border-teal-200/80 group-hover:bg-gradient-to-r group-hover:from-[#0F4C5C] group-hover:to-[#0B192C] group-hover:text-white group-hover:border-transparent'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200 group-hover:bg-rose-600 group-hover:text-white'
               }`}
             >
               <span>{canAccessBottleneck ? 'Launch Patient Experience' : 'Locked • View Access Details'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="w-7 h-7 rounded-xl bg-white/80 group-hover:bg-white/20 flex items-center justify-center transition-colors">
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </span>
             </div>
-          </div>
+          </button>
 
           {/* Module 3: Sankara Operational Excellence Platform */}
-          <div
+          <button
+            type="button"
             onClick={() => onSelectPortal('op_excellence')}
-            className={`group relative bg-white rounded-2xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_4px_16px_-4px_rgba(11,25,44,0.06)] hover:shadow-[0_18px_36px_-10px_rgba(15,76,92,0.16)] cursor-pointer flex flex-col justify-between overflow-hidden md:col-span-2 lg:col-span-1 ${
+            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(11,25,44,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden md:col-span-2 lg:col-span-1 ${
               canAccessOpExcellence
-                ? 'border-slate-200 hover:border-[#0B192C]'
+                ? 'border-slate-200/90 hover:border-[#0B192C]'
                 : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
             }`}
           >
@@ -312,9 +302,9 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
             />
 
             <div>
-              <div className="flex items-center justify-between mb-5">
+              <div className="flex items-start justify-between gap-3 mb-6">
                 <div
-                  className={`w-12 h-12 rounded-2xl flex items-center justify-center text-white shadow-sm group-hover:scale-105 transition-transform duration-300 ${
+                  className={`w-13 h-13 rounded-2xl flex items-center justify-center text-white shadow-md group-hover:scale-105 transition-transform duration-300 ${
                     canAccessOpExcellence
                       ? 'bg-gradient-to-br from-[#0B192C] to-[#0F4C5C]'
                       : 'bg-gradient-to-br from-rose-500 to-rose-700'
@@ -323,52 +313,46 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
                   {canAccessOpExcellence ? <TrendingUp className="w-6 h-6 text-[#F58220]" /> : <Lock className="w-6 h-6" />}
                 </div>
 
-                {canAccessOpExcellence ? (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-slate-100 text-[#0B192C] border border-slate-300 flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#0F4C5C] animate-pulse" />
-                    KPI &amp; Review
+                <div className="flex flex-col items-end gap-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+                    Module 03
                   </span>
-                ) : (
-                  <span className="px-2.5 py-1 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-rose-600" />
-                    Restricted
-                  </span>
-                )}
+                  {canAccessOpExcellence ? (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-slate-100 text-[#0B192C] border border-slate-300/90 flex items-center gap-1.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#0F4C5C] animate-pulse" />
+                      KPI &amp; Review
+                    </span>
+                  ) : (
+                    <span className="px-2.5 py-0.5 rounded-full text-[10.5px] font-extrabold uppercase tracking-wider bg-rose-100 text-rose-800 border border-rose-200 flex items-center gap-1">
+                      <Lock className="w-3 h-3 text-rose-600" />
+                      Restricted
+                    </span>
+                  )}
+                </div>
               </div>
 
-              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#0F4C5C] transition-colors mb-2">
+              <h3 className="text-lg sm:text-xl font-extrabold text-slate-900 group-hover:text-[#0B192C] transition-colors mb-2.5 leading-snug">
                 Sankara Operational Excellence
               </h3>
 
-              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-5 font-medium">
+              <p className="text-slate-600 text-xs sm:text-sm leading-relaxed mb-7 font-medium">
                 Executive monthly performance governance, 5-year KPI trend &amp; forecast analytics, 6-slide review decks, and coordinated task tracking.
               </p>
-
-              <div className="space-y-2 mb-6 bg-slate-50/90 p-3.5 rounded-xl border border-slate-100">
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>Network Matrix, All-KPI MoM &amp; Forecast</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>6-Slide Unit Review Deck &amp; .PPTX / .XLSX Export</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs text-slate-700 font-semibold">
-                  <CheckCircle2 className="w-4 h-4 text-[#0F4C5C] shrink-0" />
-                  <span>Monthly Data Entry, Directives &amp; Best Practices</span>
-                </div>
-              </div>
             </div>
 
             <div
-              className={`pt-4 border-t flex items-center justify-between font-extrabold text-xs sm:text-sm group-hover:translate-x-1 transition-transform ${
-                canAccessOpExcellence ? 'border-slate-100 text-[#0F4C5C]' : 'border-rose-100 text-rose-600'
+              className={`w-full px-4 py-3 rounded-2xl flex items-center justify-between font-extrabold text-xs sm:text-sm transition-all duration-300 ${
+                canAccessOpExcellence
+                  ? 'bg-slate-100/90 text-[#0B192C] border border-slate-200/90 group-hover:bg-gradient-to-r group-hover:from-[#0B192C] group-hover:to-[#0F4C5C] group-hover:text-white group-hover:border-transparent'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200 group-hover:bg-rose-600 group-hover:text-white'
               }`}
             >
               <span>{canAccessOpExcellence ? 'Launch Operational Excellence' : 'Locked • View Access Details'}</span>
-              <ArrowRight className="w-4 h-4" />
+              <span className="w-7 h-7 rounded-xl bg-white/90 group-hover:bg-white/20 flex items-center justify-center transition-colors">
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </span>
             </div>
-          </div>
+          </button>
         </div>
 
         {/* Super Admin Exclusive: Hospital Staff Directory & User Access Control */}
