@@ -46,8 +46,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Coimbatore',
     state: 'Tamil Nadu',
     cmo: 'Dr. Shruthi Tara',
-    unit_head: 'Ms. Binitha Harish',
-    contact_head: 'Ms. Binitha Harish',
+    unit_head: 'Binitha Harish / Shanthi M',
+    contact_head: 'Binitha Harish',
     is_assessed: false,
     established_year: 1977,
     bed_capacity: 250
@@ -58,8 +58,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Coimbatore',
     state: 'Tamil Nadu',
     cmo: 'Dr. Devi Priya',
-    unit_head: 'Ms. Kanmani S',
-    contact_head: 'Ms. Kanmani S',
+    unit_head: 'Kanmani S',
+    contact_head: 'Kanmani S',
     is_assessed: false,
     established_year: 1985,
     bed_capacity: 80
@@ -70,8 +70,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Guntur',
     state: 'Andhra Pradesh',
     cmo: 'Dr. Sudhakar Potti',
-    unit_head: 'Ms. Tripura / Ms. Madhavi Machavarapu',
-    contact_head: 'Ms. Tripura / Ms. Madhavi Machavarapu',
+    unit_head: 'Tripura Ch / Madhavi Machavarapu',
+    contact_head: 'Tripura Ch',
     is_assessed: false,
     established_year: 2014,
     bed_capacity: 115
@@ -82,8 +82,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Bengaluru',
     state: 'Karnataka',
     cmo: 'Dr. Yeddula Umesh',
-    unit_head: 'Lt. Col. S. Guruprasad (Retd.)',
-    contact_head: 'Lt. Col. S. Guruprasad (Retd.)',
+    unit_head: 'Guruprasad S',
+    contact_head: 'Guruprasad S',
     is_assessed: false,
     established_year: 2008,
     bed_capacity: 150
@@ -94,8 +94,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Shivamogga',
     state: 'Karnataka',
     cmo: 'Dr. S. Mahesha',
-    unit_head: 'Ms. Gayatri Shantharam / Ms. Anitha',
-    contact_head: 'Ms. Gayatri Shantharam / Ms. Anitha',
+    unit_head: 'Gayatri Shantharam / Anitha S',
+    contact_head: 'Gayatri Shantharam',
     is_assessed: false,
     established_year: 2011,
     bed_capacity: 100
@@ -106,8 +106,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Anand',
     state: 'Gujarat',
     cmo: 'Dr. Nisha Vadhyamal Ahuja',
-    unit_head: 'Col. Sudeepkumar D. Mehta (Retd.)',
-    contact_head: 'Col. Sudeepkumar D. Mehta (Retd.)',
+    unit_head: 'Sudeep Mehta',
+    contact_head: 'Sudeep Mehta',
     is_assessed: false,
     established_year: 2017,
     bed_capacity: 100
@@ -118,8 +118,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Kanpur',
     state: 'Uttar Pradesh',
     cmo: 'Dr. Puneet Johri',
-    unit_head: 'Dr. Rahul Singh',
-    contact_head: 'Dr. Rahul Singh',
+    unit_head: 'Dr Rahul K Singh',
+    contact_head: 'Dr Rahul K Singh',
     is_assessed: false,
     established_year: 2020,
     bed_capacity: 110
@@ -142,8 +142,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Ludhiana',
     state: 'Punjab',
     cmo: 'Dr. Manoj Gupta',
-    unit_head: 'Dr. Manoj Gupta',
-    contact_head: 'Dr. Manoj Gupta',
+    unit_head: 'Jaspreet Singh',
+    contact_head: 'Jaspreet Singh',
     is_assessed: false,
     established_year: 2019,
     bed_capacity: 100
@@ -154,8 +154,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Indore',
     state: 'Madhya Pradesh',
     cmo: 'Dr. Ankit Deokar',
-    unit_head: 'Dr. Rituraj Sharma',
-    contact_head: 'Dr. Rituraj Sharma',
+    unit_head: 'Dr. Kamender Kumar Singh',
+    contact_head: 'Dr. Kamender Kumar Singh',
     is_assessed: false,
     established_year: 2021,
     bed_capacity: 95
@@ -178,8 +178,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Hyderabad',
     state: 'Telangana',
     cmo: 'Dr. Simakurthy Sriram',
-    unit_head: 'Mr. Gannamraju Viswamohan',
-    contact_head: 'Mr. Gannamraju Viswamohan',
+    unit_head: 'Srinivasa Rao Pokala',
+    contact_head: 'Srinivasa Rao Pokala',
     is_assessed: false,
     established_year: 2023,
     bed_capacity: 130
@@ -190,8 +190,8 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Varanasi',
     state: 'Uttar Pradesh',
     cmo: 'Dr. Saptagirish Rambhatla',
-    unit_head: 'Lt. Col. (Dr.) Bharat Singh',
-    contact_head: 'Lt. Col. (Dr.) Bharat Singh',
+    unit_head: 'Dr. Bharat Singh',
+    contact_head: 'Dr. Bharat Singh',
     is_assessed: false,
     established_year: 2021,
     bed_capacity: 85
@@ -202,84 +202,17 @@ export const SANKARA_INITIAL_UNITS = [
     city: 'Krishnankoil',
     state: 'Tamil Nadu',
     cmo: 'Dr. Sudha N',
-    unit_head: 'Mr. Aswathaman R',
-    contact_head: 'Mr. Aswathaman R',
+    unit_head: 'Aswathaman',
+    contact_head: 'Aswathaman',
     is_assessed: false,
     established_year: 2004,
     bed_capacity: 110
   }
 ];
 
-// Predefined Sankara users
+// Canonical Sankara Network Staff & Leadership Roster (Matches official Sankara roster)
 export const SANKARA_INITIAL_USERS = [
-  {
-    id: 'user-demo',
-    name: 'Demo User',
-    email: 'demo@sankaraeye.com',
-    emp_id: 'DEMO-001',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-coimbatore',
-    app_access: 'both',
-    designation: 'Demonstration Account • Unit Head',
-    avatar_initials: 'DU'
-  },
-  {
-    id: 'user-bharath-president',
-    name: 'Bharath Balasubramanian',
-    email: 'bharath@sankaraeye.com',
-    emp_id: 'PRES-001',
-    password: 'password123',
-    role: 'President',
-    unit_id: null,
-    app_access: 'both',
-    designation: 'President of Hospital Operations • Executive Directorate',
-    avatar_initials: 'BB'
-  },
-  {
-    id: 'user-saurabh-admin',
-    name: 'Saurabh Rai',
-    email: 'saurabhrai@sankaraeye.com',
-    emp_id: 'OPS-001',
-    password: 'Sankara@123',
-    role: 'Super Admin',
-    unit_id: null,
-    designation: 'Central Operations Directorate • Admin',
-    avatar_initials: 'SR'
-  },
-  {
-    id: 'user-saurabh-alias',
-    name: 'Saurabh Rai',
-    email: 'saurabh@sankaraeye.com',
-    emp_id: 'OPS-001B',
-    password: 'Sankara@123',
-    role: 'Super Admin',
-    unit_id: null,
-    designation: 'Central Operations Directorate • Admin',
-    avatar_initials: 'SR'
-  },
-  {
-    id: 'user-arsh-ops',
-    name: 'Arsh Mishra',
-    email: 'arsh.mishra@sankaraeye.com',
-    emp_id: 'OPS-002',
-    password: 'password123',
-    role: 'Operations Team',
-    unit_id: null,
-    designation: 'Operations & Quality Specialist',
-    avatar_initials: 'AM'
-  },
-  {
-    id: 'user-sudarshan-admin',
-    name: 'Sudarshan',
-    email: 'sudarshan@sankaraeye.com',
-    emp_id: 'OPS-003',
-    password: 'Sankara@123',
-    role: 'Super Admin',
-    unit_id: null,
-    designation: 'Central Operations Directorate • Admin',
-    avatar_initials: 'SD'
-  },
+  // System Administrators
   {
     id: 'user-prabhanjan-itadmin',
     name: 'Prabhanjan',
@@ -288,6 +221,7 @@ export const SANKARA_INITIAL_USERS = [
     password: 'Sankara@123',
     role: 'Super Admin',
     unit_id: null,
+    app_access: 'both',
     designation: 'Super Administrator • Central Directorate',
     avatar_initials: 'PR'
   },
@@ -299,150 +233,187 @@ export const SANKARA_INITIAL_USERS = [
     password: 'Sankara@123',
     role: 'IT Admin',
     unit_id: null,
+    app_access: 'both',
     designation: 'IT & Systems Admin • Digital Infrastructure',
     avatar_initials: 'SR'
   },
+  // Founders & Executive Leadership / LC / EC Members
   {
-    id: 'user-zonal-1',
-    name: 'Dr. Suresh Babu',
-    email: 'zonal01@sankaraeye.com',
-    emp_id: 'ZON-001',
+    id: 'USR-000001',
+    name: 'Dr. R V Ramani',
+    email: 'drrvr@sankaraeye.com',
+    emp_id: '000001',
     password: 'Sankara@123',
-    role: 'Zonal Incharge',
-    unit_id: 'unit-coimbatore',
-    zone_id: 'Zone 1',
-    app_access: 'fives',
-    designation: 'Zonal In-Charge • Zone 1 Clinical Governance',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Founder',
+    avatar_initials: 'DR'
+  },
+  {
+    id: 'USR-000002',
+    name: 'Dr. Radha Ramani',
+    email: 'drrr@sankaraeye.com',
+    emp_id: '000002',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Co Founder',
+    avatar_initials: 'DR'
+  },
+  {
+    id: 'USR-000193',
+    name: 'Mr. Bharath Balasubramaniam',
+    email: 'bharath@sankaraeye.com',
+    emp_id: '000193',
+    password: 'password123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'President – Operations & Administration',
+    avatar_initials: 'BB'
+  },
+  {
+    id: 'USR-000066',
+    name: 'Dr. Kaushik Murali',
+    email: 'kaushik@sankaraeye.com',
+    emp_id: '000066',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'President – Medical Administration, Quality',
+    avatar_initials: 'KM'
+  },
+  {
+    id: 'USR-000508',
+    name: 'Ms. Srini Karthikeyan',
+    email: 'srini@sankaraeye.com',
+    emp_id: '000508',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Chief People Officer (LC Member)',
+    avatar_initials: 'SK'
+  },
+  {
+    id: 'USR-004955',
+    name: 'Mr. Sankaran G. Sreenivasan',
+    email: 'sankaran@sankaraeye.com',
+    emp_id: '004955',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Chief Financial Services (LC Member)',
+    avatar_initials: 'SS'
+  },
+  {
+    id: 'USR-007961',
+    name: 'Mr. Senthilraja R',
+    email: 'senthilraja@sankaraeye.com',
+    emp_id: '007961',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Head - CORP (EC Member)',
+    avatar_initials: 'SR'
+  },
+  {
+    id: 'USR-004328',
+    name: 'Mr. C Gnanasekaran',
+    email: 'gnanasekaran@sankaraeye.com',
+    emp_id: '004328',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Head - Business Services (EC Member)',
+    avatar_initials: 'CG'
+  },
+  {
+    id: 'USR-005781',
+    name: 'Mr. Narendra B Marathe',
+    email: 'narendramarathe@sankaraeye.com',
+    emp_id: '005781',
+    password: 'Sankara@123',
+    role: 'President',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'Head - Marketing (EC Member)',
+    avatar_initials: 'NM'
+  },
+  // MHQ Operations Team
+  {
+    id: 'USR-010672',
+    name: 'Mr. Saurabh Kumar Rai',
+    email: 'saurabhrai@sankaraeye.com',
+    emp_id: '010672',
+    password: 'Sankara@123',
+    role: 'Super Admin',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'MHQ Operations • Directorate Admin',
+    avatar_initials: 'SR'
+  },
+  {
+    id: 'user-sudarshan-ops',
+    name: 'Mr. Sudarshan Bhat',
+    email: 'sudarshan@sankaraeye.com',
+    emp_id: '010911',
+    password: 'Sankara@123',
+    role: 'Operations Team',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'MHQ Operations',
     avatar_initials: 'SB'
   },
   {
-    id: 'user-incharge-1',
-    name: 'Sister Mary Varghese',
-    email: 'incharge01@sankaraeye.com',
-    emp_id: 'DEP-001',
-    password: 'Sankara@123',
-    role: 'Department Incharge',
-    unit_id: 'unit-coimbatore',
-    zone_id: 'Zone 1',
-    department: 'Doctor consultation rooms',
-    app_access: 'fives',
-    designation: 'Department In-Charge • Consultation Rooms',
-    avatar_initials: 'MV'
+    id: 'user-arsh-ops',
+    name: 'Mr. Arsh Mishra',
+    email: 'arsh.mishra@sankaraeye.com',
+    emp_id: '010171',
+    password: 'password123',
+    role: 'Operations Team',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'MHQ Operations',
+    avatar_initials: 'AM'
   },
   {
-    id: 'user-auditor-1',
-    name: 'Ganesh Ramamurthy',
-    email: 'auditor01@sankaraeye.com',
-    emp_id: 'AUD-001',
+    id: 'user-kishore-ops',
+    name: 'Mr. Kishore Thota',
+    email: 'kishorethota@sankaraeye.com',
+    emp_id: '010170',
+    password: 'Sankara@123',
+    role: 'Operations Team',
+    unit_id: null,
+    app_access: 'both',
+    designation: 'MHQ Operations',
+    avatar_initials: 'KT'
+  },
+  // Audit & Compliance
+  {
+    id: 'USR-000777',
+    name: 'Internal Auditor',
+    email: 'compliance@sankaraeye.com',
+    emp_id: '000777',
     password: 'Sankara@123',
     role: 'Auditor',
-    unit_id: 'unit-coimbatore',
-    app_access: 'fives',
-    designation: 'Certified 5S Auditor • Quality Excellence',
-    avatar_initials: 'GR'
-  },
-  // Canonical Unit Heads for all 14 Hospital Units
-  {
-    id: 'user-head-shimoga',
-    name: 'Ms. Gayatri Shantharam',
-    email: 'head.shimoga@sankaraeye.com',
-    emp_id: 'UH-SMG01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-shimoga',
+    unit_id: null,
     app_access: 'both',
-    designation: 'Unit Head • Shivamogga Hospital',
-    avatar_initials: 'GS'
+    designation: 'Internal Auditor • Compliance & Quality',
+    avatar_initials: 'IA'
   },
+  // Canonical Hospital Unit Heads (exact 17 from roster)
   {
-    id: 'user-head-indore',
-    name: 'Dr. Rituraj Sharma',
-    email: 'head.indore@sankaraeye.com',
-    emp_id: 'UH-IND01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-indore',
-    app_access: 'both',
-    designation: 'Unit Head • Indore Hospital',
-    avatar_initials: 'RS'
-  },
-  {
-    id: 'user-head-coimbatore',
-    name: 'Ms. Binitha Harish',
-    email: 'head.coimbatore@sankaraeye.com',
-    emp_id: 'UH-CBE01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-coimbatore',
-    app_access: 'both',
-    designation: 'Unit Head • Coimbatore Hospital',
-    avatar_initials: 'BH'
-  },
-  {
-    id: 'user-head-cbe-alias',
-    name: 'Ms. Binitha Harish',
-    email: 'cbe.unithead@sankaraeye.com',
-    emp_id: 'UH-CBE02',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-coimbatore',
-    app_access: 'both',
-    designation: 'Unit Head • Coimbatore Hospital',
-    avatar_initials: 'BH'
-  },
-  {
-    id: 'user-head-unithead-cbe-alias',
-    name: 'Ms. Binitha Harish',
-    email: 'unithead.cbe@sankaraeye.com',
-    emp_id: 'UH-CBE03',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-coimbatore',
-    app_access: 'both',
-    designation: 'Unit Head • Coimbatore Hospital',
-    avatar_initials: 'BH'
-  },
-  {
-    id: 'user-head-cbc',
-    name: 'Ms. Kanmani S',
-    email: 'head.cbccity@sankaraeye.com',
-    emp_id: 'UH-CBC01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-coimbatore-city',
-    app_access: 'both',
-    designation: 'Unit Head • RS Puram City Hospital',
-    avatar_initials: 'KS'
-  },
-  {
-    id: 'user-head-bangalore',
-    name: 'Lt. Col. S. Guruprasad (Retd.)',
-    email: 'head.bangalore@sankaraeye.com',
-    emp_id: 'UH-BLR01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-bangalore',
-    app_access: 'both',
-    designation: 'Unit Head • Bengaluru Hospital',
-    avatar_initials: 'SG'
-  },
-  {
-    id: 'user-head-guntur',
-    name: 'Ms. Tripura / Ms. Madhavi Machavarapu',
-    email: 'head.guntur@sankaraeye.com',
-    emp_id: 'UH-GNT01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-guntur',
-    app_access: 'both',
-    designation: 'Unit Head • Guntur Hospital',
-    avatar_initials: 'TG'
-  },
-  {
-    id: 'user-head-anand',
-    name: 'Col. Sudeepkumar D. Mehta (Retd.)',
-    email: 'head.anand@sankaraeye.com',
-    emp_id: 'UH-AND01',
+    id: 'UH-007593',
+    name: 'Sudeep Mehta',
+    email: 'sudeepmehta@sankaraeye.com',
+    emp_id: '007593',
     password: 'Sankara@123',
     role: 'Unit Head',
     unit_id: 'unit-anand',
@@ -451,22 +422,106 @@ export const SANKARA_INITIAL_USERS = [
     avatar_initials: 'SM'
   },
   {
-    id: 'user-head-kanpur',
-    name: 'Dr. Rahul Singh',
-    email: 'head.kanpur@sankaraeye.com',
-    emp_id: 'UH-KNP01',
+    id: 'UH-008035',
+    name: 'Guruprasad S',
+    email: 'guruprasad@sankaraeye.com',
+    emp_id: '008035',
     password: 'Sankara@123',
     role: 'Unit Head',
-    unit_id: 'unit-kanpur',
+    unit_id: 'unit-bangalore',
     app_access: 'both',
-    designation: 'Unit Head • Kanpur Hospital',
-    avatar_initials: 'RS'
+    designation: 'Unit Head • Bengaluru Hospital',
+    avatar_initials: 'GS'
   },
   {
-    id: 'user-head-jaipur',
+    id: 'UH-000854',
+    name: 'Binitha Harish',
+    email: 'binitha@sankaraeye.com',
+    emp_id: '000854',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-coimbatore',
+    app_access: 'both',
+    designation: 'Unit Head • Coimbatore Hospital',
+    avatar_initials: 'BH'
+  },
+  {
+    id: 'UH-000008',
+    name: 'Shanthi M',
+    email: 'shanthi@sankaraeye.com',
+    emp_id: '000008',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-coimbatore',
+    app_access: 'both',
+    designation: 'Unit Head • Coimbatore Hospital',
+    avatar_initials: 'SM'
+  },
+  {
+    id: 'UH-000031',
+    name: 'Kanmani S',
+    email: 'kanmani@sankaraeye.com',
+    emp_id: '000031',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-coimbatore-city',
+    app_access: 'both',
+    designation: 'Unit Head • Coimbatore City Hospital',
+    avatar_initials: 'KS'
+  },
+  {
+    id: 'UH-000717',
+    name: 'Tripura Ch',
+    email: 'tripura@sankaraeye.com',
+    emp_id: '000717',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-guntur',
+    app_access: 'both',
+    designation: 'Unit Head • Guntur Hospital',
+    avatar_initials: 'TC'
+  },
+  {
+    id: 'UH-000716',
+    name: 'Madhavi Machavarapu',
+    email: 'madhavi@sankaraeye.com',
+    emp_id: '000716',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-guntur',
+    app_access: 'both',
+    designation: 'Unit Head • Guntur Hospital',
+    avatar_initials: 'MM'
+  },
+  {
+    id: 'UH-010140',
+    name: 'Srinivasa Rao Pokala',
+    email: 'srinivas@sankaraeye.com',
+    emp_id: '010140',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-hyderabad',
+    app_access: 'both',
+    designation: 'Unit Head • Hyderabad Hospital',
+    avatar_initials: 'SP'
+  },
+  {
+    id: 'UH-009788',
+    name: 'Dr. Kamender Kumar Singh',
+    email: 'drkamendersingh@sankaraeye.com',
+    emp_id: '009788',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-indore',
+    app_access: 'both',
+    designation: 'Unit Head • Indore Hospital',
+    avatar_initials: 'KS'
+  },
+  {
+    id: 'UH-005695',
     name: 'Dr. Nishant Jain',
-    email: 'head.jaipur@sankaraeye.com',
-    emp_id: 'UH-JPR01',
+    email: 'nishant@sankaraeye.com',
+    emp_id: '005695',
     password: 'Sankara@123',
     role: 'Unit Head',
     unit_id: 'unit-jaipur',
@@ -475,22 +530,46 @@ export const SANKARA_INITIAL_USERS = [
     avatar_initials: 'NJ'
   },
   {
-    id: 'user-head-ludhiana',
-    name: 'Dr. Manoj Gupta',
-    email: 'head.ludhiana@sankaraeye.com',
-    emp_id: 'UH-LDH01',
+    id: 'UH-008749',
+    name: 'Dr Rahul K Singh',
+    email: 'rahulsingh@sankaraeye.com',
+    emp_id: '008749',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-kanpur',
+    app_access: 'both',
+    designation: 'Unit Head • Kanpur Hospital',
+    avatar_initials: 'RS'
+  },
+  {
+    id: 'UH-007760',
+    name: 'Aswathaman',
+    email: 'aswathaman@sankaraeye.com',
+    emp_id: '007760',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-krishnankoil',
+    app_access: 'both',
+    designation: 'Unit Head • Krishnankoil Hospital',
+    avatar_initials: 'AS'
+  },
+  {
+    id: 'UH-000947',
+    name: 'Jaspreet Singh',
+    email: 'is.ldh@sankaraeye.com',
+    emp_id: '000947',
     password: 'Sankara@123',
     role: 'Unit Head',
     unit_id: 'unit-ludhiana',
     app_access: 'both',
     designation: 'Unit Head • Ludhiana Hospital',
-    avatar_initials: 'MG'
+    avatar_initials: 'JS'
   },
   {
-    id: 'user-head-panvel',
+    id: 'UH-004974',
     name: 'Dr. Rajesh Kapse',
-    email: 'head.panvel@sankaraeye.com',
-    emp_id: 'UH-PNV01',
+    email: 'rajeshkapse@sankaraeye.com',
+    emp_id: '004974',
     password: 'Sankara@123',
     role: 'Unit Head',
     unit_id: 'unit-panvel',
@@ -499,40 +578,40 @@ export const SANKARA_INITIAL_USERS = [
     avatar_initials: 'RK'
   },
   {
-    id: 'user-head-hyderabad',
-    name: 'Mr. Gannamraju Viswamohan',
-    email: 'head.hyderabad@sankaraeye.com',
-    emp_id: 'UH-HYD01',
+    id: 'UH-000352',
+    name: 'Gayatri Shantharam',
+    email: 'gayatri@sankaraeye.com',
+    emp_id: '000352',
     password: 'Sankara@123',
     role: 'Unit Head',
-    unit_id: 'unit-hyderabad',
+    unit_id: 'unit-shimoga',
     app_access: 'both',
-    designation: 'Unit Head • Hyderabad Hospital',
-    avatar_initials: 'GV'
+    designation: 'Unit Head • Shivamogga & Shimoga CC',
+    avatar_initials: 'GS'
   },
   {
-    id: 'user-head-varanasi',
-    name: 'Lt. Col. (Dr.) Bharat Singh',
-    email: 'head.varanasi@sankaraeye.com',
-    emp_id: 'UH-VNS01',
+    id: 'UH-000470',
+    name: 'Anitha S',
+    email: 'anitha@sankaraeye.com',
+    emp_id: '000470',
+    password: 'Sankara@123',
+    role: 'Unit Head',
+    unit_id: 'unit-shimoga',
+    app_access: 'both',
+    designation: 'Unit Head • Shivamogga Hospital',
+    avatar_initials: 'AS'
+  },
+  {
+    id: 'UH-009131',
+    name: 'Dr. Bharat Singh',
+    email: 'bharatsingh@sankaraeye.com',
+    emp_id: '009131',
     password: 'Sankara@123',
     role: 'Unit Head',
     unit_id: 'unit-varanasi',
     app_access: 'both',
     designation: 'Unit Head • Varanasi Hospital',
     avatar_initials: 'BS'
-  },
-  {
-    id: 'user-head-krishnankoil',
-    name: 'Mr. Aswathaman R',
-    email: 'head.krishnankoil@sankaraeye.com',
-    emp_id: 'UH-KKVL01',
-    password: 'Sankara@123',
-    role: 'Unit Head',
-    unit_id: 'unit-krishnankoil',
-    app_access: 'both',
-    designation: 'Unit Head • Krishnankoil Hospital',
-    avatar_initials: 'AR'
   }
 ];
 
@@ -996,26 +1075,40 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
       );
     }
 
-    // Seed users (upsert on unique email)
+    // Remove legacy dummy/duplicate placeholder emails from PostgreSQL users table (login aliases resolve to canonical accounts)
+    await client.query(`
+      DELETE FROM users
+      WHERE email LIKE '%@sankara.com'
+         OR email LIKE 'head.%@sankaraeye.com'
+         OR email IN (
+           'demo@sankaraeye.com',
+           'saurabh@sankaraeye.com',
+           'cbe.unithead@sankaraeye.com',
+           'unithead.cbe@sankaraeye.com',
+           'zonal01@sankaraeye.com',
+           'incharge01@sankaraeye.com',
+           'auditor01@sankaraeye.com',
+           'dept01@sankaraeye.com',
+           'auditor@sankaraeye.com',
+           'rk.sharma@sankaraeye.com'
+         )
+    `);
+
+    // Seed canonical users (upsert on unique email and fix legacy dummy EMP IDs/names while preserving custom passwords)
     for (const u of SANKARA_INITIAL_USERS) {
       await client.query(
         `INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
          ON CONFLICT (email) DO UPDATE SET
-           name = COALESCE(users.name, EXCLUDED.name),
-           emp_id = COALESCE(users.emp_id, EXCLUDED.emp_id),
-           unit_id = COALESCE(users.unit_id, EXCLUDED.unit_id),
-           zone_id = COALESCE(users.zone_id, EXCLUDED.zone_id),
-           department = COALESCE(users.department, EXCLUDED.department),
-           designation = COALESCE(users.designation, EXCLUDED.designation),
-           avatar_initials = COALESCE(users.avatar_initials, EXCLUDED.avatar_initials),
-           app_access = COALESCE(users.app_access, EXCLUDED.app_access)`,
+           name = EXCLUDED.name,
+           emp_id = EXCLUDED.emp_id,
+           role = EXCLUDED.role,
+           unit_id = COALESCE(EXCLUDED.unit_id, users.unit_id),
+           designation = EXCLUDED.designation,
+           avatar_initials = EXCLUDED.avatar_initials`,
         [u.id, u.name, u.email, u.emp_id, u.password, u.role, u.unit_id, (u as any).zone_id || null, (u as any).department || null, u.designation, u.avatar_initials, (u as any).app_access || 'both']
       );
     }
-
-    // Clean up legacy demo users from old domain (@sankara.com)
-    await client.query(`DELETE FROM users WHERE email LIKE '%@sankara.com'`);
 
     // Seed default unit employees
     for (const emp of SANKARA_INITIAL_UNIT_EMPLOYEES) {

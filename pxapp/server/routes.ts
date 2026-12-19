@@ -388,107 +388,125 @@ router.get('/health', async (req: Request, res: Response) => {
 });
 
 const ALIASES: Record<string, string> = {
+  // Legacy / alias mappings -> Canonical real Sankara emails
+  'demo@sankaraeye.com': 'binitha@sankaraeye.com',
+  'saurabh@sankaraeye.com': 'saurabhrai@sankaraeye.com',
+
   // Coimbatore (CBE)
-  'cbe.unithead@sankaraeye.com': 'head.coimbatore@sankaraeye.com',
-  'unithead.cbe@sankaraeye.com': 'head.coimbatore@sankaraeye.com',
-  'unithead.coimbatore@sankaraeye.com': 'head.coimbatore@sankaraeye.com',
-  'coimbatore.unithead@sankaraeye.com': 'head.coimbatore@sankaraeye.com',
-  'cbe.unithead@sankara.com': 'head.coimbatore@sankaraeye.com',
-  'unithead.cbe@sankara.com': 'head.coimbatore@sankaraeye.com',
-  'unithead.coimbatore@sankara.com': 'head.coimbatore@sankaraeye.com',
-  'unithead01@sankaraeye.com': 'head.coimbatore@sankaraeye.com',
-  'unithead01': 'head.coimbatore@sankaraeye.com',
+  'head.coimbatore@sankaraeye.com': 'binitha@sankaraeye.com',
+  'cbe.unithead@sankaraeye.com': 'binitha@sankaraeye.com',
+  'unithead.cbe@sankaraeye.com': 'binitha@sankaraeye.com',
+  'unithead.coimbatore@sankaraeye.com': 'binitha@sankaraeye.com',
+  'coimbatore.unithead@sankaraeye.com': 'binitha@sankaraeye.com',
+  'cbe.unithead@sankara.com': 'binitha@sankaraeye.com',
+  'unithead.cbe@sankara.com': 'binitha@sankaraeye.com',
+  'unithead.coimbatore@sankara.com': 'binitha@sankaraeye.com',
+  'unithead01@sankaraeye.com': 'binitha@sankaraeye.com',
+  'unithead01': 'binitha@sankaraeye.com',
 
   // RS Puram City (CBC / CCH)
-  'cch.unithead@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'unithead.cch@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'cbc.unithead@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'unithead.cbc@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'rspuram.unithead@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'unithead.rspuram@sankaraeye.com': 'head.cbccity@sankaraeye.com',
-  'head.rspuram@sankaraeye.com': 'head.cbccity@sankaraeye.com',
+  'head.cbccity@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'cch.unithead@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'unithead.cch@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'cbc.unithead@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'unithead.cbc@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'rspuram.unithead@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'unithead.rspuram@sankaraeye.com': 'kanmani@sankaraeye.com',
+  'head.rspuram@sankaraeye.com': 'kanmani@sankaraeye.com',
 
   // Bangalore (BLR)
-  'blr.unithead@sankaraeye.com': 'head.bangalore@sankaraeye.com',
-  'unithead.blr@sankaraeye.com': 'head.bangalore@sankaraeye.com',
-  'unithead.bangalore@sankaraeye.com': 'head.bangalore@sankaraeye.com',
-  'bangalore.unithead@sankaraeye.com': 'head.bangalore@sankaraeye.com',
-  'blr.unithead@sankara.com': 'head.bangalore@sankaraeye.com',
-  'unithead.blr@sankara.com': 'head.bangalore@sankaraeye.com',
+  'head.bangalore@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'blr.unithead@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'unithead.blr@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'unithead.bangalore@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'bangalore.unithead@sankaraeye.com': 'guruprasad@sankaraeye.com',
+  'blr.unithead@sankara.com': 'guruprasad@sankaraeye.com',
+  'unithead.blr@sankara.com': 'guruprasad@sankaraeye.com',
 
   // Shivamogga / Shimoga (SMG / SHM)
-  'smg.unithead@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'shm.unithead@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'unithead.smg@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'unithead.shm@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'unithead.shimoga@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'shimoga.unithead@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'shivamogga.unithead@sankaraeye.com': 'head.shimoga@sankaraeye.com',
-  'unithead.shivamogga@sankaraeye.com': 'head.shimoga@sankaraeye.com',
+  'head.shimoga@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'smg.unithead@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'shm.unithead@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'unithead.smg@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'unithead.shm@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'unithead.shimoga@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'shimoga.unithead@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'shivamogga.unithead@sankaraeye.com': 'gayatri@sankaraeye.com',
+  'unithead.shivamogga@sankaraeye.com': 'gayatri@sankaraeye.com',
 
   // Indore (IND)
-  'ind.unithead@sankaraeye.com': 'head.indore@sankaraeye.com',
-  'unithead.ind@sankaraeye.com': 'head.indore@sankaraeye.com',
-  'unithead.indore@sankaraeye.com': 'head.indore@sankaraeye.com',
-  'indore.unithead@sankaraeye.com': 'head.indore@sankaraeye.com',
+  'head.indore@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
+  'ind.unithead@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
+  'unithead.ind@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
+  'unithead.indore@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
+  'indore.unithead@sankaraeye.com': 'drkamendersingh@sankaraeye.com',
 
   // Guntur (GNT / GTR)
-  'gnt.unithead@sankaraeye.com': 'head.guntur@sankaraeye.com',
-  'gtr.unithead@sankaraeye.com': 'head.guntur@sankaraeye.com',
-  'unithead.gnt@sankaraeye.com': 'head.guntur@sankaraeye.com',
-  'unithead.gtr@sankaraeye.com': 'head.guntur@sankaraeye.com',
-  'unithead.guntur@sankaraeye.com': 'head.guntur@sankaraeye.com',
-  'guntur.unithead@sankaraeye.com': 'head.guntur@sankaraeye.com',
+  'head.guntur@sankaraeye.com': 'tripura@sankaraeye.com',
+  'gnt.unithead@sankaraeye.com': 'tripura@sankaraeye.com',
+  'gtr.unithead@sankaraeye.com': 'tripura@sankaraeye.com',
+  'unithead.gnt@sankaraeye.com': 'tripura@sankaraeye.com',
+  'unithead.gtr@sankaraeye.com': 'tripura@sankaraeye.com',
+  'unithead.guntur@sankaraeye.com': 'tripura@sankaraeye.com',
+  'guntur.unithead@sankaraeye.com': 'tripura@sankaraeye.com',
 
   // Anand (AND)
-  'and.unithead@sankaraeye.com': 'head.anand@sankaraeye.com',
-  'unithead.and@sankaraeye.com': 'head.anand@sankaraeye.com',
-  'unithead.anand@sankaraeye.com': 'head.anand@sankaraeye.com',
-  'anand.unithead@sankaraeye.com': 'head.anand@sankaraeye.com',
+  'head.anand@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
+  'and.unithead@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
+  'unithead.and@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
+  'unithead.anand@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
+  'anand.unithead@sankaraeye.com': 'sudeepmehta@sankaraeye.com',
 
   // Kanpur (KNP)
-  'knp.unithead@sankaraeye.com': 'head.kanpur@sankaraeye.com',
-  'unithead.knp@sankaraeye.com': 'head.kanpur@sankaraeye.com',
-  'unithead.kanpur@sankaraeye.com': 'head.kanpur@sankaraeye.com',
-  'kanpur.unithead@sankaraeye.com': 'head.kanpur@sankaraeye.com',
+  'head.kanpur@sankaraeye.com': 'rahulsingh@sankaraeye.com',
+  'knp.unithead@sankaraeye.com': 'rahulsingh@sankaraeye.com',
+  'unithead.knp@sankaraeye.com': 'rahulsingh@sankaraeye.com',
+  'unithead.kanpur@sankaraeye.com': 'rahulsingh@sankaraeye.com',
+  'kanpur.unithead@sankaraeye.com': 'rahulsingh@sankaraeye.com',
 
   // Jaipur (JPR)
-  'jpr.unithead@sankaraeye.com': 'head.jaipur@sankaraeye.com',
-  'unithead.jpr@sankaraeye.com': 'head.jaipur@sankaraeye.com',
-  'unithead.jaipur@sankaraeye.com': 'head.jaipur@sankaraeye.com',
-  'jaipur.unithead@sankaraeye.com': 'head.jaipur@sankaraeye.com',
+  'head.jaipur@sankaraeye.com': 'nishant@sankaraeye.com',
+  'jpr.unithead@sankaraeye.com': 'nishant@sankaraeye.com',
+  'unithead.jpr@sankaraeye.com': 'nishant@sankaraeye.com',
+  'unithead.jaipur@sankaraeye.com': 'nishant@sankaraeye.com',
+  'jaipur.unithead@sankaraeye.com': 'nishant@sankaraeye.com',
 
   // Ludhiana (LDH)
-  'ldh.unithead@sankaraeye.com': 'head.ludhiana@sankaraeye.com',
-  'unithead.ldh@sankaraeye.com': 'head.ludhiana@sankaraeye.com',
-  'unithead.ludhiana@sankaraeye.com': 'head.ludhiana@sankaraeye.com',
-  'ludhiana.unithead@sankaraeye.com': 'head.ludhiana@sankaraeye.com',
+  'head.ludhiana@sankaraeye.com': 'is.ldh@sankaraeye.com',
+  'ldh.unithead@sankaraeye.com': 'is.ldh@sankaraeye.com',
+  'unithead.ldh@sankaraeye.com': 'is.ldh@sankaraeye.com',
+  'unithead.ludhiana@sankaraeye.com': 'is.ldh@sankaraeye.com',
+  'ludhiana.unithead@sankaraeye.com': 'is.ldh@sankaraeye.com',
 
   // Panvel (PNV)
-  'pnv.unithead@sankaraeye.com': 'head.panvel@sankaraeye.com',
-  'unithead.pnv@sankaraeye.com': 'head.panvel@sankaraeye.com',
-  'unithead.panvel@sankaraeye.com': 'head.panvel@sankaraeye.com',
-  'panvel.unithead@sankaraeye.com': 'head.panvel@sankaraeye.com',
+  'head.panvel@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
+  'pnv.unithead@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
+  'unithead.pnv@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
+  'unithead.panvel@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
+  'panvel.unithead@sankaraeye.com': 'rajeshkapse@sankaraeye.com',
 
   // Hyderabad (HYD)
-  'hyd.unithead@sankaraeye.com': 'head.hyderabad@sankaraeye.com',
-  'unithead.hyd@sankaraeye.com': 'head.hyderabad@sankaraeye.com',
-  'unithead.hyderabad@sankaraeye.com': 'head.hyderabad@sankaraeye.com',
-  'hyderabad.unithead@sankaraeye.com': 'head.hyderabad@sankaraeye.com',
+  'head.hyderabad@sankaraeye.com': 'srinivas@sankaraeye.com',
+  'hyd.unithead@sankaraeye.com': 'srinivas@sankaraeye.com',
+  'unithead.hyd@sankaraeye.com': 'srinivas@sankaraeye.com',
+  'unithead.hyderabad@sankaraeye.com': 'srinivas@sankaraeye.com',
+  'hyderabad.unithead@sankaraeye.com': 'srinivas@sankaraeye.com',
 
   // Varanasi (VNS)
-  'vns.unithead@sankaraeye.com': 'head.varanasi@sankaraeye.com',
-  'unithead.vns@sankaraeye.com': 'head.varanasi@sankaraeye.com',
-  'unithead.varanasi@sankaraeye.com': 'head.varanasi@sankaraeye.com',
-  'varanasi.unithead@sankaraeye.com': 'head.varanasi@sankaraeye.com',
+  'head.varanasi@sankaraeye.com': 'bharatsingh@sankaraeye.com',
+  'vns.unithead@sankaraeye.com': 'bharatsingh@sankaraeye.com',
+  'unithead.vns@sankaraeye.com': 'bharatsingh@sankaraeye.com',
+  'unithead.varanasi@sankaraeye.com': 'bharatsingh@sankaraeye.com',
+  'varanasi.unithead@sankaraeye.com': 'bharatsingh@sankaraeye.com',
 
   // Krishnankoil (KK / KKL)
-  'kk.unithead@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
-  'kkl.unithead@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
-  'unithead.kk@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
-  'unithead.kkl@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
-  'unithead.krishnankoil@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
-  'krishnankoil.unithead@sankaraeye.com': 'head.krishnankoil@sankaraeye.com',
+  'head.krishnankoil@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'kk.unithead@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'kkl.unithead@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'unithead.kk@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'unithead.kkl@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'unithead.krishnankoil@sankaraeye.com': 'aswathaman@sankaraeye.com',
+  'krishnankoil.unithead@sankaraeye.com': 'aswathaman@sankaraeye.com',
 };
 
 function normalizeLoginIdentifier(input: string): string {
@@ -499,22 +517,22 @@ function normalizeLoginIdentifier(input: string): string {
   if (clean.includes('unithead') || clean.includes('head.')) {
     if (clean.includes('cbe') || clean.includes('coimbatore')) {
       if (clean.includes('city') || clean.includes('cch') || clean.includes('rspuram') || clean.includes('cbc')) {
-        return 'head.cbccity@sankaraeye.com';
+        return 'kanmani@sankaraeye.com';
       }
-      return 'head.coimbatore@sankaraeye.com';
+      return 'binitha@sankaraeye.com';
     }
-    if (clean.includes('blr') || clean.includes('bangalore') || clean.includes('bengaluru')) return 'head.bangalore@sankaraeye.com';
-    if (clean.includes('smg') || clean.includes('shm') || clean.includes('shimoga') || clean.includes('shivamogga')) return 'head.shimoga@sankaraeye.com';
-    if (clean.includes('ind') || clean.includes('indore')) return 'head.indore@sankaraeye.com';
-    if (clean.includes('gnt') || clean.includes('gtr') || clean.includes('guntur')) return 'head.guntur@sankaraeye.com';
-    if (clean.includes('and') || clean.includes('anand')) return 'head.anand@sankaraeye.com';
-    if (clean.includes('knp') || clean.includes('kanpur')) return 'head.kanpur@sankaraeye.com';
-    if (clean.includes('jpr') || clean.includes('jaipur')) return 'head.jaipur@sankaraeye.com';
-    if (clean.includes('ldh') || clean.includes('ludhiana')) return 'head.ludhiana@sankaraeye.com';
-    if (clean.includes('pnv') || clean.includes('panvel')) return 'head.panvel@sankaraeye.com';
-    if (clean.includes('hyd') || clean.includes('hyderabad')) return 'head.hyderabad@sankaraeye.com';
-    if (clean.includes('vns') || clean.includes('varanasi')) return 'head.varanasi@sankaraeye.com';
-    if (clean.includes('kk') || clean.includes('krishnankoil')) return 'head.krishnankoil@sankaraeye.com';
+    if (clean.includes('blr') || clean.includes('bangalore') || clean.includes('bengaluru')) return 'guruprasad@sankaraeye.com';
+    if (clean.includes('smg') || clean.includes('shm') || clean.includes('shimoga') || clean.includes('shivamogga')) return 'gayatri@sankaraeye.com';
+    if (clean.includes('ind') || clean.includes('indore')) return 'drkamendersingh@sankaraeye.com';
+    if (clean.includes('gnt') || clean.includes('gtr') || clean.includes('guntur')) return 'tripura@sankaraeye.com';
+    if (clean.includes('and') || clean.includes('anand')) return 'sudeepmehta@sankaraeye.com';
+    if (clean.includes('knp') || clean.includes('kanpur')) return 'rahulsingh@sankaraeye.com';
+    if (clean.includes('jpr') || clean.includes('jaipur')) return 'nishant@sankaraeye.com';
+    if (clean.includes('ldh') || clean.includes('ludhiana')) return 'is.ldh@sankaraeye.com';
+    if (clean.includes('pnv') || clean.includes('panvel')) return 'rajeshkapse@sankaraeye.com';
+    if (clean.includes('hyd') || clean.includes('hyderabad')) return 'srinivas@sankaraeye.com';
+    if (clean.includes('vns') || clean.includes('varanasi')) return 'bharatsingh@sankaraeye.com';
+    if (clean.includes('kk') || clean.includes('krishnankoil')) return 'aswathaman@sankaraeye.com';
   }
 
   return clean;
@@ -1298,6 +1316,7 @@ router.post('/units/:id/unit-head', async (req: Request, res: Response) => {
       password: headPassword,
       role: 'Unit Head',
       unit_id: id,
+      app_access: 'all',
       designation: headDesignation,
       avatar_initials: headName.slice(0, 2).toUpperCase()
     };
