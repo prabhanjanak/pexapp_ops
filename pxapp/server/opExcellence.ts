@@ -916,6 +916,30 @@ export function findOpExUserByIdAsPxUser(userId: string): any | null {
   return findOpExUserAsPxUser(match.email || match.id).pxUser || null;
 }
 
+export function findOpExProfileByEmail(rawEmail: string): any | null {
+  const emailLower = String(rawEmail || '').trim().toLowerCase();
+  if (!emailLower) return null;
+  const aliasEmail = PX_EMAIL_TO_OPEX_EMAIL[emailLower] || emailLower;
+  const opUsers = getAllOpExUsers();
+  const match = opUsers.find(
+    (u) =>
+      u &&
+      u.email &&
+      (String(u.email).trim().toLowerCase() === emailLower || String(u.email).trim().toLowerCase() === aliasEmail)
+  );
+  if (!match) return null;
+  return {
+    status: match.status || 'Active',
+    assignedUnits: Array.isArray(match.assignedUnits)
+      ? match.assignedUnits
+      : (match.unit ? [match.unit] : ['ALL']),
+    allowedTabs: match.allowedTabs || undefined,
+    canViewGraphs: match.canViewGraphs !== false,
+    canExportQualitative: Boolean(match.canExportQualitative),
+    excludeFromOrgChart: Boolean(match.excludeFromOrgChart)
+  };
+}
+
 export function getAllOpExUsersAsPxUsers(): any[] {
   const opUsers = getAllOpExUsers();
   const out: any[] = [];
@@ -955,7 +979,13 @@ export function getAllOpExUsersAsPxUsers(): any[] {
       app_access: 'op_excellence',
       designation: `${match.dept || 'Operational Excellence'} • ${match.role}`,
       avatar_initials: initials,
-      password: match.pwd || match.pass || 'Welcome@123'
+      password: match.pwd || match.pass || 'Welcome@123',
+      status: match.status || 'Active',
+      assignedUnits: Array.isArray(match.assignedUnits) ? match.assignedUnits : (match.unit ? [match.unit] : ['ALL']),
+      allowedTabs: match.allowedTabs || undefined,
+      canViewGraphs: match.canViewGraphs !== false,
+      canExportQualitative: Boolean(match.canExportQualitative),
+      excludeFromOrgChart: Boolean(match.excludeFromOrgChart)
     });
   }
   return out;
@@ -1007,8 +1037,29 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
     const nameParts = String(pxUser.name || emailLower.split('@')[0] || 'User').trim().split(/\s+/);
     const fname = nameParts[0] || 'User';
     const lname = nameParts.slice(1).join(' ') || '';
-    const opUnit = (pxUser.unit_id && PX_UNIT_ID_TO_OPEX_CODE[pxUser.unit_id]) || existing.unit || 'ALL';
+    const opUnitFromPx = (pxUser.unit_id && PX_UNIT_ID_TO_OPEX_CODE[pxUser.unit_id]) || null;
     const opRole = mapPxRoleToOpExRole(pxUser.role || '');
+
+    let resolvedAssignedUnits: string[] | undefined = existing.assignedUnits;
+    if (Array.isArray(pxUser.assignedUnits) && pxUser.assignedUnits.length > 0) {
+      resolvedAssignedUnits = pxUser.assignedUnits;
+    } else if (opRole === 'superadmin' || opRole === 'president' || opRole === 'mhq_ops') {
+      resolvedAssignedUnits = resolvedAssignedUnits && resolvedAssignedUnits.length > 0 ? resolvedAssignedUnits : ['ALL'];
+    } else if (opUnitFromPx) {
+      resolvedAssignedUnits = [opUnitFromPx];
+    }
+
+    const derivedUnit =
+      resolvedAssignedUnits && resolvedAssignedUnits.includes('ALL')
+        ? 'ALL'
+        : resolvedAssignedUnits && resolvedAssignedUnits.length > 1
+        ? 'MULTI'
+        : (resolvedAssignedUnits && resolvedAssignedUnits[0]) || opUnitFromPx || (pxUser.role === 'Unit Head' ? 'CBE' : (existing.unit || 'ALL'));
+
+    const resolvedAllowedTabs =
+      pxUser.allowedTabs && typeof pxUser.allowedTabs === 'object'
+        ? pxUser.allowedTabs
+        : existing.allowedTabs;
 
     const nextOpUser = {
       ...existing,
@@ -1018,11 +1069,17 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
       lname,
       email: emailLower,
       role: opRole,
-      unit: pxUser.role === 'Unit Head' ? opUnit : (existing.unit || 'ALL'),
+      unit: derivedUnit,
+      assignedUnits: resolvedAssignedUnits || [derivedUnit],
       dept: pxUser.designation || pxUser.department || existing.dept || 'Operations',
-      status: 'Active',
+      status: pxUser.status || existing.status || 'Active',
       pwd: pxUser.password || existing.pwd || existing.pass || 'Sankara@123',
-      canViewGraphs: existing.canViewGraphs !== false
+      canViewGraphs: pxUser.canViewGraphs !== undefined ? Boolean(pxUser.canViewGraphs) : (existing.canViewGraphs !== false),
+      canExportQualitative: pxUser.canExportQualitative !== undefined ? Boolean(pxUser.canExportQualitative) : Boolean(existing.canExportQualitative),
+      excludeFromOrgChart: pxUser.excludeFromOrgChart !== undefined ? Boolean(pxUser.excludeFromOrgChart) : Boolean(existing.excludeFromOrgChart),
+      allowedTabs: resolvedAllowedTabs,
+      hasExecPlanner: resolvedAllowedTabs ? Boolean(resolvedAllowedTabs.bharath_planner) : Boolean(existing.hasExecPlanner),
+      hasActionTracker: resolvedAllowedTabs ? Boolean(resolvedAllowedTabs.planner) : Boolean(existing.hasActionTracker)
     };
 
     if (idx >= 0) {
@@ -1043,9 +1100,13 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
           email = EXCLUDED.email,
           role = EXCLUDED.role,
           unit = EXCLUDED.unit,
+          assigned_units = EXCLUDED.assigned_units,
           dept = EXCLUDED.dept,
           pwd = EXCLUDED.pwd,
           status = EXCLUDED.status,
+          can_view_graphs = EXCLUDED.can_view_graphs,
+          allowed_tabs = EXCLUDED.allowed_tabs,
+          exclude_from_org_chart = EXCLUDED.exclude_from_org_chart,
           extra = EXCLUDED.extra,
           updated_at = NOW()`,
         [

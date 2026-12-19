@@ -5,12 +5,14 @@ interface OpExcellenceViewProps {
   currentUser: User;
   onBack: () => void;
   onLogout: () => void;
+  onOpenUsers?: () => void;
 }
 
 export const OpExcellenceView: React.FC<OpExcellenceViewProps> = ({
   currentUser,
   onBack,
-  onLogout
+  onLogout,
+  onOpenUsers
 }) => {
   const token =
     typeof window !== 'undefined'
@@ -26,11 +28,13 @@ export const OpExcellenceView: React.FC<OpExcellenceViewProps> = ({
         onLogout();
       } else if (event.data?.type === 'SANKARA_OP_EX_SWITCH_MODULE') {
         onBack();
+      } else if (event.data?.type === 'SANKARA_OP_EX_OPEN_USERS') {
+        onOpenUsers?.();
       }
     };
     window.addEventListener('message', handleMessage);
     return () => window.removeEventListener('message', handleMessage);
-  }, [onBack, onLogout]);
+  }, [onBack, onLogout, onOpenUsers]);
 
   return (
     <div className="h-screen w-screen bg-[#F8FAFC] overflow-hidden">

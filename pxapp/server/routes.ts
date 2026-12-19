@@ -6,6 +6,7 @@ import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS, SANKARA_INITIAL_UNI
 import {
   findOpExUserAsPxUser,
   findOpExUserByIdAsPxUser,
+  findOpExProfileByEmail,
   getAllOpExUsersAsPxUsers,
   syncPxUserToOpEx,
   resetOpExUserPassword
@@ -326,6 +327,7 @@ function formatUnit(row: any, bottlenecks: any[] = []) {
 }
 
 function formatUser(row: any) {
+  const opProfile = row.email ? findOpExProfileByEmail(row.email) : null;
   return {
     id: row.id,
     name: row.name,
@@ -338,7 +340,13 @@ function formatUser(row: any) {
     department: row.department || (row as any).department || undefined,
     appAccess: row.app_access || (row as any).appAccess || 'both',
     designation: row.designation,
-    avatarInitials: row.avatar_initials || row.name.slice(0, 2).toUpperCase()
+    avatarInitials: row.avatar_initials || (row.name ? row.name.slice(0, 2).toUpperCase() : 'SK'),
+    status: (row as any).status || opProfile?.status || 'Active',
+    assignedUnits: (row as any).assignedUnits || opProfile?.assignedUnits || undefined,
+    allowedTabs: (row as any).allowedTabs || opProfile?.allowedTabs || undefined,
+    canViewGraphs: (row as any).canViewGraphs !== undefined ? (row as any).canViewGraphs : (opProfile ? opProfile.canViewGraphs : true),
+    canExportQualitative: (row as any).canExportQualitative !== undefined ? (row as any).canExportQualitative : (opProfile ? opProfile.canExportQualitative : false),
+    excludeFromOrgChart: (row as any).excludeFromOrgChart !== undefined ? (row as any).excludeFromOrgChart : (opProfile ? opProfile.excludeFromOrgChart : false)
   };
 }
 
@@ -593,6 +601,11 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     return res.status(401).json({ error: 'User account not found with provided Email / Employee ID' });
   }
 
+  const resolvedProfile = user.email ? findOpExProfileByEmail(user.email) : null;
+  if (resolvedProfile && resolvedProfile.status && resolvedProfile.status !== 'Active') {
+    return res.status(403).json({ error: `Account is currently ${resolvedProfile.status}. Please contact Super Admin.` });
+  }
+
   // Password verification
   if (
     password &&
@@ -785,7 +798,11 @@ router.get('/users', async (req: Request, res: Response) => {
 
 // 5. Create User (Super Admin Only • Default Password: Sankara@123)
 router.post('/users', async (req: Request, res: Response) => {
-  const { name, unit, unitId, role, empId, email, orgEmail, designation, appAccess, app_access, zoneId, zone_id, department } = req.body;
+  const {
+    name, unit, unitId, role, empId, email, orgEmail, designation,
+    appAccess, app_access, zoneId, zone_id, department,
+    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart
+  } = req.body;
   const userEmail = (email || orgEmail || '').trim().toLowerCase();
   const employeeId = (empId || '').trim();
   const userName = (name || '').trim();
@@ -803,6 +820,15 @@ router.post('/users', async (req: Request, res: Response) => {
   const isUnitScopedRole = role === 'Unit Head' || role === 'Zonal Incharge' || role === 'Department Incharge' || role === 'Auditor';
   const finalUnitId = isUnitScopedRole ? (unitId || unit || null) : null;
 
+  const opExExtras = {
+    status: status || 'Active',
+    assignedUnits,
+    allowedTabs,
+    canViewGraphs,
+    canExportQualitative,
+    excludeFromOrgChart
+  };
+
   const memUser = {
     id: userId,
     name: userName,
@@ -815,7 +841,8 @@ router.post('/users', async (req: Request, res: Response) => {
     department: finalDepartment,
     designation: designation || '',
     avatar_initials: initials,
-    app_access: finalAppAccess
+    app_access: finalAppAccess,
+    ...opExExtras
   };
 
   try {
@@ -834,14 +861,14 @@ router.post('/users', async (req: Request, res: Response) => {
     if (!SANKARA_INITIAL_USERS.some(u => u.email.toLowerCase() === userEmail)) {
       SANKARA_INITIAL_USERS.push(memUser);
     }
-    await syncPxUserToOpEx(insertRes.rows[0], 'upsert');
+    await syncPxUserToOpEx({ ...insertRes.rows[0], ...opExExtras }, 'upsert');
 
     await pool.query(`
       INSERT INTO audit_logs (user_role, action, details)
       VALUES ($1, $2, $3)
-    `, ['Super Admin', 'USER_CREATED', JSON.stringify({ userId, name: userName, email: userEmail, empId: employeeId, role, unitId: finalUnitId, zoneId: finalZoneId, department: finalDepartment, appAccess: finalAppAccess })]);
+    `, ['Super Admin', 'USER_CREATED', JSON.stringify({ userId, name: userName, email: userEmail, empId: employeeId, role, unitId: finalUnitId, zoneId: finalZoneId, department: finalDepartment, appAccess: finalAppAccess, ...opExExtras })]);
 
-    return res.status(201).json(formatUser(insertRes.rows[0]));
+    return res.status(201).json(formatUser({ ...insertRes.rows[0], ...opExExtras }));
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Create User]', error.message);
     if (SANKARA_INITIAL_USERS.some(u => u.email.toLowerCase() === userEmail)) {
@@ -856,13 +883,26 @@ router.post('/users', async (req: Request, res: Response) => {
 // 5b. Update User (Super Admin Only)
 router.put('/users/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { name, unitId, unit, role, empId, email, orgEmail, designation, appAccess, app_access, zoneId, zone_id, department } = req.body;
+  const {
+    name, unitId, unit, role, empId, email, orgEmail, designation,
+    appAccess, app_access, zoneId, zone_id, department,
+    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart
+  } = req.body;
   const userEmail = (email || orgEmail || '').trim().toLowerCase();
   const employeeId = empId !== undefined ? String(empId || '').trim() : undefined;
   const userName = name !== undefined ? String(name || '').trim() : undefined;
   const finalUnitId = unitId !== undefined ? unitId : (unit !== undefined ? unit : undefined);
   const finalZoneId = zoneId !== undefined ? zoneId : (zone_id !== undefined ? zone_id : undefined);
   const finalDepartment = department !== undefined ? department : undefined;
+
+  const opExExtras = {
+    ...(status !== undefined ? { status } : {}),
+    ...(assignedUnits !== undefined ? { assignedUnits } : {}),
+    ...(allowedTabs !== undefined ? { allowedTabs } : {}),
+    ...(canViewGraphs !== undefined ? { canViewGraphs } : {}),
+    ...(canExportQualitative !== undefined ? { canExportQualitative } : {}),
+    ...(excludeFromOrgChart !== undefined ? { excludeFromOrgChart } : {})
+  };
 
   // Update in-memory user fallback
   let memUser = SANKARA_INITIAL_USERS.find(u => u.id === id || (userEmail && u.email.toLowerCase() === userEmail));
@@ -876,6 +916,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     if (finalDepartment !== undefined) (memUser as any).department = finalDepartment;
     if (designation !== undefined) memUser.designation = designation;
     if (appAccess !== undefined || app_access !== undefined) (memUser as any).app_access = appAccess || app_access;
+    Object.assign(memUser, opExExtras);
   }
 
   const opExMatch = findOpExUserByIdAsPxUser(id) || (userEmail ? findOpExUserByIdAsPxUser(userEmail) : null);
@@ -902,14 +943,14 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         RETURNING *
       `, [newName, newEmail, newEmpId, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess, current.id]);
 
-      await syncPxUserToOpEx(updateRes.rows[0], 'upsert');
+      await syncPxUserToOpEx({ ...updateRes.rows[0], ...opExExtras }, 'upsert');
 
       await pool.query(`
         INSERT INTO audit_logs (user_role, action, details)
         VALUES ($1, $2, $3)
-      `, ['Super Admin', 'USER_UPDATED', JSON.stringify({ userId: current.id, name: newName, email: newEmail, role: newRole, zoneId: newZoneId, department: newDepartment, appAccess: newAppAccess })]);
+      `, ['Super Admin', 'USER_UPDATED', JSON.stringify({ userId: current.id, name: newName, email: newEmail, role: newRole, zoneId: newZoneId, department: newDepartment, appAccess: newAppAccess, ...opExExtras })]);
 
-      return res.json(formatUser(updateRes.rows[0]));
+      return res.json(formatUser({ ...updateRes.rows[0], ...opExExtras }));
     } else {
       const newName = userName || memUser?.name || opExMatch?.name || 'User';
       const newEmail = userEmail || memUser?.email || opExMatch?.email || '';
@@ -942,8 +983,8 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         RETURNING *
       `, [id, newName, newEmail, newEmpId, preservedPwd, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess]);
 
-      await syncPxUserToOpEx(insertRes.rows[0], 'upsert');
-      return res.json(formatUser(insertRes.rows[0]));
+      await syncPxUserToOpEx({ ...insertRes.rows[0], ...opExExtras }, 'upsert');
+      return res.json(formatUser({ ...insertRes.rows[0], ...opExExtras }));
     }
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Update User]', error.message);
@@ -961,7 +1002,8 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     zone_id: finalZoneId,
     department: finalDepartment,
     designation: designation !== undefined ? designation : (memUser?.designation || opExMatch?.designation || ''),
-    app_access: appAccess || app_access || (memUser as any)?.app_access || opExMatch?.app_access || 'both'
+    app_access: appAccess || app_access || (memUser as any)?.app_access || opExMatch?.app_access || 'both',
+    ...opExExtras
   };
   await syncPxUserToOpEx(fallbackUser, 'upsert');
   return res.json(formatUser(fallbackUser));

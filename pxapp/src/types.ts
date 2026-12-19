@@ -198,9 +198,15 @@ export interface User {
   unitName?: string;
   zoneId?: string; // for Zonal Incharge or Dept Incharge (e.g. 'Zone 1')
   department?: string; // for Department Incharge (e.g. 'Doctor consultation rooms')
-  appAccess?: AppAccessType; // 'both' | 'bottleneck' | 'fives'
+  appAccess?: AppAccessType; // 'both' | 'bottleneck' | 'fives' | 'op_excellence'
   avatarInitials: string;
   designation?: string;
+  status?: 'Active' | 'Inactive' | 'Suspended';
+  assignedUnits?: string[]; // OpEx multi-unit codes (e.g. ['ALL'] or ['CBE', 'SMG'])
+  allowedTabs?: Record<string, boolean>; // Granular Module 3 screen permissions
+  canViewGraphs?: boolean;
+  canExportQualitative?: boolean;
+  excludeFromOrgChart?: boolean;
 }
 
 export interface AuthSession {

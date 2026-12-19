@@ -1632,7 +1632,7 @@
           <button id="tab-discussions" onclick="switchTab('discussions')" title="Data & Formula Discussions" class="tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-comments w-4 text-center shrink-0 text-teal-600"></i><span class="sidebar-label">Data Discussions</span></span><span id="tab-disc-open-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
           <button id="tab-practices" onclick="switchTab('practices')" title="Best Practice Exchange" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-lightbulb w-4 text-center shrink-0 text-emerald-600"></i><span class="sidebar-label">Best Practice Exchange</span></button>
           <button id="tab-org" onclick="switchTab('org')" title="Organization & Governance" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sitemap w-4 text-center shrink-0"></i><span class="sidebar-label">Organization &amp; Governance</span></button>
-          <button id="tab-users" onclick="switchTab('users')" title="Active Directory & IAM" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-users-gear w-4 text-center shrink-0"></i><span class="sidebar-label">Active Directory &amp; IAM</span></button>
+          <button id="tab-users" onclick="switchTab('users')" title="Unified User &amp; Access Management" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-users-gear w-4 text-center shrink-0"></i><span class="sidebar-label">User Management</span></button>
           <button id="tab-audit" onclick="switchTab('audit')" title="Audit Trails & Logs" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-shield-halved w-4 text-center shrink-0"></i><span class="sidebar-label">Audit Trails &amp; Logs</span></button>
           <button id="tab-backend6y" onclick="switchTab('backend6y')" title="Bulk Data Upload" class="hidden tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-file-excel w-4 text-center shrink-0 text-indigo-600"></i><span class="sidebar-label">Bulk Data Upload</span></span><span id="tab-b6y-flag-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
           <button id="tab-admin" onclick="switchTab('admin')" title="Super Admin Studio" class="hidden tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sliders w-4 text-center shrink-0 text-orange-600"></i><span class="sidebar-label">Super Admin Studio</span></button>
@@ -7473,6 +7473,11 @@ function syncLivePermissionsAfterIamChange() {
 function switchTab(tab) {
   if ((tab === 'audit' || tab === 'backend6y' || tab === 'users' || tab === 'admin') && !isSuperAdminUser(state.currentUser)) {
     showToast('Access Restricted: Only Super Admin has access.');
+    return;
+  }
+  if (tab === 'users' && typeof window !== 'undefined' && window.parent !== window && document.documentElement.classList.contains('is-embedded-iframe')) {
+    if (typeof closeMobileDrawer === 'function') closeMobileDrawer();
+    try { window.parent.postMessage({ type: 'SANKARA_OP_EX_OPEN_USERS' }, '*'); } catch (e) {}
     return;
   }
   if (!canUserAccessTab(state.currentUser, tab)) {

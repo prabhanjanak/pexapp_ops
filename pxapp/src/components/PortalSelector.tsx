@@ -93,7 +93,7 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
                 className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-200 text-[#0F4C5C] text-xs font-bold transition-all cursor-pointer shadow-2xs"
               >
                 <Users className="w-3.5 h-3.5 text-[#0F4C5C]" />
-                <span className="hidden sm:inline">Staff Directory</span>
+                <span className="hidden sm:inline">User Management</span>
               </button>
             )}
 
@@ -370,20 +370,20 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
               <div>
                 <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                   <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-[#0F4C5C] transition-colors">
-                    Hospital Staff Directory &amp; Access Control
+                    Unified User &amp; Access Management
                   </h3>
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-teal-50 text-[#0F4C5C] border border-teal-200">
                     Super Admin
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 font-medium">
-                  Central management of hospital unit heads, operations directorate, auditors, password resets, and module licenses.
+                  Merged user governance across 5S, Patient Experience, and Operational Excellence &mdash; roles, multi-unit scopes, screen permissions, and passwords.
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1.5 text-[#0F4C5C] font-extrabold text-xs sm:text-sm shrink-0 self-end sm:self-auto group-hover:translate-x-1 transition-transform">
-              <span>Open Staff Directory</span>
+              <span>Open User Management</span>
               <ArrowRight className="w-4 h-4 text-[#F58220]" />
             </div>
           </div>

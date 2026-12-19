@@ -301,6 +301,12 @@ export const api = {
     empId?: string;
     designation?: string;
     appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
+    status?: 'Active' | 'Inactive' | 'Suspended';
+    assignedUnits?: string[];
+    allowedTabs?: Record<string, boolean>;
+    canViewGraphs?: boolean;
+    canExportQualitative?: boolean;
+    excludeFromOrgChart?: boolean;
   }): Promise<User> => {
     const userEmail = (userData.email || userData.orgEmail || '').trim().toLowerCase();
     const finalUnitId = userData.unitId || userData.unit || undefined;
@@ -353,6 +359,12 @@ export const api = {
     empId?: string;
     designation?: string;
     appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
+    status?: 'Active' | 'Inactive' | 'Suspended';
+    assignedUnits?: string[];
+    allowedTabs?: Record<string, boolean>;
+    canViewGraphs?: boolean;
+    canExportQualitative?: boolean;
+    excludeFromOrgChart?: boolean;
   }): Promise<User> => {
     try {
       const res = await fetchJson<User>(`/users/${encodeURIComponent(id)}`, {

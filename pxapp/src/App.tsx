@@ -45,8 +45,9 @@ export default function App() {
     }
   });
 
-  // Dual-Portal Selection State: 'portal' | '5s' | 'bottleneck'
+  // Dual-Portal Selection State: 'portal' | '5s' | 'bottleneck' | 'op_excellence' | 'staff'
   const [portalView, setPortalView] = useState<PortalView>('portal');
+  const [staffReturnTo, setStaffReturnTo] = useState<'portal' | 'op_excellence'>('portal');
 
   // Sidebar Collapse & Mobile Drawer state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -397,7 +398,10 @@ export default function App() {
       <>
         <PortalSelector
           currentUser={currentUser}
-          onSelectPortal={(portal) => setPortalView(portal)}
+          onSelectPortal={(portal) => {
+            if (portal === 'staff') setStaffReturnTo('portal');
+            setPortalView(portal);
+          }}
           onLogout={handleLogout}
           onOpenProfile={() => setIsProfileModalOpen(true)}
         />
@@ -494,18 +498,23 @@ export default function App() {
           currentUser={currentUser}
           onBack={() => setPortalView('portal')}
           onLogout={handleLogout}
+          onOpenUsers={() => {
+            setStaffReturnTo('op_excellence');
+            setPortalView('staff');
+          }}
         />
       </ErrorBoundary>
     );
   }
 
-  // Step 3b: Render Standalone Staff Directory (Super Admin Only, Outside Bottleneck App)
+  // Step 3b: Render Unified Staff & Access Management (Super Admin Only)
   if (portalView === 'staff') {
     return (
       <StaffDirectoryView
         currentUser={currentUser}
         units={units}
-        onBackToPortal={() => setPortalView('portal')}
+        onBackToPortal={() => setPortalView(staffReturnTo)}
+        backLabel={staffReturnTo === 'op_excellence' ? 'Back to Operational Excellence' : 'Back to Module Portal'}
         onRefreshData={() => {
           loadData(true);
           api.getCurrentUser().then((fresh) => {
