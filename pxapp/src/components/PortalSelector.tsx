@@ -1,5 +1,6 @@
 import React from 'react';
 import { User } from '../types';
+import { hasModuleAccess, isSuperAdminUserLike } from '../utils/appAccess';
 import {
   Sparkles,
   Activity,
@@ -24,37 +25,10 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
   onLogout,
   onOpenProfile
 }) => {
-  const nameLower = (currentUser.name || '').toLowerCase();
-  const emailLower = (currentUser.email || '').toLowerCase();
-  const isSuperAdmin =
-    currentUser.role === 'Super Admin' ||
-    currentUser.role === 'IT Admin' ||
-    emailLower.includes('prabhanjan') ||
-    nameLower.includes('prabhanjan');
-
-  const roleLower = (currentUser.role || '').toLowerCase();
-  const is5SOnlyRole =
-    roleLower.includes('auditor') ||
-    roleLower.includes('zonal') ||
-    roleLower.includes('incharge') ||
-    roleLower.includes('department');
-
-  const accessVal = currentUser.appAccess;
-  const hasFullModuleAccess = isSuperAdmin || accessVal === 'all' || accessVal === 'both' || !accessVal;
-
-  const canAccess5S =
-    isSuperAdmin ||
-    is5SOnlyRole ||
-    accessVal === 'fives' ||
-    hasFullModuleAccess;
-
-  const canAccessBottleneck =
-    isSuperAdmin ||
-    (!is5SOnlyRole && (accessVal === 'bottleneck' || hasFullModuleAccess));
-
-  const canAccessOpExcellence =
-    isSuperAdmin ||
-    (!is5SOnlyRole && (accessVal === 'op_excellence' || hasFullModuleAccess));
+  const isSuperAdmin = isSuperAdminUserLike(currentUser);
+  const canAccess5S = hasModuleAccess(currentUser, 'fives');
+  const canAccessBottleneck = hasModuleAccess(currentUser, 'bottleneck');
+  const canAccessOpExcellence = hasModuleAccess(currentUser, 'op_excellence');
 
   return (
     <div

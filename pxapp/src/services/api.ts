@@ -96,7 +96,7 @@ function saveLocalUnitOverride(unitId: string, updates: Partial<HospitalUnit>) {
     const current = getLocalUnitOverrides();
     current[unitId] = { ...(current[unitId] || {}), ...updates };
     localStorage.setItem(UNITS_OVERRIDE_KEY, JSON.stringify(current));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function getDeletedUserIds(): string[] {
@@ -114,7 +114,7 @@ function markUserAsDeleted(id: string, email?: string) {
     if (id && !list.includes(id)) list.push(id);
     if (email && !list.includes(email.toLowerCase())) list.push(email.toLowerCase());
     localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(list));
-  } catch (_) {}
+  } catch (_) { }
 }
 
 function getLocalUsersList(): User[] {
@@ -146,7 +146,7 @@ function saveLocalUserRecord(user: User) {
         localStorage.setItem('sankara_auth_user', JSON.stringify(merged));
       }
     }
-  } catch (_) {}
+  } catch (_) { }
 }
 
 export const api = {
@@ -178,7 +178,7 @@ export const api = {
         try {
           localStorage.setItem('sankara_auth_token', data.token);
           localStorage.setItem('sankara_auth_user', JSON.stringify(data.user));
-        } catch (_) {}
+        } catch (_) { }
         return data;
       }
     } catch (err: any) {
@@ -206,7 +206,7 @@ export const api = {
         try {
           localStorage.setItem('sankara_auth_token', session.token);
           localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
-        } catch (_) {}
+        } catch (_) { }
         return session;
       }
       throw err;
@@ -220,7 +220,7 @@ export const api = {
       try {
         localStorage.setItem('sankara_auth_token', session.token);
         localStorage.setItem('sankara_auth_user', JSON.stringify(session.user));
-      } catch (_) {}
+      } catch (_) { }
       return session;
     }
 
@@ -263,7 +263,7 @@ export const api = {
       try {
         localStorage.removeItem(USERS_OVERRIDE_KEY);
         localStorage.removeItem(DELETED_USERS_KEY);
-      } catch (_) {}
+      } catch (_) { }
       return Array.isArray(serverUsers) ? serverUsers : [];
     } catch (err) {
       console.warn('Network getUsers failed, falling back to local cache');
@@ -300,7 +300,7 @@ export const api = {
     department?: string | null;
     empId?: string;
     designation?: string;
-    appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
+    appAccess?: string;
     status?: 'Active' | 'Inactive' | 'Suspended';
     assignedUnits?: string[];
     allowedTabs?: Record<string, boolean>;
@@ -358,7 +358,7 @@ export const api = {
     department?: string | null;
     empId?: string;
     designation?: string;
-    appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
+    appAccess?: string;
     status?: 'Active' | 'Inactive' | 'Suspended';
     assignedUnits?: string[];
     allowedTabs?: Record<string, boolean>;
@@ -418,7 +418,7 @@ export const api = {
         );
         localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
         markUserAsDeleted(id, email);
-      } catch (_) {}
+      } catch (_) { }
       return { success: true, deletedId: id };
     }
   },
@@ -464,7 +464,7 @@ export const api = {
               }))
             }));
             localStorage.setItem(CACHED_UNITS_KEY, JSON.stringify(lightweight));
-          } catch (_e) {}
+          } catch (_e) { }
         }
       }
     } catch (err) {
@@ -474,7 +474,7 @@ export const api = {
         if (cachedRaw) {
           units = JSON.parse(cachedRaw);
         }
-      } catch (_) {}
+      } catch (_) { }
       if (!units || units.length === 0) {
         units = INITIAL_UNITS;
       }
@@ -703,7 +703,7 @@ export const api = {
     } catch (_) {
       const raw = localStorage.getItem('sankara_local_cats_v1');
       if (raw) {
-        try { return JSON.parse(raw); } catch (e) {}
+        try { return JSON.parse(raw); } catch (e) { }
       }
       return [
         { id: 'cat-opd-wait', name: 'OPD Wait Time', department: 'Outpatient (OPD)' },
@@ -734,7 +734,7 @@ export const api = {
       const list = raw ? JSON.parse(raw) : [];
       list.push(newCat);
       localStorage.setItem('sankara_local_cats_v1', JSON.stringify(list));
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       return await fetchJson<CategoryItem>('/categories', {
@@ -753,7 +753,7 @@ export const api = {
         const list = JSON.parse(raw).filter((c: any) => c.id !== id);
         localStorage.setItem('sankara_local_cats_v1', JSON.stringify(list));
       }
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       return await fetchJson<{ success: boolean; deletedId: string }>(`/categories/${id}`, {
@@ -771,7 +771,7 @@ export const api = {
     } catch (_) {
       const raw = localStorage.getItem('sankara_local_depts_v1');
       if (raw) {
-        try { return JSON.parse(raw); } catch (e) {}
+        try { return JSON.parse(raw); } catch (e) { }
       }
       return [
         { id: 'dept-opd', name: 'Outpatient (OPD)', code: 'OPD', headContact: 'Dr. Head OPD' },
@@ -804,7 +804,7 @@ export const api = {
       const list = raw ? JSON.parse(raw) : [];
       list.push(newDept);
       localStorage.setItem('sankara_local_depts_v1', JSON.stringify(list));
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       return await fetchJson<DepartmentItem>('/departments', {
@@ -823,7 +823,7 @@ export const api = {
         const list = JSON.parse(raw).filter((d: any) => d.id !== id);
         localStorage.setItem('sankara_local_depts_v1', JSON.stringify(list));
       }
-    } catch (_) {}
+    } catch (_) { }
 
     try {
       return await fetchJson<{ success: boolean; deletedId: string }>(`/departments/${id}`, {
@@ -881,7 +881,7 @@ export const api = {
         const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
         list.push(newEmp);
         localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-      } catch (_e) {}
+      } catch (_e) { }
       return newEmp;
     }
   },
@@ -902,7 +902,7 @@ export const api = {
           localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
           return list[idx];
         }
-      } catch (_e) {}
+      } catch (_e) { }
       return { id, ...updates } as UnitEmployee;
     }
   },
@@ -919,7 +919,7 @@ export const api = {
           const list = JSON.parse(raw).filter((e: any) => e.id !== id);
           localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
         }
-      } catch (_e) {}
+      } catch (_e) { }
       return { success: true, deletedId: id };
     }
   },
@@ -933,7 +933,7 @@ export const api = {
       localStorage.removeItem('sankara_local_categories_v1');
       localStorage.removeItem('sankara_local_depts_v1');
       localStorage.removeItem('sankara_offline_bottlenecks');
-    } catch (_) {}
+    } catch (_) { }
 
     return fetchJson<{ success: boolean; message: string }>('/db/reset', {
       method: 'POST',

@@ -1,6 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { User, HospitalUnit, UserRole, AppAccessType } from '../types';
+import { User, HospitalUnit, UserRole } from '../types';
 import { api } from '../services/api';
+import {
+  APP_MODULE_OPTIONS,
+  AppModuleId,
+  parseAppAccessModules,
+  serializeAppAccessModules
+} from '../utils/appAccess';
 import {
   Users,
   UserPlus,
@@ -124,7 +130,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
   const [formUnitId, setFormUnitId] = useState(units[0]?.id || 'unit-coimbatore');
   const [formZoneId, setFormZoneId] = useState('Zone 1');
   const [formDepartment, setFormDepartment] = useState('Doctor consultation rooms');
-  const [formAppAccess, setFormAppAccess] = useState<AppAccessType>('both');
+  const [formSelectedModules, setFormSelectedModules] = useState<AppModuleId[]>(['fives', 'bottleneck', 'op_excellence']);
   const [formStatus, setFormStatus] = useState<'Active' | 'Inactive' | 'Suspended'>('Active');
   const [formAssignedUnits, setFormAssignedUnits] = useState<string[]>(['CBE']);
   const [formAllowedTabs, setFormAllowedTabs] = useState<Record<string, boolean>>(buildDefaultAllowedTabs('Unit Head'));
@@ -168,7 +174,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     setFormAssignedUnits([codeMatch]);
     setFormZoneId('Zone 1');
     setFormDepartment('Doctor consultation rooms');
-    setFormAppAccess('both');
+    setFormSelectedModules(['fives', 'bottleneck', 'op_excellence']);
     setFormStatus('Active');
     setFormAllowedTabs(buildDefaultAllowedTabs('Unit Head'));
     setFormCanViewGraphs(true);
@@ -195,6 +201,11 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     }
     if (!editingUser) {
       setFormAllowedTabs(buildDefaultAllowedTabs(newRole));
+      const is5SRole =
+        newRole === 'Auditor' ||
+        newRole === 'Zonal Incharge' ||
+        newRole === 'Department Incharge';
+      setFormSelectedModules(is5SRole ? ['fives'] : ['fives', 'bottleneck', 'op_excellence']);
     }
   };
 
@@ -262,7 +273,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       unitName: assignedUnit ? assignedUnit.name : undefined,
       zoneId: isZoneScoped ? formZoneId : null,
       department: isDeptScoped ? formDepartment : null,
-      appAccess: formAppAccess,
+      appAccess: serializeAppAccessModules(formSelectedModules),
       designation,
       status: formStatus,
       assignedUnits: formAssignedUnits.length > 0 ? formAssignedUnits : ['ALL'],
@@ -406,7 +417,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     setFormUnitId(defaultPxUnit);
     setFormZoneId(u.zoneId || 'Zone 1');
     setFormDepartment(u.department || 'Doctor consultation rooms');
-    setFormAppAccess(u.appAccess || 'both');
+    setFormSelectedModules(parseAppAccessModules(u.appAccess));
     setFormStatus(u.status || 'Active');
 
     if (Array.isArray(u.assignedUnits) && u.assignedUnits.length > 0) {
@@ -449,11 +460,12 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     const matchesUnit =
       selectedUnitFilter === 'ALL' ||
       (selectedUnitFilter === 'NETWORK' ? !u.unitId : u.unitId === selectedUnitFilter);
+    const userMods = parseAppAccessModules(u.appAccess);
     const matchesAccess =
       selectedAccessFilter === 'ALL' ||
       (selectedAccessFilter === 'both'
-        ? !u.appAccess || u.appAccess === 'both' || u.appAccess === 'all'
-        : u.appAccess === selectedAccessFilter);
+        ? userMods.length === 3
+        : userMods.includes(selectedAccessFilter as AppModuleId));
 
     const userStatus = u.status || 'Active';
     const matchesStatus =
@@ -467,7 +479,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
   const totalUsers = usersList.length;
   const activeUsersCount = usersList.filter((u) => (u.status || 'Active') === 'Active').length;
   const inactiveUsersCount = usersList.filter((u) => (u.status || 'Active') !== 'Active').length;
-  const allModulesCount = usersList.filter((u) => !u.appAccess || u.appAccess === 'both' || u.appAccess === 'all').length;
+  const allModulesCount = usersList.filter((u) => parseAppAccessModules(u.appAccess).length === 3).length;
 
   // Access Guard
   if (!isSuperAdmin) {
@@ -492,7 +504,18 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     );
   }
 
-  const showOpExSection = !formAppAccess || formAppAccess === 'both' || formAppAccess === 'all' || formAppAccess === 'op_excellence';
+  const showOpExSection = formSelectedModules.includes('op_excellence');
+
+  const toggleFormModule = (moduleId: AppModuleId) => {
+    setFormSelectedModules((prev) => {
+      const exists = prev.includes(moduleId);
+      if (exists) {
+        if (prev.length === 1) return prev; // Always keep at least 1 application enabled
+        return prev.filter((m) => m !== moduleId);
+      }
+      return [...prev, moduleId];
+    });
+  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans flex flex-col justify-between selection:bg-orange-500 selection:text-white">
@@ -699,9 +722,9 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
               >
                 <option value="ALL">All Licenses</option>
                 <option value="both">All 3 Modules</option>
-                <option value="bottleneck">Patient Experience Only</option>
-                <option value="fives">5S Audit Only</option>
-                <option value="op_excellence">Op. Excellence Only</option>
+                <option value="bottleneck">Includes Patient Experience</option>
+                <option value="fives">Includes 5S Audit</option>
+                <option value="op_excellence">Includes Op. Excellence</option>
               </select>
 
               <button
@@ -869,31 +892,40 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 
                         <td className="py-3.5 px-4">
                           <div className="flex flex-col items-start gap-1">
-                            {(!u.appAccess || u.appAccess === 'both' || u.appAccess === 'all') && (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
-                                <Sparkles className="w-3 h-3 text-indigo-500" />
-                                All 3 Modules
-                              </span>
-                            )}
-                            {u.appAccess === 'bottleneck' && (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
-                                <Activity className="w-3 h-3 text-amber-600" />
-                                Patient Experience Only
-                              </span>
-                            )}
-                            {u.appAccess === 'fives' && (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
-                                <Layers className="w-3 h-3 text-emerald-600" />
-                                5S Only
-                              </span>
-                            )}
-                            {u.appAccess === 'op_excellence' && (
-                              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 text-[#0F4C5C] border border-teal-200 inline-flex items-center gap-1">
-                                <SlidersHorizontal className="w-3 h-3 text-[#0F4C5C]" />
-                                Op. Excellence Only
-                              </span>
-                            )}
-                            {(!u.appAccess || u.appAccess === 'both' || u.appAccess === 'all' || u.appAccess === 'op_excellence') && (
+                            {(() => {
+                              const mods = parseAppAccessModules(u.appAccess);
+                              if (mods.length === 3) {
+                                return (
+                                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
+                                    <Sparkles className="w-3 h-3 text-indigo-500" />
+                                    All 3 Modules
+                                  </span>
+                                );
+                              }
+                              return (
+                                <div className="flex flex-wrap gap-1">
+                                  {mods.includes('fives') && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-800 border border-emerald-200 inline-flex items-center gap-1">
+                                      <Layers className="w-3 h-3 text-emerald-600" />
+                                      5S Audit
+                                    </span>
+                                  )}
+                                  {mods.includes('bottleneck') && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-800 border border-amber-200 inline-flex items-center gap-1">
+                                      <Activity className="w-3 h-3 text-amber-600" />
+                                      Patient Experience
+                                    </span>
+                                  )}
+                                  {mods.includes('op_excellence') && (
+                                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-teal-50 text-[#0F4C5C] border border-teal-200 inline-flex items-center gap-1">
+                                      <SlidersHorizontal className="w-3 h-3 text-[#0F4C5C]" />
+                                      Op. Excellence
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                            {parseAppAccessModules(u.appAccess).includes('op_excellence') && (
                               <span className="text-[10px] text-slate-500 font-semibold">
                                 OpEx Screens: {enabledScreenCount}/{OPEX_SCREEN_OPTIONS.length}
                                 {u.canViewGraphs === false ? ' • No Charts' : ''}
@@ -1052,18 +1084,49 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                   </select>
                 </div>
 
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Application Access License *</label>
-                  <select
-                    value={formAppAccess}
-                    onChange={(e) => setFormAppAccess(e.target.value as AppAccessType)}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#F58220] outline-none cursor-pointer"
-                  >
-                    <option value="both">All 3 Modules (5S, PPE &amp; Op. Excellence)</option>
-                    <option value="bottleneck">Project Patient Experience Only</option>
-                    <option value="fives">5S : Rapid Transformation Only</option>
-                    <option value="op_excellence">Sankara Operational Excellence Only</option>
-                  </select>
+                <div className="sm:col-span-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                    <label className="block font-bold text-slate-700">
+                      Application Access License * <span className="font-medium text-slate-500">(Select 1, any 2, or all 3 modules)</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setFormSelectedModules(['fives', 'bottleneck', 'op_excellence'])}
+                      className="text-[11px] font-extrabold text-[#0F4C5C] hover:underline cursor-pointer"
+                    >
+                      Select All 3
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {APP_MODULE_OPTIONS.map((mod) => {
+                      const isChecked = formSelectedModules.includes(mod.id);
+                      return (
+                        <label
+                          key={mod.id}
+                          className={`flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition ${
+                            isChecked
+                              ? 'bg-orange-50/70 border-[#F58220] text-slate-900 shadow-2xs'
+                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-300'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleFormModule(mod.id)}
+                            className="w-4 h-4 mt-0.5 rounded accent-[#F58220] shrink-0"
+                          />
+                          <span className="leading-tight min-w-0">
+                            <strong className="block text-xs font-extrabold text-slate-900">
+                              {mod.shortLabel}
+                            </strong>
+                            <span className="text-[10.5px] text-slate-500 font-medium block mt-0.5">
+                              {mod.description}
+                            </span>
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {(formRole === 'Unit Head' ||

@@ -185,7 +185,7 @@ export type UserRole =
   | 'Auditor' 
   | 'Super Admin (View Only)';
 
-export type AppAccessType = 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
+export type AppAccessType = string;
 
 export interface User {
   id: string;

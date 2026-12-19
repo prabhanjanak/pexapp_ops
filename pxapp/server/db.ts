@@ -813,7 +813,7 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
       UPDATE units SET code = 'PNV', image_url = '/units/panvel.jpg' WHERE id = 'unit-panvel';
       UPDATE units SET code = 'HYD', image_url = '/units/hyderabad.jpg' WHERE id = 'unit-hyderabad';
       UPDATE units SET code = 'VNS', image_url = '/units/varanasi.jpg' WHERE id = 'unit-varanasi';
-      UPDATE users SET app_access = 'fives' WHERE role IN ('Auditor', 'Zonal Incharge', 'Department Incharge');
+      UPDATE users SET app_access = 'fives' WHERE role IN ('Auditor', 'Zonal Incharge', 'Department Incharge') AND (app_access IS NULL OR app_access = '' OR app_access = 'both');
     `);
 
     // Audit Logs Table

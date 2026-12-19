@@ -26,6 +26,7 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { ApplicationLockedScreen } from './components/ApplicationLockedScreen';
 import { OpExcellenceView } from './components/OpExcellenceView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { hasModuleAccess } from './utils/appAccess';
 import { CheckCircle2, AlertTriangle, RefreshCw, X } from 'lucide-react';
 
 interface Toast {
@@ -415,35 +416,9 @@ export default function App() {
   }
 
   // Step 2b: Portal Access Permissions Verification
-  const isSuperAdmin =
-    currentUser.role === 'Super Admin' ||
-    currentUser.role === 'IT Admin' ||
-    currentUser.email?.toLowerCase().includes('prabhanjan') ||
-    currentUser.name?.toLowerCase().includes('prabhanjan');
-
-  const roleLower = (currentUser.role || '').toLowerCase();
-  const is5SOnlyRole =
-    roleLower.includes('auditor') ||
-    roleLower.includes('zonal') ||
-    roleLower.includes('incharge') ||
-    roleLower.includes('department');
-
-  const accessVal = currentUser.appAccess;
-  const hasFullModuleAccess = isSuperAdmin || accessVal === 'all' || accessVal === 'both' || !accessVal;
-
-  const canAccessBottleneck =
-    isSuperAdmin ||
-    (!is5SOnlyRole && (accessVal === 'bottleneck' || hasFullModuleAccess));
-
-  const canAccess5S =
-    isSuperAdmin ||
-    is5SOnlyRole ||
-    accessVal === 'fives' ||
-    hasFullModuleAccess;
-
-  const canAccessOpExcellence =
-    isSuperAdmin ||
-    (!is5SOnlyRole && (accessVal === 'op_excellence' || hasFullModuleAccess));
+  const canAccessBottleneck = hasModuleAccess(currentUser, 'bottleneck');
+  const canAccess5S = hasModuleAccess(currentUser, 'fives');
+  const canAccessOpExcellence = hasModuleAccess(currentUser, 'op_excellence');
 
   const getAllowedFallbackApp = (): '5s' | 'bottleneck' | 'op_excellence' => {
     if (canAccessOpExcellence) return 'op_excellence';
