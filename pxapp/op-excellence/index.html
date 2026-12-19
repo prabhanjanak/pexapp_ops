@@ -282,6 +282,8 @@
     input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
   }
   html.is-embedded-portal #login-view { display: none !important; }
+  .embedded-switch-module-btn { display: none; }
+  html.is-embedded-portal .embedded-switch-module-btn { display: flex; }
 </style>
 <script>
   if (typeof window !== 'undefined' && window.location && window.location.search.includes('embedded=1')) {
@@ -1587,6 +1589,9 @@
       <a id="mobile-manual-link" href="user-manual.html" target="_blank" rel="noopener" title="User Manual &amp; SOP" class="bg-white hover:bg-teal-50 border border-slate-200 rounded-xl w-8 h-8 flex items-center justify-center text-teal-700">
         <i class="fa-solid fa-book-open text-xs"></i>
       </a>
+      <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 rounded-xl w-8 h-8 items-center justify-center transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </button>
       <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="bg-sank-navy hover:bg-rose-600 text-white rounded-xl w-8 h-8 flex items-center justify-center transition">
         <i class="fa-solid fa-right-from-bracket text-xs"></i>
       </button>
@@ -1649,6 +1654,11 @@
             </div>
           </div>
 
+          <button type="button" onclick="switchPortalModule()" title="Switch Module Portal" class="embedded-switch-module-btn w-full items-center justify-center gap-2 px-3 py-2 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 hover:border-[#0F4C5C] text-xs font-extrabold transition shadow-2xs">
+            <i class="fa-solid fa-arrow-left text-[11px] text-[#F58220]"></i>
+            <span>Switch Module</span>
+          </button>
+
           <div class="bg-sank-navy text-white rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-xs">
             <div class="min-w-0">
               <div id="user-role-label" class="text-xs font-extrabold text-white truncate">
@@ -1670,6 +1680,9 @@
           <a id="sidebar-manual-link-collapsed" href="user-manual.html" target="_blank" rel="noopener" title="Open User Manual &amp; Role-Wise SOP" aria-label="Open User Manual &amp; Role-Wise SOP" class="w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition">
             <i class="fa-solid fa-book-open text-xs"></i>
           </a>
+          <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn w-9 h-9 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 items-center justify-center transition">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </button>
           <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="w-9 h-9 rounded-xl bg-sank-navy hover:bg-rose-600 text-white flex items-center justify-center transition">
             <i class="fa-solid fa-right-from-bracket text-xs"></i>
           </button>
@@ -6367,6 +6380,12 @@ function logout(revoked = false) {
   toggleLandingLoginCard(false);
   if (typeof window !== 'undefined' && window.parent !== window && window.location.search.includes('embedded=1')) {
     try { window.parent.postMessage({ type: 'SANKARA_OP_EX_LOGOUT', revoked }, '*'); } catch (e) {}
+  }
+}
+
+function switchPortalModule() {
+  if (typeof window !== 'undefined' && window.parent !== window) {
+    try { window.parent.postMessage({ type: 'SANKARA_OP_EX_SWITCH_MODULE' }, '*'); } catch (e) {}
   }
 }
 
