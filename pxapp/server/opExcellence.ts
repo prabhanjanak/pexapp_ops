@@ -916,6 +916,194 @@ export function findOpExUserByIdAsPxUser(userId: string): any | null {
   return findOpExUserAsPxUser(match.email || match.id).pxUser || null;
 }
 
+export function getAllOpExUsersAsPxUsers(): any[] {
+  const opUsers = getAllOpExUsers();
+  const out: any[] = [];
+  const seenEmails = new Set<string>();
+  for (const match of opUsers) {
+    if (!match || !match.email) continue;
+    const emailLower = String(match.email).trim().toLowerCase();
+    if (!emailLower || seenEmails.has(emailLower)) continue;
+    seenEmails.add(emailLower);
+    const fullName = `${match.fname || ''} ${match.lname || ''}`.trim() || match.email;
+    let pxRole = 'Operations Team';
+    if (match.role === 'superadmin') pxRole = 'Super Admin';
+    else if (['president', 'president_ops', 'president_med', 'founder', 'leadership_council', 'ec_member'].includes(match.role)) pxRole = 'President';
+    else if (match.role === 'mhq_ops') pxRole = 'Operations Team';
+    else if (match.role === 'auditor') pxRole = 'Auditor';
+    else if (match.role === 'unit_head') pxRole = 'Unit Head';
+
+    const primaryOpExUnit =
+      match.unit === 'MULTI' && Array.isArray(match.assignedUnits) && match.assignedUnits.length > 0
+        ? match.assignedUnits[0]
+        : match.unit;
+    const pxUnitId =
+      OPEX_CODE_TO_PX_UNIT_ID[primaryOpExUnit] ||
+      (Array.isArray(match.assignedUnits) ? OPEX_CODE_TO_PX_UNIT_ID[match.assignedUnits[0]] : undefined) ||
+      undefined;
+    const pxUnit = pxUnitId ? SANKARA_INITIAL_UNITS.find((un) => un.id === pxUnitId) : undefined;
+    const initials = ((match.fname?.[0] || '') + (match.lname?.[0] || '')).toUpperCase() || fullName.slice(0, 2).toUpperCase();
+
+    out.push({
+      id: match.id,
+      name: fullName,
+      email: emailLower,
+      emp_id: match.empId || null,
+      role: pxRole,
+      unit_id: pxUnitId || null,
+      unit_name: pxUnit?.name || null,
+      app_access: 'op_excellence',
+      designation: `${match.dept || 'Operational Excellence'} • ${match.role}`,
+      avatar_initials: initials,
+      password: match.pwd || match.pass || 'Welcome@123'
+    });
+  }
+  return out;
+}
+
+function mapPxRoleToOpExRole(pxRole: string): string {
+  const r = String(pxRole || '').toLowerCase();
+  if (r.includes('super admin') || r.includes('it admin')) return 'superadmin';
+  if (r.includes('president')) return 'president';
+  if (r.includes('auditor')) return 'auditor';
+  if (r.includes('unit head')) return 'unit_head';
+  return 'mhq_ops';
+}
+
+export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' = 'upsert'): Promise<void> {
+  try {
+    if (!initialized) await initializeOpExcellence();
+    if (!serverDb.data) serverDb.data = normalizeSharedPayload({});
+    if (!Array.isArray(serverDb.data.users)) serverDb.data.users = [];
+
+    const emailLower = String(pxUser?.email || '').trim().toLowerCase();
+    const userId = String(pxUser?.id || '').trim();
+    const idx = serverDb.data.users.findIndex(
+      (u: any) =>
+        u &&
+        ((userId && u.id === userId) ||
+          (emailLower && String(u.email || '').trim().toLowerCase() === emailLower))
+    );
+
+    if (action === 'delete') {
+      if (idx >= 0) {
+        serverDb.data.users.splice(idx, 1);
+      }
+      if (usingPostgres) {
+        await pool.query(
+          `DELETE FROM ${OP_EX_SCHEMA}.users WHERE id = $1 OR ($2 <> '' AND LOWER(email) = LOWER($2))`,
+          [userId, emailLower]
+        );
+      }
+      serverDb.version = (Number(serverDb.version) || 0) + 1;
+      serverDb.updatedAt = new Date().toISOString();
+      broadcastUpdate({ version: serverDb.version, updatedAt: serverDb.updatedAt, changedDomains: ['users'] });
+      return;
+    }
+
+    if (!emailLower) return;
+
+    const existing = idx >= 0 ? serverDb.data.users[idx] : {};
+    const nameParts = String(pxUser.name || emailLower.split('@')[0] || 'User').trim().split(/\s+/);
+    const fname = nameParts[0] || 'User';
+    const lname = nameParts.slice(1).join(' ') || '';
+    const opUnit = (pxUser.unit_id && PX_UNIT_ID_TO_OPEX_CODE[pxUser.unit_id]) || existing.unit || 'ALL';
+    const opRole = mapPxRoleToOpExRole(pxUser.role || '');
+
+    const nextOpUser = {
+      ...existing,
+      id: existing.id || userId || `USR-${Date.now()}`,
+      empId: pxUser.emp_id !== undefined ? (pxUser.emp_id || '') : (existing.empId || ''),
+      fname,
+      lname,
+      email: emailLower,
+      role: opRole,
+      unit: pxUser.role === 'Unit Head' ? opUnit : (existing.unit || 'ALL'),
+      dept: pxUser.designation || pxUser.department || existing.dept || 'Operations',
+      status: 'Active',
+      pwd: pxUser.password || existing.pwd || existing.pass || 'Sankara@123',
+      canViewGraphs: existing.canViewGraphs !== false
+    };
+
+    if (idx >= 0) {
+      serverDb.data.users[idx] = nextOpUser;
+    } else {
+      serverDb.data.users.push(nextOpUser);
+    }
+
+    if (usingPostgres) {
+      await pool.query(
+        `INSERT INTO ${OP_EX_SCHEMA}.users
+          (id, emp_id, fname, lname, email, role, unit, assigned_units, dept, status, pwd, can_view_graphs, allowed_tabs, exclude_from_org_chart, extra, updated_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NOW())
+         ON CONFLICT (id) DO UPDATE SET
+          emp_id = EXCLUDED.emp_id,
+          fname = EXCLUDED.fname,
+          lname = EXCLUDED.lname,
+          email = EXCLUDED.email,
+          role = EXCLUDED.role,
+          unit = EXCLUDED.unit,
+          dept = EXCLUDED.dept,
+          pwd = EXCLUDED.pwd,
+          status = EXCLUDED.status,
+          extra = EXCLUDED.extra,
+          updated_at = NOW()`,
+        [
+          nextOpUser.id,
+          nextOpUser.empId || '',
+          nextOpUser.fname,
+          nextOpUser.lname,
+          nextOpUser.email,
+          nextOpUser.role,
+          nextOpUser.unit || 'ALL',
+          nextOpUser.assignedUnits ? JSON.stringify(nextOpUser.assignedUnits) : null,
+          nextOpUser.dept || '',
+          nextOpUser.status || 'Active',
+          nextOpUser.pwd || 'Sankara@123',
+          nextOpUser.canViewGraphs !== false,
+          nextOpUser.allowedTabs ? JSON.stringify(nextOpUser.allowedTabs) : null,
+          Boolean(nextOpUser.excludeFromOrgChart),
+          JSON.stringify(nextOpUser)
+        ]
+      );
+    }
+
+    serverDb.version = (Number(serverDb.version) || 0) + 1;
+    serverDb.updatedAt = new Date().toISOString();
+    broadcastUpdate({ version: serverDb.version, updatedAt: serverDb.updatedAt, changedDomains: ['users'] });
+  } catch (err: any) {
+    console.warn('[OpEx Sync User Notice]', err?.message);
+  }
+}
+
+export async function resetOpExUserPassword(idOrEmail: string, newPassword: string = 'Sankara@123'): Promise<boolean> {
+  try {
+    if (!initialized) await initializeOpExcellence();
+    const clean = String(idOrEmail || '').trim().toLowerCase();
+    if (!clean || !serverDb.data || !Array.isArray(serverDb.data.users)) return false;
+
+    const match = serverDb.data.users.find(
+      (u: any) => u && (u.id === idOrEmail || String(u.email || '').trim().toLowerCase() === clean)
+    );
+    if (!match) return false;
+
+    match.pwd = newPassword;
+    match.pass = newPassword;
+
+    if (usingPostgres) {
+      await pool.query(
+        `UPDATE ${OP_EX_SCHEMA}.users SET pwd = $1, extra = jsonb_set(COALESCE(extra, '{}'::jsonb), '{pwd}', to_jsonb($1::text), true), updated_at = NOW() WHERE id = $2 OR LOWER(email) = LOWER($3)`,
+        [newPassword, match.id, match.email || clean]
+      );
+    }
+    serverDb.version = (Number(serverDb.version) || 0) + 1;
+    serverDb.updatedAt = new Date().toISOString();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
   if (!cookieHeader) return out;

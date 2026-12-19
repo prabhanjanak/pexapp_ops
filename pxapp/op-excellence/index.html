@@ -283,11 +283,16 @@
   }
   html.is-embedded-portal #login-view { display: none !important; }
   .embedded-switch-module-btn { display: none; }
-  html.is-embedded-portal .embedded-switch-module-btn { display: flex; }
+  html.is-embedded-iframe .embedded-switch-module-btn { display: flex; }
 </style>
 <script>
-  if (typeof window !== 'undefined' && window.location && window.location.search.includes('embedded=1')) {
-    document.documentElement.classList.add('is-embedded-portal');
+  if (typeof window !== 'undefined') {
+    if (window.parent !== window || (window.location && window.location.search.includes('embedded=1'))) {
+      document.documentElement.classList.add('is-embedded-iframe');
+    }
+    if (window.location && window.location.search.includes('embedded=1')) {
+      document.documentElement.classList.add('is-embedded-portal');
+    }
   }
 </script>
 </head>

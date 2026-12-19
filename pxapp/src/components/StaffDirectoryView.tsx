@@ -38,17 +38,26 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
   onBackToPortal,
   onRefreshData
 }) => {
-  const isSuperAdmin = currentUser.role === 'Super Admin' || currentUser.email?.toLowerCase().includes('prabhanjan') || currentUser.name?.toLowerCase().includes('prabhanjan');
+  const isSuperAdmin =
+    currentUser.role === 'Super Admin' ||
+    currentUser.role === 'IT Admin' ||
+    (currentUser.email || '').toLowerCase().includes('prabhanjan') ||
+    (currentUser.name || '').toLowerCase().includes('prabhanjan');
 
   const [usersList, setUsersList] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>('ALL');
+  const [selectedUnitFilter, setSelectedUnitFilter] = useState<string>('ALL');
+  const [selectedAccessFilter, setSelectedAccessFilter] = useState<string>('ALL');
 
   // Modal States
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [deleteTargetUser, setDeleteTargetUser] = useState<User | null>(null);
+  const [resetPwdTargetUser, setResetPwdTargetUser] = useState<User | null>(null);
+  const [resetPwdCustomValue, setResetPwdCustomValue] = useState('Sankara@123');
+  const [isResettingPwd, setIsResettingPwd] = useState(false);
   const [showResetDbModal, setShowResetDbModal] = useState(false);
   const [isResettingDb, setIsResettingDb] = useState(false);
 
@@ -121,10 +130,10 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
         email: cleanEmail,
         empId: cleanEmpId || undefined,
         role: formRole,
-        unitId: isUnitScoped ? formUnitId : undefined,
+        unitId: isUnitScoped ? formUnitId : null,
         unitName: assignedUnit ? assignedUnit.name : undefined,
-        zoneId: isZoneScoped ? formZoneId : undefined,
-        department: isDeptScoped ? formDepartment : undefined,
+        zoneId: isZoneScoped ? formZoneId : null,
+        department: isDeptScoped ? formDepartment : null,
         appAccess: formAppAccess,
         designation: formRole === 'Unit Head'
           ? `${assignedUnit?.name || 'Unit'} Head`
@@ -140,13 +149,14 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       });
 
       setUsersList(prev => {
-        const filtered = prev.filter(u => u.id !== newUser.id);
+        const filtered = prev.filter(u => u.id !== newUser.id && (u.email || '').toLowerCase() !== cleanEmail);
         return [newUser, ...filtered];
       });
 
       setShowAddModal(false);
       resetForm();
-      showToast(`Staff account successfully created for ${newUser.name}! Default login password is Sankara@123.`);
+      showToast(`Staff account created for ${newUser.name}! Default password is Sankara@123.`);
+      await loadUsers();
       onRefreshData?.();
     } catch (err: any) {
       showToast(err.message || 'Failed to create staff account', 'error');
@@ -171,10 +181,10 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
         email: cleanEmail,
         empId: cleanEmpId,
         role: formRole,
-        unitId: isUnitScoped ? formUnitId : undefined,
+        unitId: isUnitScoped ? formUnitId : null,
         unitName: assignedUnit ? assignedUnit.name : undefined,
-        zoneId: isZoneScoped ? formZoneId : undefined,
-        department: isDeptScoped ? formDepartment : undefined,
+        zoneId: isZoneScoped ? formZoneId : null,
+        department: isDeptScoped ? formDepartment : null,
         appAccess: formAppAccess,
         designation: formRole === 'Unit Head'
           ? `${assignedUnit?.name || 'Unit'} Head`
@@ -193,14 +203,17 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 
       // If updating currently logged in user, immediately update stored session
       if (currentUser && (currentUser.id === updated.id || currentUser.id === editingUser.id || (currentUser.email && updated.email && currentUser.email.toLowerCase() === updated.email.toLowerCase()))) {
-        const merged = { ...currentUser, ...updated };
-        localStorage.setItem('sankara_auth_user', JSON.stringify(merged));
+        try {
+          const merged = { ...currentUser, ...updated };
+          localStorage.setItem('sankara_auth_user', JSON.stringify(merged));
+        } catch (_) {}
       }
 
       setEditingUser(null);
       setShowAddModal(false);
       resetForm();
       showToast(`Account details updated for ${updated.name}!`);
+      await loadUsers();
       onRefreshData?.();
     } catch (err: any) {
       showToast(err.message || 'Failed to update staff account', 'error');
@@ -211,7 +224,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     if (!deleteTargetUser) return;
     try {
       await api.deleteUser(deleteTargetUser.id, deleteTargetUser.email);
-      setUsersList(prev => prev.filter(u => u.id !== deleteTargetUser.id && u.email !== deleteTargetUser.email));
+      setUsersList(prev => prev.filter(u => u.id !== deleteTargetUser.id && (u.email || '').toLowerCase() !== (deleteTargetUser.email || '').toLowerCase()));
       showToast(`Staff account for ${deleteTargetUser.name} deleted successfully.`);
       setDeleteTargetUser(null);
       onRefreshData?.();
@@ -220,15 +233,28 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     }
   };
 
-  const handleResetPassword = async (targetUser: User) => {
-    if (!window.confirm(`Reset password to "Sankara@123" for ${targetUser.name} (${targetUser.email})?`)) {
+  const handleResetPassword = (targetUser: User) => {
+    setResetPwdTargetUser(targetUser);
+    setResetPwdCustomValue('Sankara@123');
+  };
+
+  const handleConfirmResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetPwdTargetUser) return;
+    const pwd = resetPwdCustomValue.trim() || 'Sankara@123';
+    if (pwd.length < 6) {
+      showToast('Password must be at least 6 characters long.', 'error');
       return;
     }
+    setIsResettingPwd(true);
     try {
-      const res = await api.resetUserPassword(targetUser.id);
-      showToast(res.message || `Password reset to Sankara@123 for ${targetUser.name}!`);
+      const res = await api.resetUserPassword(resetPwdTargetUser.id, pwd);
+      showToast(res.message || `Password updated for ${resetPwdTargetUser.name}!`);
+      setResetPwdTargetUser(null);
     } catch (err: any) {
       showToast(err.message || 'Failed to reset password', 'error');
+    } finally {
+      setIsResettingPwd(false);
     }
   };
 
@@ -267,17 +293,26 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 
   // Filtered users list
   const filteredUsers = usersList.filter(u => {
-    const q = searchQuery.toLowerCase();
+    const q = (searchQuery || '').toLowerCase();
     const matchesSearch =
-      u.name.toLowerCase().includes(q) ||
-      u.email.toLowerCase().includes(q) ||
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
       (u.empId && u.empId.toLowerCase().includes(q)) ||
       (u.unitName && u.unitName.toLowerCase().includes(q)) ||
       (u.zoneId && u.zoneId.toLowerCase().includes(q)) ||
       (u.department && u.department.toLowerCase().includes(q));
 
     const matchesRole = selectedRoleFilter === 'ALL' || u.role === selectedRoleFilter;
-    return matchesSearch && matchesRole;
+    const matchesUnit =
+      selectedUnitFilter === 'ALL' ||
+      (selectedUnitFilter === 'NETWORK' ? !u.unitId : u.unitId === selectedUnitFilter);
+    const matchesAccess =
+      selectedAccessFilter === 'ALL' ||
+      (selectedAccessFilter === 'both'
+        ? (!u.appAccess || u.appAccess === 'both' || u.appAccess === 'all')
+        : u.appAccess === selectedAccessFilter);
+
+    return matchesSearch && matchesRole && matchesUnit && matchesAccess;
   });
 
   // Role Counts
@@ -452,6 +487,32 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
               )}
             </div>
 
+            {/* Unit Filter */}
+            <select
+              value={selectedUnitFilter}
+              onChange={(e) => setSelectedUnitFilter(e.target.value)}
+              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <option value="ALL">All Units</option>
+              <option value="NETWORK">Network / MHQ (All 14 Units)</option>
+              {units.map((u) => (
+                <option key={u.id} value={u.id}>{u.city || u.name}</option>
+              ))}
+            </select>
+
+            {/* App Access Filter */}
+            <select
+              value={selectedAccessFilter}
+              onChange={(e) => setSelectedAccessFilter(e.target.value)}
+              className="px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700 outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer"
+            >
+              <option value="ALL">All Modules</option>
+              <option value="both">All 3 Modules</option>
+              <option value="bottleneck">Patient Experience</option>
+              <option value="fives">5S Audit</option>
+              <option value="op_excellence">Op. Excellence</option>
+            </select>
+
             {/* Reload Data Button */}
             <button
               onClick={loadUsers}
@@ -467,7 +528,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
           {/* Role Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pt-1 pb-1">
             <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider mr-1">Filter Role:</span>
-            {['ALL', 'Super Admin', 'Operations Team', 'Unit Head', 'Zonal Incharge', 'Department Incharge', 'Auditor', 'President'].map((role) => (
+            {['ALL', 'Super Admin', 'IT Admin', 'President', 'Operations Team', 'Unit Head', 'Zonal Incharge', 'Department Incharge', 'Auditor'].map((role) => (
               <button
                 key={role}
                 onClick={() => setSelectedRoleFilter(role)}
@@ -744,6 +805,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                   <option value="Auditor">Auditor (Internal 5S Auditing)</option>
                   <option value="Operations Team">Operations Team (14 Units Access)</option>
                   <option value="Super Admin">Super Admin (All Access + Master Data CRUD)</option>
+                  <option value="IT Admin">IT Admin (System &amp; Directory Control)</option>
                   <option value="President">President of Hospital Operations</option>
                 </select>
               </div>
@@ -839,6 +901,57 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 
             </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* Reset / Update User Password Confirmation Modal */}
+      {resetPwdTargetUser && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-base font-black text-slate-900">Reset Staff Password</h3>
+                <p className="text-xs text-slate-500 truncate">{resetPwdTargetUser.name} ({resetPwdTargetUser.email})</p>
+              </div>
+            </div>
+
+            <form onSubmit={handleConfirmResetPassword} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">New Password (min 6 chars)</label>
+                <input
+                  type="text"
+                  required
+                  minLength={6}
+                  value={resetPwdCustomValue}
+                  onChange={(e) => setResetPwdCustomValue(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono font-bold text-slate-900 focus:ring-2 focus:ring-orange-500 outline-none"
+                />
+                <p className="text-[10px] text-slate-400 mt-1">
+                  Updates across Unified Portal, 5S, and Operational Excellence immediately.
+                </p>
+              </div>
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  disabled={isResettingPwd}
+                  onClick={() => setResetPwdTargetUser(null)}
+                  className="flex-1 py-2 rounded-xl border border-slate-300 text-slate-700 font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isResettingPwd}
+                  className="flex-1 py-2 rounded-xl bg-[#0F4C5C] hover:bg-[#0B192C] text-white font-bold shadow-md transition-colors cursor-pointer"
+                >
+                  {isResettingPwd ? 'Updating...' : 'Update Password'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

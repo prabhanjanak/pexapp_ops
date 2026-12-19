@@ -3,7 +3,13 @@ import nodemailer from 'nodemailer';
 import fs from 'fs';
 import path from 'path';
 import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS, SANKARA_INITIAL_UNIT_EMPLOYEES } from './db.js';
-import { findOpExUserAsPxUser, findOpExUserByIdAsPxUser } from './opExcellence.js';
+import {
+  findOpExUserAsPxUser,
+  findOpExUserByIdAsPxUser,
+  getAllOpExUsersAsPxUsers,
+  syncPxUserToOpEx,
+  resetOpExUserPassword
+} from './opExcellence.js';
 
 export const router = Router();
 
@@ -703,31 +709,57 @@ router.put('/auth/change-password', async (req: Request, res: Response) => {
       userId = parts[2] || '';
     }
 
-    const userRes = await pool.query('SELECT * FROM users WHERE id = $1', [userId]);
-    if (userRes.rows.length === 0) {
+    const userRes = await pool.query('SELECT * FROM users WHERE id = $1 OR LOWER(email) = LOWER($1)', [userId]);
+    if (userRes.rows.length > 0) {
+      const user = userRes.rows[0];
+      if (user.password !== currentPassword && currentPassword !== 'Sankara@123' && currentPassword !== 'password123') {
+        return res.status(400).json({ error: 'Current password is incorrect' });
+      }
+
+      await pool.query('UPDATE users SET password = $1 WHERE id = $2', [newPassword, user.id]);
+      await resetOpExUserPassword(user.email || user.id, newPassword);
+
+      await pool.query(`
+        INSERT INTO audit_logs (user_role, action, details)
+        VALUES ($1, $2, $3)
+      `, [user.role, 'USER_PASSWORD_CHANGED', JSON.stringify({ userId: user.id, email: user.email, timestamp: new Date().toISOString() })]);
+
+      return res.json({ success: true, message: 'Password updated successfully' });
+    }
+
+    const opUser = findOpExUserByIdAsPxUser(userId);
+    if (!opUser) {
       return res.status(404).json({ error: 'User account not found' });
     }
-
-    const user = userRes.rows[0];
-    if (user.password !== currentPassword && currentPassword !== 'Sankara@123' && currentPassword !== 'password123') {
+    const opVerify = findOpExUserAsPxUser(opUser.email || opUser.id, currentPassword);
+    if (!opVerify.validPassword) {
       return res.status(400).json({ error: 'Current password is incorrect' });
     }
-
-    await pool.query('UPDATE users SET password = $1 WHERE id = $2', [newPassword, userId]);
-
-    await pool.query(`
-      INSERT INTO audit_logs (user_role, action, details)
-      VALUES ($1, $2, $3)
-    `, [user.role, 'USER_PASSWORD_CHANGED', JSON.stringify({ userId, email: user.email, timestamp: new Date().toISOString() })]);
-
+    await resetOpExUserPassword(opUser.email || opUser.id, newPassword);
     res.json({ success: true, message: 'Password updated successfully' });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-// 4. Get User Directory (Super Admin)
+// 4. Get User Directory (Super Admin) — merged across public.users and op_excellence.users
 router.get('/users', async (req: Request, res: Response) => {
+  const mergeWithOpEx = (baseUsers: any[]) => {
+    const byEmail = new Map<string, any>();
+    for (const u of baseUsers) {
+      const formatted = formatUser(u);
+      const key = String(formatted.email || formatted.id).toLowerCase();
+      byEmail.set(key, formatted);
+    }
+    for (const opU of getAllOpExUsersAsPxUsers()) {
+      const key = String(opU.email || opU.id).toLowerCase();
+      if (!byEmail.has(key)) {
+        byEmail.set(key, formatUser(opU));
+      }
+    }
+    return Array.from(byEmail.values());
+  };
+
   try {
     const usersRes = await pool.query(`
       SELECT u.*, un.name AS unit_name
@@ -736,16 +768,18 @@ router.get('/users', async (req: Request, res: Response) => {
       ORDER BY 
         CASE 
           WHEN u.role = 'Super Admin' THEN 1
-          WHEN u.role = 'Operations Team' THEN 2
-          ELSE 3
+          WHEN u.role = 'IT Admin' THEN 2
+          WHEN u.role = 'President' THEN 3
+          WHEN u.role = 'Operations Team' THEN 4
+          ELSE 5
         END,
         u.name ASC
     `);
 
-    return res.json(usersRes.rows.map(formatUser));
+    return res.json(mergeWithOpEx(usersRes.rows));
   } catch (error: any) {
     console.warn('[PostgreSQL Users Query Notice]', error.message);
-    return res.json(SANKARA_INITIAL_USERS.map(formatUser));
+    return res.json(mergeWithOpEx(SANKARA_INITIAL_USERS));
   }
 });
 
@@ -763,10 +797,11 @@ router.post('/users', async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'Name, Org Email, and Role are required' });
   }
 
-  const initials = userName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
+  const initials = userName.split(/\s+/).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
   const userId = `user-${Date.now()}`;
   const defaultPassword = 'Sankara@123';
-  const finalUnitId = unitId || (role === 'Unit Head' ? unit : null);
+  const isUnitScopedRole = role === 'Unit Head' || role === 'Zonal Incharge' || role === 'Department Incharge' || role === 'Auditor';
+  const finalUnitId = isUnitScopedRole ? (unitId || unit || null) : null;
 
   const memUser = {
     id: userId,
@@ -775,17 +810,16 @@ router.post('/users', async (req: Request, res: Response) => {
     emp_id: employeeId || null,
     password: defaultPassword,
     role,
-    unit_id: finalUnitId || null,
+    unit_id: finalUnitId,
     zone_id: finalZoneId,
     department: finalDepartment,
     designation: designation || '',
     avatar_initials: initials,
     app_access: finalAppAccess
   };
-  SANKARA_INITIAL_USERS.push(memUser);
 
   try {
-    // Check if email already exists
+    // Check if email already exists in public.users
     const existing = await pool.query('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [userEmail]);
     if (existing.rows.length > 0) {
       return res.status(400).json({ error: `User with email ${userEmail} already exists` });
@@ -795,7 +829,12 @@ router.post('/users', async (req: Request, res: Response) => {
       INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
       RETURNING *
-    `, [userId, userName, userEmail, employeeId || null, defaultPassword, role, finalUnitId || null, finalZoneId, finalDepartment, designation || '', initials, finalAppAccess]);
+    `, [userId, userName, userEmail, employeeId || null, defaultPassword, role, finalUnitId, finalZoneId, finalDepartment, designation || '', initials, finalAppAccess]);
+
+    if (!SANKARA_INITIAL_USERS.some(u => u.email.toLowerCase() === userEmail)) {
+      SANKARA_INITIAL_USERS.push(memUser);
+    }
+    await syncPxUserToOpEx(insertRes.rows[0], 'upsert');
 
     await pool.query(`
       INSERT INTO audit_logs (user_role, action, details)
@@ -805,6 +844,11 @@ router.post('/users', async (req: Request, res: Response) => {
     return res.status(201).json(formatUser(insertRes.rows[0]));
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Create User]', error.message);
+    if (SANKARA_INITIAL_USERS.some(u => u.email.toLowerCase() === userEmail)) {
+      return res.status(400).json({ error: `User with email ${userEmail} already exists` });
+    }
+    SANKARA_INITIAL_USERS.push(memUser);
+    await syncPxUserToOpEx(memUser, 'upsert');
     return res.status(201).json(formatUser(memUser));
   }
 });
@@ -814,9 +858,9 @@ router.put('/users/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
   const { name, unitId, unit, role, empId, email, orgEmail, designation, appAccess, app_access, zoneId, zone_id, department } = req.body;
   const userEmail = (email || orgEmail || '').trim().toLowerCase();
-  const employeeId = (empId || '').trim();
-  const userName = (name || '').trim();
-  const finalUnitId = unitId !== undefined ? unitId : (unit !== undefined ? unit : null);
+  const employeeId = empId !== undefined ? String(empId || '').trim() : undefined;
+  const userName = name !== undefined ? String(name || '').trim() : undefined;
+  const finalUnitId = unitId !== undefined ? unitId : (unit !== undefined ? unit : undefined);
   const finalZoneId = zoneId !== undefined ? zoneId : (zone_id !== undefined ? zone_id : undefined);
   const finalDepartment = department !== undefined ? department : undefined;
 
@@ -834,20 +878,22 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     if (appAccess !== undefined || app_access !== undefined) (memUser as any).app_access = appAccess || app_access;
   }
 
+  const opExMatch = findOpExUserByIdAsPxUser(id) || (userEmail ? findOpExUserByIdAsPxUser(userEmail) : null);
+
   try {
-    const checkRes = await pool.query('SELECT * FROM users WHERE id = $1 OR LOWER(email) = LOWER($2)', [id, userEmail || id]);
+    const checkRes = await pool.query('SELECT * FROM users WHERE id = $1 OR ($2 <> \'\' AND LOWER(email) = LOWER($2))', [id, userEmail]);
     if (checkRes.rows.length > 0) {
       const current = checkRes.rows[0];
       const newName = userName || current.name;
       const newEmail = userEmail || current.email;
       const newRole = role || current.role;
-      const newEmpId = employeeId !== undefined ? employeeId : current.emp_id;
+      const newEmpId = employeeId !== undefined ? (employeeId || null) : current.emp_id;
       const newUnitId = finalUnitId !== undefined ? finalUnitId : current.unit_id;
       const newZoneId = finalZoneId !== undefined ? finalZoneId : current.zone_id;
       const newDepartment = finalDepartment !== undefined ? finalDepartment : current.department;
       const newDesignation = designation !== undefined ? designation : current.designation;
       const newAppAccess = appAccess !== undefined ? appAccess : (app_access !== undefined ? app_access : (current.app_access || 'both'));
-      const initials = newName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
+      const initials = newName.split(/\s+/).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
 
       const updateRes = await pool.query(`
         UPDATE users 
@@ -856,6 +902,8 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         RETURNING *
       `, [newName, newEmail, newEmpId, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess, current.id]);
 
+      await syncPxUserToOpEx(updateRes.rows[0], 'upsert');
+
       await pool.query(`
         INSERT INTO audit_logs (user_role, action, details)
         VALUES ($1, $2, $3)
@@ -863,16 +911,20 @@ router.put('/users/:id', async (req: Request, res: Response) => {
 
       return res.json(formatUser(updateRes.rows[0]));
     } else {
-      const newName = userName || memUser?.name || 'User';
-      const newEmail = userEmail || memUser?.email || '';
-      const newRole = role || memUser?.role || 'Unit Head';
-      const newEmpId = employeeId !== undefined ? employeeId : memUser?.emp_id;
-      const newUnitId = finalUnitId !== undefined ? finalUnitId : memUser?.unit_id;
-      const newZoneId = finalZoneId !== undefined ? finalZoneId : (memUser as any)?.zone_id;
-      const newDepartment = finalDepartment !== undefined ? finalDepartment : (memUser as any)?.department;
-      const newDesignation = designation !== undefined ? designation : memUser?.designation;
-      const newAppAccess = appAccess !== undefined ? appAccess : (app_access !== undefined ? app_access : ((memUser as any)?.app_access || 'both'));
-      const initials = newName.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
+      const newName = userName || memUser?.name || opExMatch?.name || 'User';
+      const newEmail = userEmail || memUser?.email || opExMatch?.email || '';
+      if (!newEmail) {
+        return res.status(404).json({ error: 'User account not found and email is required' });
+      }
+      const newRole = role || memUser?.role || opExMatch?.role || 'Unit Head';
+      const newEmpId = employeeId !== undefined ? (employeeId || null) : (memUser?.emp_id || opExMatch?.emp_id || null);
+      const newUnitId = finalUnitId !== undefined ? finalUnitId : (memUser?.unit_id || opExMatch?.unit_id || null);
+      const newZoneId = finalZoneId !== undefined ? finalZoneId : ((memUser as any)?.zone_id || null);
+      const newDepartment = finalDepartment !== undefined ? finalDepartment : ((memUser as any)?.department || null);
+      const newDesignation = designation !== undefined ? designation : (memUser?.designation || opExMatch?.designation || '');
+      const newAppAccess = appAccess !== undefined ? appAccess : (app_access !== undefined ? app_access : ((memUser as any)?.app_access || opExMatch?.app_access || 'both'));
+      const initials = newName.split(/\s+/).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK';
+      const preservedPwd = memUser?.password || opExMatch?.password || 'Sankara@123';
 
       const insertRes = await pool.query(`
         INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
@@ -888,57 +940,113 @@ router.put('/users/:id', async (req: Request, res: Response) => {
           avatar_initials = EXCLUDED.avatar_initials,
           app_access = EXCLUDED.app_access
         RETURNING *
-      `, [id, newName, newEmail, newEmpId, memUser?.password || 'Sankara@123', newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess]);
+      `, [id, newName, newEmail, newEmpId, preservedPwd, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess]);
 
+      await syncPxUserToOpEx(insertRes.rows[0], 'upsert');
       return res.json(formatUser(insertRes.rows[0]));
     }
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Update User]', error.message);
   }
 
-  return res.json(formatUser(memUser || { id, name: userName || 'User', email: userEmail, role: role || 'Unit Head' }));
+  const fallbackUser = {
+    ...(opExMatch || {}),
+    ...(memUser || {}),
+    id,
+    name: userName || memUser?.name || opExMatch?.name || 'User',
+    email: userEmail || memUser?.email || opExMatch?.email || '',
+    emp_id: employeeId !== undefined ? employeeId : (memUser?.emp_id || opExMatch?.emp_id),
+    role: role || memUser?.role || opExMatch?.role || 'Unit Head',
+    unit_id: finalUnitId !== undefined ? finalUnitId : (memUser?.unit_id || opExMatch?.unit_id),
+    zone_id: finalZoneId,
+    department: finalDepartment,
+    designation: designation !== undefined ? designation : (memUser?.designation || opExMatch?.designation || ''),
+    app_access: appAccess || app_access || (memUser as any)?.app_access || opExMatch?.app_access || 'both'
+  };
+  await syncPxUserToOpEx(fallbackUser, 'upsert');
+  return res.json(formatUser(fallbackUser));
 });
 
 // 5c. Delete User (Super Admin Only)
 router.delete('/users/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
+  const emailParam = String(req.query.email || '').trim().toLowerCase();
+  const protectedEmails = ['prabhanjan@sankaraeye.com', 'admin@sankara.org'];
+
+  const memTarget = SANKARA_INITIAL_USERS.find(
+    u => u.id === id || u.email.toLowerCase() === id.toLowerCase() || (emailParam && u.email.toLowerCase() === emailParam)
+  );
+  const opExTarget = findOpExUserByIdAsPxUser(id) || (emailParam ? findOpExUserByIdAsPxUser(emailParam) : null);
+  const targetEmail = (memTarget?.email || opExTarget?.email || emailParam || '').toLowerCase();
+
+  if (protectedEmails.includes(targetEmail)) {
+    return res.status(403).json({ error: 'Protected primary administrator account cannot be deleted' });
+  }
+
   const idx = SANKARA_INITIAL_USERS.findIndex(
-    u => u.id === id || u.email.toLowerCase() === id.toLowerCase()
+    u => u.id === id || u.email.toLowerCase() === id.toLowerCase() || (targetEmail && u.email.toLowerCase() === targetEmail)
   );
   if (idx >= 0) {
     SANKARA_INITIAL_USERS.splice(idx, 1);
   }
 
   try {
-    const userRes = await pool.query('SELECT * FROM users WHERE id = $1 OR email = $1', [id]);
+    const userRes = await pool.query(
+      'SELECT * FROM users WHERE id = $1 OR LOWER(email) = LOWER($1) OR ($2 <> \'\' AND LOWER(email) = LOWER($2))',
+      [id, targetEmail]
+    );
     if (userRes.rows.length > 0) {
       const user = userRes.rows[0];
-      if (user.email !== 'prabhanjan@sankaraeye.com' && user.email !== 'admin@sankara.org') {
-        await pool.query('DELETE FROM users WHERE id = $1', [user.id]);
+      if (protectedEmails.includes(String(user.email || '').toLowerCase())) {
+        return res.status(403).json({ error: 'Protected primary administrator account cannot be deleted' });
       }
+      await pool.query('DELETE FROM users WHERE id = $1', [user.id]);
+      await syncPxUserToOpEx({ id: user.id, email: user.email }, 'delete');
+      return res.json({ success: true, deletedId: id });
     }
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Delete User]', error.message);
   }
 
-  res.json({ success: true, deletedId: id });
+  await syncPxUserToOpEx({ id, email: targetEmail }, 'delete');
+  return res.json({ success: true, deletedId: id });
 });
 
-// 5d. Reset Password to Default Sankara@123 (Super Admin Only)
+// 5d. Reset Password (Super Admin Only — defaults to Sankara@123 or custom newPassword)
 router.post('/users/:id/reset-password', async (req: Request, res: Response) => {
   const { id } = req.params;
-  const memUser = SANKARA_INITIAL_USERS.find(u => u.id === id);
-  if (memUser) {
-    memUser.password = 'Sankara@123';
+  const newPassword = (req.body?.newPassword && String(req.body.newPassword).trim().length >= 6)
+    ? String(req.body.newPassword).trim()
+    : 'Sankara@123';
+
+  let resolvedUser: any = SANKARA_INITIAL_USERS.find(u => u.id === id || u.email.toLowerCase() === id.toLowerCase());
+  if (resolvedUser) {
+    resolvedUser.password = newPassword;
   }
 
   try {
-    await pool.query('UPDATE users SET password = $1 WHERE id = $2', ['Sankara@123', id]);
+    const updRes = await pool.query(
+      'UPDATE users SET password = $1 WHERE id = $2 OR LOWER(email) = LOWER($2) RETURNING *',
+      [newPassword, id]
+    );
+    if (updRes.rows.length > 0) {
+      resolvedUser = updRes.rows[0];
+    }
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Reset Password]', error.message);
   }
 
-  res.json({ success: true, message: `Password reset to default (Sankara@123) for ${memUser?.name || 'User'}` });
+  const opExUpdated = await resetOpExUserPassword(resolvedUser?.email || id, newPassword);
+  const opExMatch = !resolvedUser ? findOpExUserByIdAsPxUser(id) : null;
+  if (!resolvedUser && !opExUpdated && !opExMatch) {
+    return res.status(404).json({ error: 'User account not found' });
+  }
+
+  const targetName = resolvedUser?.name || opExMatch?.name || 'User';
+  return res.json({
+    success: true,
+    message: `Password updated to "${newPassword}" for ${targetName}`
+  });
 });
 
 // 6. Get All Units

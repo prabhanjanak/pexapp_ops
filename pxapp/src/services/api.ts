@@ -53,7 +53,9 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit & { timeoutM
       }
 
       if (!res.ok) {
-        throw new Error(parsedData?.error || `HTTP error ${res.status}`);
+        const apiErr: any = new Error(parsedData?.error || `HTTP error ${res.status}`);
+        apiErr.status = res.status;
+        throw apiErr;
       }
 
       return parsedData as T;
@@ -255,32 +257,35 @@ export const api = {
 
   // Users Directory (Super Admin Only CRUD)
   getUsers: async (): Promise<User[]> => {
-    let serverUsers: User[] = [];
     try {
-      serverUsers = await fetchJson<User[]>('/users');
+      const serverUsers = await fetchJson<User[]>('/users');
+      // Server (PostgreSQL + OpEx sync) is source of truth when online; clean stale deleted/override cache
+      try {
+        localStorage.removeItem(USERS_OVERRIDE_KEY);
+        localStorage.removeItem(DELETED_USERS_KEY);
+      } catch (_) {}
+      return Array.isArray(serverUsers) ? serverUsers : [];
     } catch (err) {
-      console.warn('Fallback users from initial data');
-      serverUsers = INITIAL_USERS as User[];
-    }
-    const localUsers = getLocalUsersList();
-    const deletedList = getDeletedUserIds();
-    const userMap = new Map<string, User>();
-    // First populate from localUsers
-    for (const u of localUsers) {
-      if (!deletedList.includes(u.id) && !deletedList.includes(u.email?.toLowerCase())) {
-        const key = u.email ? u.email.toLowerCase() : u.id;
-        userMap.set(key, u);
+      console.warn('Network getUsers failed, falling back to local cache');
+      const serverUsers = INITIAL_USERS as User[];
+      const localUsers = getLocalUsersList();
+      const deletedList = getDeletedUserIds();
+      const userMap = new Map<string, User>();
+      for (const u of serverUsers) {
+        if (!deletedList.includes(u.id) && !deletedList.includes((u.email || '').toLowerCase())) {
+          const key = u.email ? u.email.toLowerCase() : u.id;
+          userMap.set(key, u);
+        }
       }
-    }
-    // Then serverUsers override localUsers (server is source of truth!)
-    for (const u of serverUsers) {
-      if (!deletedList.includes(u.id) && !deletedList.includes(u.email?.toLowerCase())) {
-        const key = u.email ? u.email.toLowerCase() : u.id;
-        const existing = userMap.get(key);
-        userMap.set(key, { ...(existing || {}), ...u });
+      for (const u of localUsers) {
+        if (!deletedList.includes(u.id) && !deletedList.includes((u.email || '').toLowerCase())) {
+          const key = u.email ? u.email.toLowerCase() : u.id;
+          const existing = userMap.get(key);
+          userMap.set(key, { ...(existing || {}), ...u });
+        }
       }
+      return Array.from(userMap.values());
     }
-    return Array.from(userMap.values());
   },
 
   createUser: async (userData: {
@@ -288,18 +293,34 @@ export const api = {
     email?: string;
     orgEmail?: string;
     role: string;
-    unitId?: string;
-    unit?: string;
+    unitId?: string | null;
+    unit?: string | null;
     unitName?: string;
-    zoneId?: string;
-    department?: string;
+    zoneId?: string | null;
+    department?: string | null;
     empId?: string;
     designation?: string;
     appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
   }): Promise<User> => {
     const userEmail = (userData.email || userData.orgEmail || '').trim().toLowerCase();
-    const finalUnitId = userData.unitId || userData.unit;
+    const finalUnitId = userData.unitId || userData.unit || undefined;
     const assignedUnit = finalUnitId ? INITIAL_UNITS.find(u => u.id === finalUnitId) : null;
+
+    try {
+      const res = await fetchJson<User>('/users', {
+        method: 'POST',
+        body: JSON.stringify(userData)
+      });
+      if (res && res.id) {
+        return res;
+      }
+    } catch (err: any) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        throw err;
+      }
+      console.warn('Created user stored locally (offline fallback)');
+    }
+
     const newUser: User = {
       id: `user-${Date.now()}`,
       name: userData.name.trim(),
@@ -309,29 +330,14 @@ export const api = {
       role: userData.role as any,
       unitId: finalUnitId,
       unitName: userData.unitName || assignedUnit?.name,
-      zoneId: userData.zoneId,
-      department: userData.department,
+      zoneId: userData.zoneId || undefined,
+      department: userData.department || undefined,
       appAccess: userData.appAccess || 'both',
       designation: userData.designation || (userData.role === 'Unit Head' ? `${assignedUnit?.name || 'Unit'} Head` : userData.role),
-      avatarInitials: userData.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'SK'
+      avatarInitials: userData.name.split(/\s+/).filter(Boolean).map(n => n[0]).join('').slice(0, 2).toUpperCase() || 'SK'
     };
     saveLocalUserRecord(newUser);
-
-    try {
-      const res = await fetchJson<User>('/users', {
-        method: 'POST',
-        body: JSON.stringify(userData)
-      });
-      if (res && res.id) {
-        const savedWithPass = { ...res, password: 'Sankara@123' };
-        saveLocalUserRecord(savedWithPass);
-        return savedWithPass;
-      }
-      return newUser;
-    } catch (err) {
-      console.warn('Created user stored locally');
-      return newUser;
-    }
+    return newUser;
   },
 
   updateUser: async (id: string, updates: {
@@ -339,35 +345,17 @@ export const api = {
     email?: string;
     orgEmail?: string;
     role?: string;
-    unitId?: string;
-    unit?: string;
+    unitId?: string | null;
+    unit?: string | null;
     unitName?: string;
-    zoneId?: string;
-    department?: string;
+    zoneId?: string | null;
+    department?: string | null;
     empId?: string;
     designation?: string;
     appAccess?: 'all' | 'both' | 'bottleneck' | 'fives' | 'op_excellence';
   }): Promise<User> => {
-    const users = await api.getUsers();
-    const cleanEmail = (updates.email || updates.orgEmail || '').trim().toLowerCase();
-    const existing = users.find(u => u.id === id || (cleanEmail && u.email?.toLowerCase() === cleanEmail));
-    const updatedUser: User = {
-      ...(existing || { id, name: updates.name || '', email: updates.email || '', role: (updates.role as any) || 'Unit Head', avatarInitials: 'SK' }),
-      ...(updates.name ? { name: updates.name } : {}),
-      ...(updates.email || updates.orgEmail ? { email: cleanEmail } : {}),
-      ...(updates.empId !== undefined ? { empId: updates.empId } : {}),
-      ...(updates.role ? { role: updates.role as any } : {}),
-      ...(updates.unitId !== undefined ? { unitId: updates.unitId } : {}),
-      ...(updates.unitName !== undefined ? { unitName: updates.unitName } : {}),
-      ...(updates.zoneId !== undefined ? { zoneId: updates.zoneId } : {}),
-      ...(updates.department !== undefined ? { department: updates.department } : {}),
-      ...(updates.designation !== undefined ? { designation: updates.designation } : {}),
-      ...(updates.appAccess !== undefined ? { appAccess: updates.appAccess } : {})
-    };
-    saveLocalUserRecord(updatedUser);
-
     try {
-      const res = await fetchJson<User>(`/users/${id}`, {
+      const res = await fetchJson<User>(`/users/${encodeURIComponent(id)}`, {
         method: 'PUT',
         body: JSON.stringify(updates)
       });
@@ -375,34 +363,58 @@ export const api = {
         saveLocalUserRecord(res);
         return res;
       }
-      return updatedUser;
-    } catch (err) {
-      console.warn('Updated user stored locally');
-      return updatedUser;
+    } catch (err: any) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        throw err;
+      }
+      console.warn('Updated user stored locally (offline fallback)');
     }
+
+    const users = await api.getUsers();
+    const cleanEmail = (updates.email || updates.orgEmail || '').trim().toLowerCase();
+    const existing = users.find(u => u.id === id || (cleanEmail && (u.email || '').toLowerCase() === cleanEmail));
+    const updatedUser: User = {
+      ...(existing || { id, name: updates.name || '', email: updates.email || '', role: (updates.role as any) || 'Unit Head', avatarInitials: 'SK' }),
+      ...(updates.name ? { name: updates.name } : {}),
+      ...(updates.email || updates.orgEmail ? { email: cleanEmail } : {}),
+      ...(updates.empId !== undefined ? { empId: updates.empId } : {}),
+      ...(updates.role ? { role: updates.role as any } : {}),
+      ...(updates.unitId !== undefined ? { unitId: updates.unitId || undefined } : {}),
+      ...(updates.unitName !== undefined ? { unitName: updates.unitName } : {}),
+      ...(updates.zoneId !== undefined ? { zoneId: updates.zoneId || undefined } : {}),
+      ...(updates.department !== undefined ? { department: updates.department || undefined } : {}),
+      ...(updates.designation !== undefined ? { designation: updates.designation } : {}),
+      ...(updates.appAccess !== undefined ? { appAccess: updates.appAccess } : {})
+    };
+    saveLocalUserRecord(updatedUser);
+    return updatedUser;
   },
 
   deleteUser: async (id: string, email?: string): Promise<{ success: boolean; deletedId: string }> => {
     try {
-      const local = getLocalUsersList().filter(
-        u => u.id !== id && (email ? u.email.toLowerCase() !== email.toLowerCase() : true)
-      );
-      localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
-      markUserAsDeleted(id, email);
-    } catch (_) {}
-
-    try {
-      return await fetchJson<{ success: boolean; deletedId: string }>(`/users/${id}`, {
+      const qs = email ? `?email=${encodeURIComponent(email)}` : '';
+      return await fetchJson<{ success: boolean; deletedId: string }>(`/users/${encodeURIComponent(id)}${qs}`, {
         method: 'DELETE'
       });
-    } catch (err) {
+    } catch (err: any) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        throw err;
+      }
+      try {
+        const local = getLocalUsersList().filter(
+          u => u.id !== id && (email ? (u.email || '').toLowerCase() !== email.toLowerCase() : true)
+        );
+        localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
+        markUserAsDeleted(id, email);
+      } catch (_) {}
       return { success: true, deletedId: id };
     }
   },
 
-  resetUserPassword: async (id: string): Promise<{ success: boolean; message: string }> => {
-    return fetchJson<{ success: boolean; message: string }>(`/users/${id}/reset-password`, {
-      method: 'POST'
+  resetUserPassword: async (id: string, newPassword?: string): Promise<{ success: boolean; message: string }> => {
+    return fetchJson<{ success: boolean; message: string }>(`/users/${encodeURIComponent(id)}/reset-password`, {
+      method: 'POST',
+      body: JSON.stringify(newPassword ? { newPassword } : {})
     });
   },
 
