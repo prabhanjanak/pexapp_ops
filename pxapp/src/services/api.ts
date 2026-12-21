@@ -1275,33 +1275,46 @@ export const api = {
     });
   },
 
-  // Super Admin Credential Manager (Protected with Master Passcode: Sankara_Admin@2026)
-  unlockCredentials: async (passcode: string): Promise<{ success: boolean; token: string; message: string }> => {
-    return fetchJson('/admin/credentials/unlock', {
+  // Restricted SMTP Integration Gateway (OTP-verified per login for Saravanan D & Prabhanjan only)
+  sendSmtpOtp: async (email: string): Promise<{ success: boolean; email: string; challengeToken: string; expiresInMin: number; message: string }> => {
+    return fetchJson('/admin/smtp/send-otp', {
       method: 'POST',
-      body: JSON.stringify({ passcode })
+      body: JSON.stringify({ email })
     });
   },
 
-  getCredentials: async (passcode: string): Promise<{ smtp: any; notifications?: any; system: any }> => {
-    return fetchJson(`/admin/credentials?passcode=${encodeURIComponent(passcode)}`, {
+  verifySmtpOtp: async (email: string, otp: string, challengeToken: string): Promise<{ success: boolean; smtpToken: string; email: string; smtp: any; notifications?: any; system?: any }> => {
+    return fetchJson('/admin/smtp/verify-otp', {
+      method: 'POST',
+      body: JSON.stringify({ email, otp, challengeToken })
+    });
+  },
+
+  getCredentials: async (smtpToken: string): Promise<{ smtp: any; notifications?: any; system: any }> => {
+    return fetchJson('/admin/credentials', {
       headers: {
-        'x-admin-passcode': passcode
+        'x-smtp-token': smtpToken
       }
     });
   },
 
-  saveCredentials: async (passcode: string, smtp: any, userEmail?: string, notifications?: any): Promise<{ success: boolean; message: string; smtp: any; notifications?: any }> => {
+  saveCredentials: async (smtpToken: string, smtp: any, userEmail?: string, notifications?: any): Promise<{ success: boolean; message: string; smtp: any; notifications?: any }> => {
     return fetchJson('/admin/credentials', {
       method: 'POST',
-      body: JSON.stringify({ passcode, smtp, userEmail, notifications })
+      headers: {
+        'x-smtp-token': smtpToken
+      },
+      body: JSON.stringify({ smtpToken, smtp, userEmail, notifications })
     });
   },
 
-  testAdminSmtp: async (passcode: string, email: string, config?: any): Promise<{ success: boolean; messageId: string; recipient: string }> => {
+  testAdminSmtp: async (smtpToken: string, email: string, config?: any): Promise<{ success: boolean; messageId: string; recipient: string }> => {
     return fetchJson('/admin/credentials/test-smtp', {
       method: 'POST',
-      body: JSON.stringify({ passcode, email, config })
+      headers: {
+        'x-smtp-token': smtpToken
+      },
+      body: JSON.stringify({ smtpToken, email, config })
     });
   }
 };

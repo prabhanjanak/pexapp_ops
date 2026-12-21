@@ -1,9 +1,11 @@
 import { Router, Request, Response } from 'express';
+import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
 import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS, SANKARA_INITIAL_UNIT_EMPLOYEES } from './db.js';
 import {
-  MASTER_ADMIN_PASSCODE,
+  SMTP_ALLOWED_ADMIN_EMAILS,
+  isAllowedSmtpAdminEmail,
   hydrateCredentialsFromDb,
   ensureCredentialsHydrated,
   getRuntimeSmtpConfig,
@@ -12,6 +14,7 @@ import {
   getActiveTransporter,
   buildSenderAddress,
   parseEmailList,
+  sendPlatformEmail,
   dispatchBottleneckUpdateEmail
 } from './mailer.js';
 import {
@@ -2731,31 +2734,222 @@ router.delete('/departments/:id', async (req: Request, res: Response) => {
 });
 
 /* ========================================================================== */
-/* SUPER ADMIN CREDENTIAL MANAGER & DYNAMIC SMTP CONFIGURATION                */
-/* Protected with Master Administrative Passcode: Sankara_Admin@2026          */
+/* RESTRICTED SMTP INTEGRATION GATEWAY (6-DIGIT EMAIL OTP EVERY SESSION)      */
+/* Strictly authorized ONLY for saravanan@sankaraeye.com & prabhanjan@        */
 /* ========================================================================== */
 
 hydrateCredentialsFromDb();
 
-// 1. Unlock Credential Manager with Master Passcode
-router.post('/admin/credentials/unlock', (req: Request, res: Response) => {
-  const { passcode } = req.body;
-  if (!passcode || String(passcode).trim() !== MASTER_ADMIN_PASSCODE) {
-    return res.status(401).json({ error: 'Invalid Administrative Security Passcode. Access Denied.' });
-  }
+const SMTP_OTP_HMAC_SECRET =
+  process.env.SMTP_OTP_SECRET ||
+  process.env.DATABASE_URL ||
+  'sankara-smtp-otp-hmac-secret-2026-zoho-z244';
 
-  return res.json({
-    success: true,
-    token: `sankara-adm-${Date.now()}`,
-    message: 'Production Credential Manager Unlocked'
-  });
+function signSmtpPayload(payloadStr: string): string {
+  return crypto.createHmac('sha256', SMTP_OTP_HMAC_SECRET).update(payloadStr).digest('hex');
+}
+
+function timingSafeHexEqual(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+async function resolveBearerEmail(req: Request): Promise<string | null> {
+  const authHeader = String(req.headers.authorization || '');
+  if (!authHeader) return null;
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!token) return null;
+  let userId = token;
+  const prefix = 'sankara_token_';
+  if (token.startsWith(prefix)) {
+    const remainder = token.slice(prefix.length);
+    const lastUnderscore = remainder.lastIndexOf('_');
+    userId = lastUnderscore > 0 ? remainder.substring(0, lastUnderscore) : remainder;
+  }
+  try {
+    const r = await pool.query('SELECT email FROM users WHERE id = $1 OR LOWER(email) = LOWER($1)', [userId]);
+    if (r.rows.length > 0 && r.rows[0].email) return String(r.rows[0].email).trim().toLowerCase();
+  } catch {}
+  const mem = SANKARA_INITIAL_USERS.find(u => u.id === userId || u.email.toLowerCase() === userId.toLowerCase());
+  if (mem) return mem.email.toLowerCase();
+  const op = findOpExUserByIdAsPxUser(userId);
+  if (op?.email) return String(op.email).trim().toLowerCase();
+  return null;
+}
+
+function verifySmtpSessionToken(req: Request): { ok: boolean; email?: string; error?: string } {
+  const rawToken = String(
+    req.headers['x-smtp-token'] ||
+    req.query.smtpToken ||
+    req.body?.smtpToken ||
+    ''
+  ).trim();
+  if (!rawToken || !rawToken.includes('.')) {
+    return { ok: false, error: '6-digit SMTP Email OTP verification is required to access SMTP settings.' };
+  }
+  const [b64, sig] = rawToken.split('.', 2);
+  let parsed: any = null;
+  try {
+    parsed = JSON.parse(Buffer.from(b64, 'base64url').toString('utf8'));
+  } catch {
+    return { ok: false, error: 'Invalid SMTP session token.' };
+  }
+  const email = String(parsed?.email || '').trim().toLowerCase();
+  const exp = Number(parsed?.exp || 0);
+  if (!isAllowedSmtpAdminEmail(email)) {
+    return { ok: false, error: 'Access denied: SMTP Integration is restricted solely to saravanan@sankaraeye.com and prabhanjan@sankaraeye.com.' };
+  }
+  if (!exp || Date.now() > exp) {
+    return { ok: false, error: 'SMTP verification session expired. Please request a fresh 6-digit OTP.' };
+  }
+  const expectedSig = signSmtpPayload(`session|${email}|${exp}|${parsed?.nonce || ''}`);
+  if (!timingSafeHexEqual(sig, expectedSig)) {
+    return { ok: false, error: 'Invalid SMTP verification signature.' };
+  }
+  return { ok: true, email };
+}
+
+// 1a. Send 6-Digit Login OTP via SMTP (Strictly for saravanan@sankaraeye.com & prabhanjan@sankaraeye.com)
+router.post('/admin/smtp/send-otp', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const bearerEmail = await resolveBearerEmail(req);
+    const requestedEmail = String(req.body?.email || bearerEmail || '').trim().toLowerCase();
+
+    if (!isAllowedSmtpAdminEmail(requestedEmail)) {
+      return res.status(403).json({
+        error: `Access Restricted: SMTP Integration OTP can only be sent to ${SMTP_ALLOWED_ADMIN_EMAILS.join(' or ')}.`
+      });
+    }
+    if (bearerEmail && !isAllowedSmtpAdminEmail(bearerEmail)) {
+      return res.status(403).json({
+        error: `Access Restricted: Signed-in account (${bearerEmail}) is not authorized for SMTP Integration.`
+      });
+    }
+    if (bearerEmail && bearerEmail !== requestedEmail) {
+      return res.status(403).json({
+        error: 'OTP can only be sent to your own authorized administrator email address.'
+      });
+    }
+
+    const otp = String(crypto.randomInt(100000, 1000000));
+    const expiresAt = Date.now() + 10 * 60 * 1000;
+    const nonce = crypto.randomBytes(12).toString('hex');
+    const metaB64 = Buffer.from(JSON.stringify({ email: requestedEmail, expiresAt, nonce })).toString('base64url');
+    const challengeSig = signSmtpPayload(`otp|${requestedEmail}|${expiresAt}|${otp}|${nonce}`);
+    const challengeToken = `${metaB64}.${challengeSig}`;
+
+    await sendPlatformEmail({
+      to: requestedEmail,
+      subject: `Sankara SMTP Integration OTP: ${otp}`,
+      fromLabel: 'Sankara Business Excellence Security',
+      bypassDisabledCheck: true,
+      html: `
+        <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff;">
+          <div style="background:linear-gradient(135deg,#0B192C,#0F4C5C);padding:20px 24px;color:#ffffff;">
+            <p style="margin:0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#F58220;font-weight:700;">Sankara Eye Foundation, India</p>
+            <h2 style="margin:6px 0 0;font-size:18px;font-weight:800;">SMTP Integration 6-Digit Verification OTP</h2>
+          </div>
+          <div style="padding:22px 24px;color:#1e293b;font-size:13px;line-height:1.6;">
+            <p style="margin:0 0 12px;">Hello <strong>${requestedEmail}</strong>,</p>
+            <p style="margin:0 0 16px;">Enter this one-time 6-digit code to unlock the <strong>SMTP Integration &amp; Mail Gateway</strong> settings. This code expires in 10 minutes.</p>
+            <div style="background:#f8fafc;border:2px dashed #0F4C5C;border-radius:12px;padding:16px;text-align:center;font-size:32px;font-weight:900;letter-spacing:8px;color:#0B192C;font-family:monospace;">
+              ${otp}
+            </div>
+            <p style="margin:16px 0 0;font-size:11px;color:#64748b;">Strictly authorized for Saravanan D (Chief Technology Officer) and Prabhanjan (Super Admin).</p>
+          </div>
+        </div>
+      `,
+      text: `Your Sankara SMTP Integration 6-digit OTP is ${otp}. Valid for 10 minutes.`
+    });
+
+    return res.json({
+      success: true,
+      email: requestedEmail,
+      challengeToken,
+      expiresInMin: 10,
+      message: `A 6-digit verification OTP has been emailed to ${requestedEmail}.`
+    });
+  } catch (err: any) {
+    console.error('[SMTP OTP Dispatch Error]:', err);
+    return res.status(500).json({ error: err?.message || 'Failed to send 6-digit SMTP OTP email' });
+  }
 });
 
-// 2. Fetch Active Credentials
+// 1b. Verify 6-Digit Email OTP & Unlock Current SMTP Session
+router.post('/admin/smtp/verify-otp', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const bearerEmail = await resolveBearerEmail(req);
+    const email = String(req.body?.email || bearerEmail || '').trim().toLowerCase();
+    const otp = String(req.body?.otp || '').trim();
+    const challengeToken = String(req.body?.challengeToken || '').trim();
+
+    if (!isAllowedSmtpAdminEmail(email) || (bearerEmail && !isAllowedSmtpAdminEmail(bearerEmail))) {
+      return res.status(403).json({
+        error: 'Access Denied: Only saravanan@sankaraeye.com and prabhanjan@sankaraeye.com can open SMTP Integration.'
+      });
+    }
+    if (!/^\d{6}$/.test(otp) || !challengeToken.includes('.')) {
+      return res.status(400).json({ error: 'Please enter the valid 6-digit OTP sent to your email.' });
+    }
+
+    const [metaB64, challengeSig] = challengeToken.split('.', 2);
+    let meta: any = null;
+    try {
+      meta = JSON.parse(Buffer.from(metaB64, 'base64url').toString('utf8'));
+    } catch {
+      return res.status(400).json({ error: 'Invalid OTP challenge. Please request a new OTP.' });
+    }
+
+    const metaEmail = String(meta?.email || '').trim().toLowerCase();
+    const expiresAt = Number(meta?.expiresAt || 0);
+    const nonce = String(meta?.nonce || '');
+
+    if (metaEmail !== email || !expiresAt || Date.now() > expiresAt) {
+      return res.status(401).json({ error: 'OTP expired or mismatched. Please request a new 6-digit OTP.' });
+    }
+
+    const expectedSig = signSmtpPayload(`otp|${metaEmail}|${expiresAt}|${otp}|${nonce}`);
+    if (!timingSafeHexEqual(challengeSig, expectedSig)) {
+      return res.status(401).json({ error: 'Incorrect 6-digit OTP. Please check your email and try again.' });
+    }
+
+    const sessionExp = Date.now() + 60 * 60 * 1000;
+    const sessionNonce = crypto.randomBytes(8).toString('hex');
+    const sessionB64 = Buffer.from(JSON.stringify({ email, exp: sessionExp, nonce: sessionNonce })).toString('base64url');
+    const sessionSig = signSmtpPayload(`session|${email}|${sessionExp}|${sessionNonce}`);
+    const smtpToken = `${sessionB64}.${sessionSig}`;
+
+    return res.json({
+      success: true,
+      smtpToken,
+      email,
+      smtp: getRuntimeSmtpConfig(),
+      notifications: getRuntimeNotificationConfig(),
+      system: {
+        nodeEnv: process.env.NODE_ENV || 'production',
+        pgHost: process.env.PGHOST || 'localhost',
+        pgPort: process.env.PGPORT || '5432',
+        pgDatabase: process.env.PGDATABASE || 'sankara_px',
+        pgUser: process.env.PGUSER || 'postgres',
+        uptime: Math.round(process.uptime())
+      }
+    });
+  } catch (err: any) {
+    return res.status(500).json({ error: err?.message || 'OTP verification failed' });
+  }
+});
+
+// 2. Fetch Active Credentials (OTP-Token Protected)
 router.get('/admin/credentials', async (req: Request, res: Response) => {
-  const passcode = req.headers['x-admin-passcode'] || req.query.passcode;
-  if (passcode !== MASTER_ADMIN_PASSCODE) {
-    return res.status(401).json({ error: 'Administrative Passcode Required' });
+  const session = verifySmtpSessionToken(req);
+  if (!session.ok) {
+    return res.status(401).json({ error: session.error });
   }
 
   await hydrateCredentialsFromDb();
@@ -2774,24 +2968,27 @@ router.get('/admin/credentials', async (req: Request, res: Response) => {
   });
 });
 
-// 3. Save & Inject Credentials to Production
+// 3. Save & Inject Credentials + Enable/Disable Toggle to Production
 router.post('/admin/credentials', async (req: Request, res: Response) => {
-  const { passcode, smtp, notifications, userEmail = 'prabhanjan@sankaraeye.com' } = req.body;
-
-  if (passcode !== MASTER_ADMIN_PASSCODE) {
-    return res.status(401).json({ error: 'Invalid Administrative Security Passcode. Access Denied.' });
+  const session = verifySmtpSessionToken(req);
+  if (!session.ok) {
+    return res.status(401).json({ error: session.error });
   }
 
+  const { smtp, notifications } = req.body;
   if (!smtp || !smtp.host || !smtp.user || !smtp.pass) {
     return res.status(400).json({ error: 'SMTP host, username, and password are required' });
   }
 
-  const saved = await updateRuntimeCredentials(smtp, notifications, userEmail);
+  const saved = await updateRuntimeCredentials(smtp, notifications, session.email || 'prabhanjan@sankaraeye.com');
 
   return res.json({
     success: true,
-    message: '✓ Production SMTP & notification credentials saved to PostgreSQL and injected into runtime environment successfully.',
+    message: saved.smtp.enabled
+      ? '✓ SMTP Integration enabled and production mail credentials applied.'
+      : '✓ SMTP Integration disabled. Outbound module emails are now paused.',
     smtp: {
+      enabled: saved.smtp.enabled,
       host: saved.smtp.host,
       port: saved.smtp.port,
       secure: saved.smtp.secure,
@@ -2802,17 +2999,24 @@ router.post('/admin/credentials', async (req: Request, res: Response) => {
   });
 });
 
-// 4. Test SMTP with typed or active credentials
+// 4. Test SMTP with typed or active credentials (OTP-Token Protected)
 router.post('/admin/credentials/test-smtp', async (req: Request, res: Response) => {
-  const { passcode, email, config } = req.body;
-  if (passcode !== MASTER_ADMIN_PASSCODE) {
-    return res.status(401).json({ error: 'Administrative Passcode Required' });
+  const session = verifySmtpSessionToken(req);
+  if (!session.ok) {
+    return res.status(401).json({ error: session.error });
   }
 
   await ensureCredentialsHydrated();
   const activeSmtp = getRuntimeSmtpConfig();
+  const effectiveEnabled = req.body?.config?.enabled !== undefined ? Boolean(req.body.config.enabled) : activeSmtp.enabled;
+  if (!effectiveEnabled) {
+    return res.status(400).json({ error: 'SMTP is currently disabled. Enable the SMTP toggle above to send outbound emails.' });
+  }
+
+  const { email, config } = req.body;
   const targetEmail = email || activeSmtp.user || 'is.support@sankaraeye.com';
   const customConf = config ? {
+    enabled: effectiveEnabled,
     host: config.host || activeSmtp.host,
     port: parseInt(config.port || activeSmtp.port, 10),
     secure: config.secure === true || String(config.secure) === 'true',
@@ -2867,6 +3071,9 @@ router.post('/fives/test-smtp', async (req: Request, res: Response) => {
   try {
     await ensureCredentialsHydrated();
     const activeSmtp = getRuntimeSmtpConfig();
+    if (!activeSmtp.enabled) {
+      return res.status(400).json({ error: 'SMTP is currently disabled in SMTP Integration settings.' });
+    }
     const targetEmail = req.body.email || activeSmtp.user || 'is.support@sankaraeye.com';
     const transporter = getActiveTransporter();
     const info = await transporter.sendMail({
@@ -2915,6 +3122,9 @@ router.post('/fives/send-audit-email', async (req: Request, res: Response) => {
 
     if (!audit) {
       return res.status(400).json({ error: 'Audit payload is required' });
+    }
+    if (!getRuntimeSmtpConfig().enabled) {
+      return res.status(400).json({ error: 'SMTP is currently disabled in SMTP Integration settings. Enable SMTP to send audit emails.' });
     }
 
     const extraFivesCc = parseEmailList(getRuntimeNotificationConfig().fivesCc);

@@ -292,7 +292,7 @@ export interface OrgStats {
 }
 
 // Module Portal selection
-export type PortalView = 'portal' | '5s' | 'bottleneck' | 'op_excellence' | 'staff';
+export type PortalView = 'portal' | '5s' | 'bottleneck' | 'op_excellence' | 'staff' | 'smtp';
 
 // Tab navigation definitions for role workspaces in the left sidebar
 export type UnitHeadTab = 'dashboard' | 'bottlenecks' | 'completed' | 'analytics' | 'profile';

@@ -27,13 +27,15 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { ApplicationLockedScreen } from './components/ApplicationLockedScreen';
 import { OpExcellenceView } from './components/OpExcellenceView';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { CredentialManager } from './components/CredentialManager';
 import {
   hasModuleAccess,
+  isSmtpAdminEmail,
   getPortalViewFromPathname,
   PORTAL_ROUTE_MAP,
   PORTAL_PAGE_TITLES
 } from './utils/appAccess';
-import { CheckCircle2, AlertTriangle, RefreshCw, X } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, RefreshCw, X, ArrowLeft, LogOut, Mail } from 'lucide-react';
 
 interface Toast {
   id: string;
@@ -599,6 +601,66 @@ export default function App() {
           }).catch(() => {});
         }}
       />
+    );
+  }
+
+  // Step 3d: Render Dedicated SMTP Integration Workspace (Strictly Saravanan D & Prabhanjan Only + 6-Digit OTP)
+  if (portalView === 'smtp') {
+    if (!isSmtpAdminEmail(currentUser.email)) {
+      return (
+        <ApplicationLockedScreen
+          attemptedApp={getAllowedFallbackApp()}
+          allowedApp={getAllowedFallbackApp()}
+          currentUser={currentUser}
+          onNavigateToAllowed={() => navigateToPortal(getAllowedFallbackApp())}
+          onBackToPortal={() => navigateToPortal('portal')}
+          onLogout={handleLogout}
+        />
+      );
+    }
+
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-slate-900 font-sans antialiased flex flex-col">
+        <div className="sankara-brand-bar h-1 w-full sticky top-0 z-30" />
+        <header className="sticky top-1 z-20 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-8 py-3 shadow-2xs">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={() => navigateToPortal('portal')}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 text-xs font-extrabold transition cursor-pointer shrink-0"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Switch Module</span>
+              </button>
+              <div className="flex items-center gap-2 min-w-0">
+                <Mail className="w-4 h-4 text-[#F58220] shrink-0" />
+                <div className="min-w-0">
+                  <h1 className="text-sm sm:text-base font-extrabold text-slate-900 truncate">
+                    SMTP Integration &amp; Mail Gateway
+                  </h1>
+                  <p className="text-[10.5px] text-slate-500 font-semibold truncate">
+                    Strictly restricted to Saravanan D &amp; Prabhanjan &bull; 6-Digit Email OTP
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0B192C] hover:bg-rose-600 text-white text-xs font-bold transition cursor-pointer shrink-0"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-6">
+          <CredentialManager currentUser={currentUser} />
+        </main>
+      </div>
     );
   }
 

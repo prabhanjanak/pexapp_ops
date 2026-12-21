@@ -1696,6 +1696,9 @@ opExcellenceRouter.post('/api/smtp/test', async (req: Request, res: Response) =>
     await ensureCredentialsHydrated();
     const { to, smtp } = req.body || {};
     const runtime = getRuntimeSmtpConfig();
+    if (!runtime.enabled) {
+      return res.status(400).json({ ok: false, error: 'SMTP is currently disabled in SMTP Integration settings.' });
+    }
     const rawUser = String(smtp?.user || runtime.user || '').trim();
     const rawHost = String(smtp?.host || runtime.host || '').trim();
     const normalizedHost =

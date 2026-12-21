@@ -4,8 +4,15 @@ import nodemailer from 'nodemailer';
 import { pool, SANKARA_INITIAL_USERS } from './db.js';
 
 export const MASTER_ADMIN_PASSCODE = 'Sankara_Admin@2026';
+export const SMTP_ALLOWED_ADMIN_EMAILS = ['saravanan@sankaraeye.com', 'prabhanjan@sankaraeye.com'] as const;
+
+export function isAllowedSmtpAdminEmail(email?: string | null): boolean {
+  const clean = String(email || '').trim().toLowerCase();
+  return (SMTP_ALLOWED_ADMIN_EMAILS as readonly string[]).includes(clean);
+}
 
 export interface RuntimeSmtpConfig {
+  enabled: boolean;
   host: string;
   port: number;
   secure: boolean;
@@ -23,6 +30,7 @@ export interface RuntimeNotificationConfig {
 }
 
 let runtimeSmtpConfig: RuntimeSmtpConfig = {
+  enabled: process.env.SMTP_ENABLED !== 'false',
   host: process.env.SMTP_HOST || 'smtp.zoho.com',
   port: parseInt(process.env.SMTP_PORT || '465', 10),
   secure: process.env.SMTP_SECURE === 'false' ? false : true,
@@ -62,6 +70,7 @@ export async function hydrateCredentialsFromDb(): Promise<void> {
       `SELECT key, value FROM system_credentials WHERE category IN ('smtp', 'notifications')`
     );
     for (const row of res.rows) {
+      if (row.key === 'SMTP_ENABLED') runtimeSmtpConfig.enabled = row.value !== 'false';
       if (row.key === 'SMTP_HOST' && row.value) runtimeSmtpConfig.host = row.value;
       if (row.key === 'SMTP_PORT' && row.value) runtimeSmtpConfig.port = parseInt(row.value, 10) || 465;
       if (row.key === 'SMTP_SECURE') runtimeSmtpConfig.secure = row.value === 'true';
@@ -102,6 +111,7 @@ export async function updateRuntimeCredentials(
 ): Promise<{ smtp: RuntimeSmtpConfig; notifications: RuntimeNotificationConfig }> {
   const nextUser = smtp.user !== undefined ? String(smtp.user).trim() : runtimeSmtpConfig.user;
   runtimeSmtpConfig = {
+    enabled: smtp.enabled !== undefined ? (smtp.enabled === true || String(smtp.enabled) === 'true') : runtimeSmtpConfig.enabled,
     host: String(smtp.host || runtimeSmtpConfig.host).trim(),
     port: parseInt(String(smtp.port || runtimeSmtpConfig.port || '465'), 10),
     secure: smtp.secure !== undefined ? (smtp.secure === true || String(smtp.secure) === 'true') : runtimeSmtpConfig.secure,
@@ -135,6 +145,7 @@ export async function updateRuntimeCredentials(
     };
   }
 
+  process.env.SMTP_ENABLED = String(runtimeSmtpConfig.enabled);
   process.env.SMTP_HOST = runtimeSmtpConfig.host;
   process.env.SMTP_PORT = String(runtimeSmtpConfig.port);
   process.env.SMTP_SECURE = String(runtimeSmtpConfig.secure);
@@ -149,6 +160,7 @@ export async function updateRuntimeCredentials(
 
   try {
     const credsToSave: Array<[string, string, string, string]> = [
+      ['SMTP_ENABLED', String(runtimeSmtpConfig.enabled), 'smtp', 'Global SMTP Gateway Enable/Disable Toggle'],
       ['SMTP_HOST', runtimeSmtpConfig.host, 'smtp', 'Outgoing SMTP Server Hostname'],
       ['SMTP_PORT', String(runtimeSmtpConfig.port), 'smtp', 'Outgoing SMTP Port'],
       ['SMTP_SECURE', String(runtimeSmtpConfig.secure), 'smtp', 'SSL Encryption'],
@@ -200,6 +212,7 @@ export async function updateRuntimeCredentials(
             content += `\n${key}=${val}`;
           }
         };
+        updateLine('SMTP_ENABLED', String(runtimeSmtpConfig.enabled));
         updateLine('SMTP_HOST', runtimeSmtpConfig.host);
         updateLine('SMTP_PORT', String(runtimeSmtpConfig.port));
         updateLine('SMTP_SECURE', String(runtimeSmtpConfig.secure));
@@ -270,8 +283,13 @@ export async function sendPlatformEmail(opts: {
   fromLabel?: string;
   attachments?: any[];
   customConfig?: Partial<RuntimeSmtpConfig>;
-}): Promise<{ messageId: string; accepted: string[] }> {
+  bypassDisabledCheck?: boolean;
+}): Promise<{ messageId: string; accepted: string[]; disabled?: boolean }> {
   await ensureCredentialsHydrated();
+  if (!runtimeSmtpConfig.enabled && !opts.bypassDisabledCheck) {
+    console.log(`[SMTP Disabled] Skipped outbound email "${opts.subject}"`);
+    return { messageId: 'smtp-disabled', accepted: [], disabled: true };
+  }
   const toList = parseEmailList(opts.to);
   if (toList.length === 0) {
     throw new Error('At least one valid recipient email is required');

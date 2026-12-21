@@ -1,6 +1,6 @@
 import React from 'react';
 import { User } from '../types';
-import { hasModuleAccess, isSuperAdminUserLike } from '../utils/appAccess';
+import { hasModuleAccess, isSuperAdminUserLike, isSmtpAdminEmail } from '../utils/appAccess';
 import {
   Activity,
   ArrowRight,
@@ -8,12 +8,13 @@ import {
   TrendingUp,
   LogOut,
   Users,
-  Lock
+  Lock,
+  Mail
 } from 'lucide-react';
 
 interface PortalSelectorProps {
   currentUser: User;
-  onSelectPortal: (portal: '5s' | 'bottleneck' | 'op_excellence' | 'staff') => void;
+  onSelectPortal: (portal: '5s' | 'bottleneck' | 'op_excellence' | 'staff' | 'smtp') => void;
   onLogout: () => void;
   onOpenProfile: () => void;
 }
@@ -25,6 +26,7 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
   onOpenProfile
 }) => {
   const isSuperAdmin = isSuperAdminUserLike(currentUser);
+  const canAccessSmtp = isSmtpAdminEmail(currentUser.email);
   const canAccess5S = hasModuleAccess(currentUser, 'fives');
   const canAccessBottleneck = hasModuleAccess(currentUser, 'bottleneck');
   const canAccessOpExcellence = hasModuleAccess(currentUser, 'op_excellence');
@@ -360,6 +362,40 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
             <div className="flex items-center gap-1.5 text-[#0F4C5C] font-extrabold text-xs sm:text-sm shrink-0 self-end sm:self-auto group-hover:translate-x-1 transition-transform">
               <span>Open User Management</span>
               <ArrowRight className="w-4 h-4 text-[#F58220]" />
+            </div>
+          </div>
+        )}
+
+        {/* Strictly Restricted: Separate SMTP Integration Tab Below User Management (Saravanan D & Prabhanjan Only) */}
+        {canAccessSmtp && (
+          <div
+            onClick={() => onSelectPortal('smtp')}
+            className="mt-4 max-w-6xl mx-auto w-full group relative bg-white hover:bg-orange-50/40 border border-slate-200 hover:border-[#F58220] rounded-2xl p-5 sm:p-6 transition-all duration-300 shadow-sm hover:shadow-lg cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 overflow-hidden"
+          >
+            <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-gradient-to-b from-[#F58220] to-[#D96B0C]" />
+
+            <div className="flex items-center gap-4">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F58220] to-[#D96B0C] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform shrink-0">
+                <Mail className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                  <h3 className="text-base sm:text-lg font-extrabold text-slate-900 group-hover:text-[#D96B0C] transition-colors">
+                    SMTP Integration
+                  </h3>
+                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-orange-50 text-[#D96B0C] border border-orange-200">
+                    CTO &amp; Prabhanjan Only • 6-Digit OTP
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500 font-medium">
+                  Enable or disable outbound SMTP across all modules, manage Zoho credentials &amp; CC lists &mdash; verified by a 6-digit email OTP every session.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 text-[#D96B0C] font-extrabold text-xs sm:text-sm shrink-0 self-end sm:self-auto group-hover:translate-x-1 transition-transform">
+              <span>Open SMTP Integration</span>
+              <ArrowRight className="w-4 h-4 text-[#0F4C5C]" />
             </div>
           </div>
         )}

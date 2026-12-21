@@ -9,6 +9,7 @@ import { BottleneckCommentModal } from './BottleneckCommentModal';
 import { AddBottleneckModal } from './AddBottleneckModal';
 import { BottleneckTaskChecklist } from './BottleneckTaskChecklist';
 import { CredentialManager } from './CredentialManager';
+import { isSmtpAdminEmail } from '../utils/appAccess';
 import { api } from '../services/api';
 import { calculateUnitStats, getStatusBadgeStyle, getImpactBadgeStyle, normalizeStatus } from '../utils/calc';
 import {
@@ -755,10 +756,12 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
             )}
           </div>
 
-          {/* Master Production Credential Manager */}
-          <div className="pt-6 border-t border-slate-100">
-            <CredentialManager currentUser={currentUser} />
-          </div>
+          {/* Master Production Credential Manager (Saravanan D & Prabhanjan Only) */}
+          {isSmtpAdminEmail(currentUser.email) && (
+            <div className="pt-6 border-t border-slate-100">
+              <CredentialManager currentUser={currentUser} />
+            </div>
+          )}
         </div>
       )}
 

@@ -2,12 +2,20 @@ import type { PortalView } from '../types';
 
 export type AppModuleId = 'fives' | 'bottleneck' | 'op_excellence';
 
+export const SMTP_ALLOWED_EMAILS = ['saravanan@sankaraeye.com', 'prabhanjan@sankaraeye.com'] as const;
+
+export function isSmtpAdminEmail(email?: string | null): boolean {
+  const clean = String(email || '').trim().toLowerCase();
+  return (SMTP_ALLOWED_EMAILS as readonly string[]).includes(clean);
+}
+
 export const PORTAL_ROUTE_MAP: Record<PortalView, string> = {
   portal: '/',
   '5s': '/5s',
   bottleneck: '/bottleneck',
   op_excellence: '/kpidashboard',
   staff: '/users',
+  smtp: '/smtp',
 };
 
 export const PORTAL_PAGE_TITLES: Record<PortalView, string> = {
@@ -16,6 +24,7 @@ export const PORTAL_PAGE_TITLES: Record<PortalView, string> = {
   bottleneck: 'Bottleneck Tracker (PPE) | Sankara Business Excellence',
   op_excellence: 'KPI Dashboard | Sankara Business Excellence',
   staff: 'User Management | Sankara Business Excellence',
+  smtp: 'SMTP Integration | Sankara Business Excellence',
 };
 
 export function getPortalViewFromPathname(pathname?: string | null): PortalView {
@@ -41,6 +50,9 @@ export function getPortalViewFromPathname(pathname?: string | null): PortalView 
   }
   if (clean === '/users' || clean.startsWith('/users/')) {
     return 'staff';
+  }
+  if (clean === '/smtp' || clean.startsWith('/smtp/')) {
+    return 'smtp';
   }
   return 'portal';
 }
