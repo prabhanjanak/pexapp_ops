@@ -1,4 +1,49 @@
+import type { PortalView } from '../types';
+
 export type AppModuleId = 'fives' | 'bottleneck' | 'op_excellence';
+
+export const PORTAL_ROUTE_MAP: Record<PortalView, string> = {
+  portal: '/',
+  '5s': '/5s',
+  bottleneck: '/bottleneck',
+  op_excellence: '/kpidashboard',
+  staff: '/users',
+};
+
+export const PORTAL_PAGE_TITLES: Record<PortalView, string> = {
+  portal: 'Business Excellence Platform | Sankara Eye Foundation, India',
+  '5s': '5S Rapid Transformation | Sankara Business Excellence',
+  bottleneck: 'Bottleneck Tracker (PPE) | Sankara Business Excellence',
+  op_excellence: 'KPI Dashboard | Sankara Business Excellence',
+  staff: 'User Management | Sankara Business Excellence',
+};
+
+export function getPortalViewFromPathname(pathname?: string | null): PortalView {
+  const clean = String(pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '').toLowerCase() || '/';
+  if (clean === '/5s' || clean.startsWith('/5s/')) {
+    return '5s';
+  }
+  if (
+    clean === '/bottleneck' ||
+    clean.startsWith('/bottleneck/') ||
+    clean === '/bottlenecks' ||
+    clean.startsWith('/bottlenecks/')
+  ) {
+    return 'bottleneck';
+  }
+  if (
+    clean === '/kpidashboard' ||
+    clean.startsWith('/kpidashboard/') ||
+    clean === '/kpi-dashboard' ||
+    clean.startsWith('/kpi-dashboard/')
+  ) {
+    return 'op_excellence';
+  }
+  if (clean === '/users' || clean.startsWith('/users/')) {
+    return 'staff';
+  }
+  return 'portal';
+}
 
 export const APP_MODULE_OPTIONS: Array<{
   id: AppModuleId;

@@ -27,7 +27,12 @@ import { UserProfileModal } from './components/UserProfileModal';
 import { ApplicationLockedScreen } from './components/ApplicationLockedScreen';
 import { OpExcellenceView } from './components/OpExcellenceView';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { hasModuleAccess } from './utils/appAccess';
+import {
+  hasModuleAccess,
+  getPortalViewFromPathname,
+  PORTAL_ROUTE_MAP,
+  PORTAL_PAGE_TITLES
+} from './utils/appAccess';
 import { CheckCircle2, AlertTriangle, RefreshCw, X } from 'lucide-react';
 
 interface Toast {
@@ -47,9 +52,61 @@ export default function App() {
     }
   });
 
-  // Dual-Portal Selection State: 'portal' | '5s' | 'bottleneck' | 'op_excellence' | 'staff'
-  const [portalView, setPortalView] = useState<PortalView>('portal');
+  // Dual-Portal Selection State synced with browser URL (/ , /5s , /bottleneck , /kpidashboard , /users)
+  const [portalView, setPortalView] = useState<PortalView>(() => {
+    if (typeof window !== 'undefined') {
+      return getPortalViewFromPathname(window.location.pathname);
+    }
+    return 'portal';
+  });
   const [staffReturnTo, setStaffReturnTo] = useState<'portal' | 'op_excellence'>('portal');
+
+  const navigateToPortal = useCallback((nextView: PortalView, options?: { replace?: boolean }) => {
+    setPortalView(nextView);
+    if (typeof window !== 'undefined') {
+      const targetPath = PORTAL_ROUTE_MAP[nextView] || '/';
+      const currentClean = window.location.pathname.replace(/\/+$/, '') || '/';
+      if (currentClean !== targetPath) {
+        try {
+          if (options?.replace) {
+            window.history.replaceState({ portalView: nextView }, '', targetPath);
+          } else {
+            window.history.pushState({ portalView: nextView }, '', targetPath);
+          }
+        } catch (_) {}
+      }
+      document.title = PORTAL_PAGE_TITLES[nextView] || PORTAL_PAGE_TITLES.portal;
+    }
+  }, []);
+
+  // Keep browser Back/Forward buttons and canonical URL paths in sync
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const initialFromPath = getPortalViewFromPathname(window.location.pathname);
+    const canonicalPath = PORTAL_ROUTE_MAP[initialFromPath];
+    const currentClean = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (currentUser && currentClean !== canonicalPath) {
+      try {
+        window.history.replaceState({ portalView: initialFromPath }, '', canonicalPath);
+      } catch (_) {}
+    }
+    if (currentUser) {
+      document.title = PORTAL_PAGE_TITLES[portalView] || PORTAL_PAGE_TITLES.portal;
+    } else {
+      document.title = PORTAL_PAGE_TITLES.portal;
+    }
+  }, [currentUser, portalView]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePopState = () => {
+      const nextView = getPortalViewFromPathname(window.location.pathname);
+      setPortalView(nextView);
+      document.title = PORTAL_PAGE_TITLES[nextView] || PORTAL_PAGE_TITLES.portal;
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
 
   // Sidebar Collapse & Mobile Drawer state
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
@@ -150,7 +207,7 @@ export default function App() {
       document.cookie = 'sankara_auth_token=; path=/; max-age=0';
     }
     setCurrentUser(null);
-    setPortalView('portal');
+    navigateToPortal('portal', { replace: true });
     addToast('Logged out successfully', 'info');
   };
 
@@ -164,16 +221,20 @@ export default function App() {
     if (user.unitId) {
       setSelectedUnitId(user.unitId);
     }
+    const requestedFromUrl =
+      typeof window !== 'undefined' ? getPortalViewFromPathname(window.location.pathname) : 'portal';
     const roleLower = (user.role || '').toLowerCase();
     const isAuditor = roleLower.includes('auditor');
-    if (user.appAccess === 'fives' || isAuditor) {
-      setPortalView('5s');
+    if (requestedFromUrl !== 'portal') {
+      navigateToPortal(requestedFromUrl, { replace: true });
+    } else if (user.appAccess === 'fives' || isAuditor) {
+      navigateToPortal('5s', { replace: true });
     } else if (user.appAccess === 'bottleneck') {
-      setPortalView('bottleneck');
+      navigateToPortal('bottleneck', { replace: true });
     } else if (user.appAccess === 'op_excellence') {
-      setPortalView('op_excellence');
+      navigateToPortal('op_excellence', { replace: true });
     } else {
-      setPortalView('portal');
+      navigateToPortal('portal', { replace: true });
     }
     addToast(`Welcome back, ${user.name}! Logged in as ${user.role}.`, 'success');
   };
@@ -421,7 +482,7 @@ export default function App() {
           currentUser={currentUser}
           onSelectPortal={(portal) => {
             if (portal === 'staff') setStaffReturnTo('portal');
-            setPortalView(portal);
+            navigateToPortal(portal);
           }}
           onLogout={handleLogout}
           onOpenProfile={() => setIsProfileModalOpen(true)}
@@ -455,8 +516,8 @@ export default function App() {
           attemptedApp="5s"
           allowedApp={allowed}
           currentUser={currentUser}
-          onNavigateToAllowed={() => setPortalView(allowed)}
-          onBackToPortal={() => setPortalView('portal')}
+          onNavigateToAllowed={() => navigateToPortal(allowed)}
+          onBackToPortal={() => navigateToPortal('portal')}
           onLogout={handleLogout}
         />
       );
@@ -465,7 +526,7 @@ export default function App() {
     return (
       <FiveSInProgressView
         currentUser={currentUser}
-        onBack={() => setPortalView('portal')}
+        onBack={() => navigateToPortal('portal')}
         onLogout={handleLogout}
       />
     );
@@ -480,8 +541,8 @@ export default function App() {
           attemptedApp="op_excellence"
           allowedApp={allowed}
           currentUser={currentUser}
-          onNavigateToAllowed={() => setPortalView(allowed)}
-          onBackToPortal={() => setPortalView('portal')}
+          onNavigateToAllowed={() => navigateToPortal(allowed)}
+          onBackToPortal={() => navigateToPortal('portal')}
           onLogout={handleLogout}
         />
       );
@@ -491,11 +552,11 @@ export default function App() {
       <ErrorBoundary fallbackTitle="Sankara Operational Excellence Workspace Notice">
         <OpExcellenceView
           currentUser={currentUser}
-          onBack={() => setPortalView('portal')}
+          onBack={() => navigateToPortal('portal')}
           onLogout={handleLogout}
           onOpenUsers={() => {
             setStaffReturnTo('op_excellence');
-            setPortalView('staff');
+            navigateToPortal('staff');
           }}
         />
       </ErrorBoundary>
@@ -515,8 +576,8 @@ export default function App() {
           attemptedApp={getAllowedFallbackApp()}
           allowedApp={getAllowedFallbackApp()}
           currentUser={currentUser}
-          onNavigateToAllowed={() => setPortalView(getAllowedFallbackApp())}
-          onBackToPortal={() => setPortalView('portal')}
+          onNavigateToAllowed={() => navigateToPortal(getAllowedFallbackApp())}
+          onBackToPortal={() => navigateToPortal('portal')}
           onLogout={handleLogout}
         />
       );
@@ -525,7 +586,7 @@ export default function App() {
       <StaffDirectoryView
         currentUser={currentUser}
         units={units}
-        onBackToPortal={() => setPortalView(staffReturnTo)}
+        onBackToPortal={() => navigateToPortal(staffReturnTo)}
         backLabel={staffReturnTo === 'op_excellence' ? 'Back to Operational Excellence' : 'Back to Module Portal'}
         onRefreshData={() => {
           loadData(true);
@@ -548,8 +609,8 @@ export default function App() {
         attemptedApp="bottleneck"
         allowedApp={allowed}
         currentUser={currentUser}
-        onNavigateToAllowed={() => setPortalView(allowed)}
-        onBackToPortal={() => setPortalView('portal')}
+        onNavigateToAllowed={() => navigateToPortal(allowed)}
+        onBackToPortal={() => navigateToPortal('portal')}
         onLogout={handleLogout}
       />
     );
@@ -596,7 +657,7 @@ export default function App() {
           loadData();
           addToast('Refreshed live network records', 'info');
         }}
-        onGlobalBack={() => setPortalView('portal')}
+        onGlobalBack={() => navigateToPortal('portal')}
         onToggleSidebar={() => {
           if (typeof window !== 'undefined' && window.innerWidth < 1024) {
             setIsMobileSidebarOpen((prev) => !prev);
@@ -623,7 +684,7 @@ export default function App() {
           currentUser={currentUser}
           activeTab={currentTab}
           onTabChange={handleTabChange}
-          onBackToPortal={() => setPortalView('portal')}
+          onBackToPortal={() => navigateToPortal('portal')}
           units={units}
           isCollapsed={isSidebarCollapsed}
           onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
