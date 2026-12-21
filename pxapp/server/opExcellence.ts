@@ -1695,13 +1695,28 @@ opExcellenceRouter.post('/api/smtp/test', async (req: Request, res: Response) =>
     await ensureCredentialsHydrated();
     const { to, smtp } = req.body || {};
     const runtime = getRuntimeSmtpConfig();
+    const rawUser = String(smtp?.user || runtime.user || '').trim();
+    const rawHost = String(smtp?.host || runtime.host || '').trim();
+    const normalizedHost =
+      rawHost === 'smtp.zoho.in' && rawUser.toLowerCase() === 'is.support@sankaraeye.com'
+        ? 'smtp.zoho.com'
+        : (rawHost || runtime.host);
+    const normalizedPort =
+      normalizedHost === 'smtp.zoho.com' && rawHost === 'smtp.zoho.in'
+        ? 465
+        : Number(smtp?.port || runtime.port || 465);
+    const normalizedSecure =
+      normalizedHost === 'smtp.zoho.com' && rawHost === 'smtp.zoho.in'
+        ? true
+        : (smtp?.secure !== undefined ? Boolean(smtp.secure) : normalizedPort === 465);
+
     const customConfig = smtp && typeof smtp === 'object' ? {
-      host: smtp.host || runtime.host,
-      port: Number(smtp.port || runtime.port),
-      secure: smtp.secure !== undefined ? Boolean(smtp.secure) : Number(smtp.port || runtime.port) === 465,
-      user: smtp.user || runtime.user,
-      pass: smtp.pass || runtime.pass,
-      from: smtp.from || runtime.from,
+      host: normalizedHost,
+      port: normalizedPort,
+      secure: normalizedSecure,
+      user: rawUser || runtime.user,
+      pass: String(smtp.pass || '').trim() || runtime.pass,
+      from: String(smtp.from || '').trim() || runtime.from,
     } : undefined;
 
     const targetEmail = String(to || customConfig?.user || runtime.user || '').trim();

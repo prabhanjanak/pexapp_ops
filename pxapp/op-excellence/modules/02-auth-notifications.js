@@ -676,13 +676,14 @@ function saveSmtpConfig() {
     return;
   }
   if (!state.config) state.config = { ...DEFAULT_CONFIG };
+  const typedPass = document.getElementById('sa-smtp-pass')?.value || '';
   state.config.smtp = {
-    host: (document.getElementById('sa-smtp-host')?.value || '').trim(),
-    port: Number(document.getElementById('sa-smtp-port')?.value || 587),
-    secure: document.getElementById('sa-smtp-secure')?.value === 'true',
-    user: (document.getElementById('sa-smtp-user')?.value || '').trim(),
-    pass: document.getElementById('sa-smtp-pass')?.value || '',
-    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'is.support@sankaraeye.com'
+    host: (document.getElementById('sa-smtp-host')?.value || '').trim() || 'smtp.zoho.com',
+    port: Number(document.getElementById('sa-smtp-port')?.value || 465),
+    secure: document.getElementById('sa-smtp-secure')?.value !== 'false',
+    user: (document.getElementById('sa-smtp-user')?.value || '').trim() || 'is.support@sankaraeye.com',
+    pass: typedPass,
+    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'Sankara IT Support <is.support@sankaraeye.com>'
   };
   saveState(true);
   const st = document.getElementById('sa-smtp-status');
@@ -697,13 +698,16 @@ function saveSmtpConfig() {
 async function testSmtpConfig() {
   if (!isSuperAdminUser(state.currentUser)) return;
   const st = document.getElementById('sa-smtp-status');
+  const typedPass = (document.getElementById('sa-smtp-pass')?.value || '').trim();
+  const rawHost = (document.getElementById('sa-smtp-host')?.value || '').trim() || 'smtp.zoho.com';
+  const rawUser = (document.getElementById('sa-smtp-user')?.value || '').trim() || 'is.support@sankaraeye.com';
   const smtp = {
-    host: (document.getElementById('sa-smtp-host')?.value || '').trim(),
-    port: Number(document.getElementById('sa-smtp-port')?.value || 587),
-    secure: document.getElementById('sa-smtp-secure')?.value === 'true',
-    user: (document.getElementById('sa-smtp-user')?.value || '').trim(),
-    pass: document.getElementById('sa-smtp-pass')?.value || '',
-    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'is.support@sankaraeye.com'
+    host: (rawHost === 'smtp.zoho.in' && rawUser.toLowerCase() === 'is.support@sankaraeye.com') ? 'smtp.zoho.com' : rawHost,
+    port: Number(document.getElementById('sa-smtp-port')?.value || 465),
+    secure: document.getElementById('sa-smtp-secure')?.value !== 'false',
+    user: rawUser,
+    ...(typedPass ? { pass: typedPass } : {}),
+    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'Sankara IT Support <is.support@sankaraeye.com>'
   };
   const to = prompt('Enter recipient email address for SMTP test:', state.currentUser?.email || 'is.support@sankaraeye.com');
   if (!to) return;

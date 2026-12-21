@@ -701,15 +701,15 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
           <div>
             <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Host *</label>
-            <input id="sa-smtp-host" type="text" placeholder="smtp.zoho.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+            <input id="sa-smtp-host" type="text" placeholder="smtp.zoho.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
           </div>
           <div>
             <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">Port &amp; Security</label>
             <div class="flex gap-2">
-              <input id="sa-smtp-port" type="number" value="587" class="w-24 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+              <input id="sa-smtp-port" type="number" value="465" class="w-24 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
               <select id="sa-smtp-secure" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
-                <option value="false">STARTTLS (Port 587)</option>
                 <option value="true">SSL / TLS (Port 465)</option>
+                <option value="false">STARTTLS (Port 587)</option>
               </select>
             </div>
           </div>
@@ -723,7 +723,7 @@
           </div>
           <div>
             <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Password / App Password</label>
-            <input id="sa-smtp-pass" type="password" placeholder="Enter SMTP password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono">
+            <input id="sa-smtp-pass" type="password" placeholder="Leave blank for active Credential Manager key" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono">
           </div>
           <div class="flex items-end">
             <button type="button" onclick="saveSmtpConfig()" class="w-full bg-[#0F4C5C] hover:bg-[#0b3a46] text-white text-xs font-extrabold py-2.5 px-4 rounded-xl transition">Save SMTP Settings</button>

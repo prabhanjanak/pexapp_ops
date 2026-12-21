@@ -216,7 +216,24 @@ export async function updateRuntimeCredentials(
 }
 
 export function getActiveTransporter(customConfig?: Partial<RuntimeSmtpConfig>) {
-  const conf = { ...runtimeSmtpConfig, ...customConfig };
+  const cleanedCustom: Partial<RuntimeSmtpConfig> = {};
+  if (customConfig) {
+    if (customConfig.host && String(customConfig.host).trim()) cleanedCustom.host = String(customConfig.host).trim();
+    if (customConfig.port) cleanedCustom.port = Number(customConfig.port);
+    if (customConfig.secure !== undefined) cleanedCustom.secure = Boolean(customConfig.secure);
+    if (customConfig.user && String(customConfig.user).trim()) cleanedCustom.user = String(customConfig.user).trim();
+    if (customConfig.pass && String(customConfig.pass).trim()) cleanedCustom.pass = String(customConfig.pass).trim();
+    if (customConfig.from && String(customConfig.from).trim()) cleanedCustom.from = String(customConfig.from).trim();
+  }
+  const conf = { ...runtimeSmtpConfig, ...cleanedCustom };
+  if (
+    conf.host === 'smtp.zoho.in' &&
+    String(conf.user || '').trim().toLowerCase() === 'is.support@sankaraeye.com'
+  ) {
+    conf.host = 'smtp.zoho.com';
+    conf.port = 465;
+    conf.secure = true;
+  }
   return nodemailer.createTransport({
     host: conf.host,
     port: conf.port,

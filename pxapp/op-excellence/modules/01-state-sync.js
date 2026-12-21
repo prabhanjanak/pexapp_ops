@@ -45,7 +45,7 @@ const DEFAULT_CONFIG = {
     allowSelective: true
   },
   smtp: {
-    host: 'smtp.zoho.in',
+    host: 'smtp.zoho.com',
     port: 465,
     secure: true,
     user: 'is.support@sankaraeye.com',

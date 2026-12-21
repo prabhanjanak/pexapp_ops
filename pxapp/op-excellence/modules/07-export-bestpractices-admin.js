@@ -1095,10 +1095,14 @@ function renderSuperAdminStudio() {
     if (document.getElementById('sa-notif-allow-selective')) document.getElementById('sa-notif-allow-selective').checked = nPol.allowSelective;
     if (typeof renderPwdResetQueue === 'function') renderPwdResetQueue();
     const smtpCfg = cfg.smtp || DEFAULT_CONFIG.smtp || {};
-    if (document.getElementById('sa-smtp-host')) document.getElementById('sa-smtp-host').value = smtpCfg.host || '';
-    if (document.getElementById('sa-smtp-port')) document.getElementById('sa-smtp-port').value = smtpCfg.port || 587;
-    if (document.getElementById('sa-smtp-secure')) document.getElementById('sa-smtp-secure').value = smtpCfg.secure ? 'true' : 'false';
-    if (document.getElementById('sa-smtp-user')) document.getElementById('sa-smtp-user').value = smtpCfg.user || 'is.support@sankaraeye.com';
+    const smtpUserVal = smtpCfg.user || 'is.support@sankaraeye.com';
+    const smtpHostVal = (!smtpCfg.host || (smtpCfg.host === 'smtp.zoho.in' && smtpUserVal.toLowerCase() === 'is.support@sankaraeye.com'))
+      ? 'smtp.zoho.com'
+      : smtpCfg.host;
+    if (document.getElementById('sa-smtp-host')) document.getElementById('sa-smtp-host').value = smtpHostVal;
+    if (document.getElementById('sa-smtp-port')) document.getElementById('sa-smtp-port').value = smtpCfg.port || 465;
+    if (document.getElementById('sa-smtp-secure')) document.getElementById('sa-smtp-secure').value = (smtpCfg.secure !== false) ? 'true' : 'false';
+    if (document.getElementById('sa-smtp-user')) document.getElementById('sa-smtp-user').value = smtpUserVal;
     if (document.getElementById('sa-smtp-pass')) document.getElementById('sa-smtp-pass').value = smtpCfg.pass || '';
     if (document.getElementById('sa-smtp-from')) document.getElementById('sa-smtp-from').value = smtpCfg.from || 'Sankara IT Support <is.support@sankaraeye.com>';
   }
