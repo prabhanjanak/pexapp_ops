@@ -339,14 +339,16 @@ function formatUnit(row: any, bottlenecks: any[] = []) {
 
 function formatUser(row: any) {
   const opProfile = row.email ? findOpExProfileByEmail(row.email) : null;
+  const resolvedUnitId = row.unit_id || (row as any).unitId;
+  const unitLookup = resolvedUnitId ? SANKARA_INITIAL_UNITS.find((u) => u.id === resolvedUnitId) : null;
   return {
     id: row.id,
     name: row.name,
     email: row.email,
     empId: row.emp_id || (row as any).empId || undefined,
     role: row.role,
-    unitId: row.unit_id || (row as any).unitId,
-    unitName: row.unit_name || (row as any).unitName || undefined,
+    unitId: resolvedUnitId,
+    unitName: row.unit_name || (row as any).unitName || unitLookup?.name || undefined,
     zoneId: row.zone_id || (row as any).zoneId || undefined,
     department: row.department || (row as any).department || undefined,
     appAccess: row.app_access || (row as any).appAccess || 'both',
@@ -365,6 +367,7 @@ function formatUser(row: any) {
 // 1. Health & Status Check
 router.get('/health', async (req: Request, res: Response) => {
   const startTime = Date.now();
+  res.setHeader('Cache-Control', 'no-store');
   try {
     const dbRes = await pool.query(`
       SELECT 
@@ -375,8 +378,10 @@ router.get('/health', async (req: Request, res: Response) => {
     `);
     const latency = Date.now() - startTime;
 
+    res.setHeader('X-Persistent-Store', 'postgres');
     res.json({
       status: 'healthy',
+      persistent: true,
       database: 'PostgreSQL',
       latencyMs: latency,
       unitsCount: parseInt(dbRes.rows[0].units_count, 10),
@@ -386,8 +391,10 @@ router.get('/health', async (req: Request, res: Response) => {
       timestamp: new Date().toISOString()
     });
   } catch (error: any) {
+    res.setHeader('X-Persistent-Store', 'ephemeral');
     res.json({
       status: 'healthy',
+      persistent: false,
       database: 'PostgreSQL (Cloud Edge / Local Storage)',
       latencyMs: Date.now() - startTime,
       unitsCount: SANKARA_INITIAL_UNITS.length,
@@ -691,6 +698,7 @@ router.get('/auth/me', async (req: Request, res: Response) => {
     }
 
     let user: any = null;
+    let pgConnected = false;
     try {
       const userRes = await pool.query(`
         SELECT u.*, un.name AS unit_name
@@ -698,13 +706,16 @@ router.get('/auth/me', async (req: Request, res: Response) => {
         LEFT JOIN units un ON u.unit_id = un.id
         WHERE u.id = $1 OR LOWER(u.email) = LOWER($1)
       `, [userId]);
-
+      pgConnected = true;
       if (userRes.rows.length > 0) {
         user = userRes.rows[0];
       }
     } catch (dbErr: any) {
       console.warn('[PostgreSQL /auth/me Offline]', dbErr.message);
     }
+
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Persistent-Store', pgConnected ? 'postgres' : 'ephemeral');
 
     if (!user) {
       user = SANKARA_INITIAL_USERS.find(u => u.id === userId || u.email.toLowerCase() === userId.toLowerCase());
@@ -787,6 +798,7 @@ router.put('/auth/change-password', async (req: Request, res: Response) => {
 
 // 4. Get User Directory (Super Admin) — merged across public.users and op_excellence.users
 router.get('/users', async (req: Request, res: Response) => {
+  res.setHeader('Cache-Control', 'no-store');
   const mergeWithOpEx = (baseUsers: any[]) => {
     const byEmail = new Map<string, any>();
     for (const u of baseUsers) {
@@ -822,9 +834,11 @@ router.get('/users', async (req: Request, res: Response) => {
         u.name ASC
     `);
 
+    res.setHeader('X-Persistent-Store', 'postgres');
     return res.json(mergeWithOpEx(usersRes.rows));
   } catch (error: any) {
     console.warn('[PostgreSQL Users Query Notice]', error.message);
+    res.setHeader('X-Persistent-Store', 'ephemeral');
     return res.json(mergeWithOpEx(SANKARA_INITIAL_USERS));
   }
 });
@@ -935,6 +949,7 @@ router.post('/users', async (req: Request, res: Response) => {
       VALUES ($1, $2, $3)
     `, ['Super Admin', 'USER_CREATED', JSON.stringify({ userId, name: userName, email: userEmail, empId: employeeId, role, unitId: finalUnitId, zoneId: finalZoneId, department: finalDepartment, appAccess: finalAppAccess, ...opExExtras })]);
 
+    res.setHeader('X-Persistent-Store', 'postgres');
     return res.status(201).json(formatUser({ ...insertRes.rows[0], ...opExExtras }));
   } catch (error: any) {
     console.warn('[PostgreSQL Offline Create User]', error.message);
@@ -943,6 +958,7 @@ router.post('/users', async (req: Request, res: Response) => {
     }
     SANKARA_INITIAL_USERS.push(memUser);
     await syncPxUserToOpEx(memUser, 'upsert');
+    res.setHeader('X-Persistent-Store', 'ephemeral');
     return res.status(201).json(formatUser(memUser));
   }
 });
@@ -1022,6 +1038,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         VALUES ($1, $2, $3)
       `, ['Super Admin', 'USER_UPDATED', JSON.stringify({ userId: current.id, name: newName, email: newEmail, role: newRole, zoneId: newZoneId, department: newDepartment, appAccess: newAppAccess, ...opExExtras })]);
 
+      res.setHeader('X-Persistent-Store', 'postgres');
       return res.json(formatUser({ ...updateRes.rows[0], ...opExExtras }));
     } else {
       const newName = userName || memUser?.name || opExMatch?.name || 'User';
@@ -1056,6 +1073,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
       `, [id, newName, newEmail, newEmpId, preservedPwd, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess]);
 
       await syncPxUserToOpEx({ ...insertRes.rows[0], ...opExExtras }, 'upsert');
+      res.setHeader('X-Persistent-Store', 'postgres');
       return res.json(formatUser({ ...insertRes.rows[0], ...opExExtras }));
     }
   } catch (error: any) {
@@ -1078,6 +1096,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     ...opExExtras
   };
   await syncPxUserToOpEx(fallbackUser, 'upsert');
+  res.setHeader('X-Persistent-Store', 'ephemeral');
   return res.json(formatUser(fallbackUser));
 });
 
@@ -1120,6 +1139,7 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
       }
       await pool.query('DELETE FROM users WHERE id = $1', [user.id]);
       await syncPxUserToOpEx({ id: user.id, email: user.email }, 'delete');
+      res.setHeader('X-Persistent-Store', 'postgres');
       return res.json({ success: true, deletedId: id });
     }
   } catch (error: any) {
@@ -1127,6 +1147,7 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
   }
 
   await syncPxUserToOpEx({ id, email: targetEmail }, 'delete');
+  res.setHeader('X-Persistent-Store', 'ephemeral');
   return res.json({ success: true, deletedId: id });
 });
 
@@ -1200,9 +1221,13 @@ router.get('/units', async (req: Request, res: Response) => {
       return formatUnit(u, bList);
     });
 
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Persistent-Store', 'postgres');
     return res.json(units);
   } catch (error: any) {
     console.warn('[PostgreSQL Units Query Notice]', error.message);
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Persistent-Store', 'ephemeral');
     return res.json(SANKARA_INITIAL_UNITS.map(u => {
       const demoList = isVercelEnvironment ? VERCEL_DEMO_BOTTLENECKS.filter(b => b.unit_id === u.id) : [];
       const memList = (u as any).bottlenecks || [];

@@ -822,39 +822,8 @@ export async function initializeOpExcellence() {
     }
     const pgState = await loadFullStateFromPg();
     if (pgState && pgState.data && pgState.version > 0) {
+      // Preserve PostgreSQL edits intact on server restart / cold start
       serverDb = pgState;
-      // Ensure canonical Excel role updates and missing MHQ/Admin accounts exist in existing PG installs
-      const jsonSeed = loadJsonFallbackDb();
-      if (jsonSeed && jsonSeed.data && Array.isArray(jsonSeed.data.users) && Array.isArray(serverDb.data.users)) {
-        const canonicalPatches: Record<string, { role: string; empId?: string; fname?: string; lname?: string }> = {
-          'bharath@sankaraeye.com': { role: 'president_ops', empId: '000193' },
-          'kaushik@sankaraeye.com': { role: 'president_med', empId: '000066' },
-          'saravanan@sankaraeye.com': { role: 'superadmin', empId: '010178', fname: 'Saravanan', lname: '' }
-        };
-        let pgUsersChanged = false;
-        for (const u of serverDb.data.users) {
-          if (!u || !u.email) continue;
-          const patch = canonicalPatches[String(u.email).trim().toLowerCase()];
-          if (patch && (u.role !== patch.role || (patch.empId && u.empId !== patch.empId) || (patch.fname && u.fname !== patch.fname))) {
-            u.role = patch.role;
-            if (patch.empId) u.empId = patch.empId;
-            if (patch.fname !== undefined) u.fname = patch.fname;
-            if (patch.lname !== undefined) u.lname = patch.lname;
-            pgUsersChanged = true;
-          }
-        }
-        for (const su of jsonSeed.data.users) {
-          if (!su || !su.email) continue;
-          const exists = serverDb.data.users.some((x: any) => x && x.email && String(x.email).trim().toLowerCase() === String(su.email).trim().toLowerCase());
-          if (!exists) {
-            serverDb.data.users.push(su);
-            pgUsersChanged = true;
-          }
-        }
-        if (pgUsersChanged) {
-          await saveFullStateToPg(serverDb.data, serverDb.version, serverDb.updatedAt);
-        }
-      }
     } else {
       const jsonSeed = loadJsonFallbackDb();
       if (jsonSeed && jsonSeed.data && jsonSeed.version > 0) {
@@ -1382,6 +1351,7 @@ opExcellenceRouter.get('/api/health', (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.json({
     ok: true,
+    persistent: usingPostgres,
     storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
     basePath: '/op-excellence',
     version: serverDb.version,
@@ -1472,6 +1442,7 @@ opExcellenceRouter.get('/api/state', async (req: Request, res: Response) => {
   if (serverDb.version === 0 || !serverDb.data) {
     return res.json({
       seeded: false,
+      persistent: usingPostgres,
       supportsPatch: true,
       storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
       version: 0,
@@ -1482,6 +1453,7 @@ opExcellenceRouter.get('/api/state', async (req: Request, res: Response) => {
   if (!isNaN(since) && since > 0 && since === serverDb.version) {
     return res.json({
       seeded: true,
+      persistent: usingPostgres,
       supportsPatch: true,
       unchanged: true,
       storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',
@@ -1491,6 +1463,7 @@ opExcellenceRouter.get('/api/state', async (req: Request, res: Response) => {
   }
   return res.json({
     seeded: true,
+    persistent: usingPostgres,
     supportsPatch: true,
     unchanged: false,
     storage: usingPostgres ? 'postgresql:op_excellence' : 'json-fallback',

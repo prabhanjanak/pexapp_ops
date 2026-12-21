@@ -4570,6 +4570,12 @@ function persistStateToLocalStorage() {
 
 function saveState(immediate = false) {
   persistStateToLocalStorage();
+  if (!isApplyingServerUpdate) {
+    try {
+      const ls = getSafeStorage();
+      if (ls) safeStorageSet(ls, 'sankara_opex_has_local_edits_v1', '1');
+    } catch (e) {}
+  }
   if (serverSyncReady && !isApplyingServerUpdate) {
     if (immediate) {
       if (serverPushDebounce) {
@@ -5099,6 +5105,24 @@ async function pullStateFromServer(isInitial = false) {
       return;
     }
     const srvVer = Number(json.version) || 0;
+    const isPersistentBackend = json.persistent === true || json.storage === 'postgresql:op_excellence';
+    let hasLocalEdits = false;
+    try {
+      const ls = getSafeStorage();
+      hasLocalEdits = Boolean(ls && ls.getItem('sankara_opex_has_local_edits_v1') === '1');
+    } catch (e) {}
+
+    if (isPersistentBackend) {
+      try {
+        const ls = getSafeStorage();
+        if (ls) ls.removeItem('sankara_opex_has_local_edits_v1');
+      } catch (e) {}
+    } else if (hasLocalEdits && hasMeaningfulLocalData()) {
+      // Ephemeral json-fallback backend without PostgreSQL: preserve local edits on refresh
+      captureSyncBaselines();
+      return;
+    }
+
     if (!json.unchanged && json.data && (isInitial || srvVer !== serverDbVersion)) {
       serverDbVersion = srvVer;
       const changedDomains = applySharedServerData(json.data);

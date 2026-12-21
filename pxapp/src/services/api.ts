@@ -3,6 +3,7 @@ import { INITIAL_USERS, INITIAL_UNITS } from '../data/seedData';
 import { normalizeLoginIdentifier } from '../utils/authUtils';
 
 const API_BASE = '/api';
+let serverPersistentStore: boolean | null = null;
 
 function getAuthHeader(): Record<string, string> {
   const token = localStorage.getItem('sankara_auth_token');
@@ -32,6 +33,13 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit & { timeoutM
         ...options
       });
       clearTimeout(timer);
+
+      const storeHdr = res.headers?.get?.('X-Persistent-Store');
+      if (storeHdr === 'postgres') {
+        serverPersistentStore = true;
+      } else if (storeHdr === 'ephemeral') {
+        serverPersistentStore = false;
+      }
 
       // Read as text first to safely prevent "Unexpected token '<', ... is not valid JSON" crashes
       const responseText = await res.text();
@@ -81,6 +89,106 @@ async function fetchJson<T>(endpoint: string, options?: RequestInit & { timeoutM
 const UNITS_OVERRIDE_KEY = 'sankara_units_overrides_v2';
 const USERS_OVERRIDE_KEY = 'sankara_users_overrides_v2';
 const DELETED_USERS_KEY = 'sankara_deleted_users_v2';
+const BOTTLENECK_OVERRIDES_KEY = 'sankara_bottlenecks_overrides_v2';
+
+interface LocalBottleneckOverrideStore {
+  upserted: Record<string, Bottleneck>;
+  deleted: string[];
+}
+
+function getLocalBottleneckOverrides(): LocalBottleneckOverrideStore {
+  try {
+    const raw = localStorage.getItem(BOTTLENECK_OVERRIDES_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        upserted: parsed?.upserted && typeof parsed.upserted === 'object' ? parsed.upserted : {},
+        deleted: Array.isArray(parsed?.deleted) ? parsed.deleted : [],
+      };
+    }
+  } catch (_) { }
+  return { upserted: {}, deleted: [] };
+}
+
+function saveLocalBottleneckOverride(item: Bottleneck) {
+  if (!item || !item.id) return;
+  try {
+    const store = getLocalBottleneckOverrides();
+    store.upserted[item.id] = item;
+    store.deleted = store.deleted.filter((id) => id !== item.id);
+    localStorage.setItem(BOTTLENECK_OVERRIDES_KEY, JSON.stringify(store));
+  } catch (_) { }
+}
+
+function markBottleneckDeleted(id: string) {
+  if (!id) return;
+  try {
+    const store = getLocalBottleneckOverrides();
+    delete store.upserted[id];
+    if (!store.deleted.includes(id)) store.deleted.push(id);
+    localStorage.setItem(BOTTLENECK_OVERRIDES_KEY, JSON.stringify(store));
+  } catch (_) { }
+}
+
+function unmarkUserAsDeleted(id?: string, email?: string) {
+  try {
+    const cleanEmail = email ? email.toLowerCase() : '';
+    const list = getDeletedUserIds().filter((x) => x !== id && (!cleanEmail || x !== cleanEmail));
+    localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(list));
+  } catch (_) { }
+}
+
+function mergeUsersWithLocalOverrides(serverUsers: User[]): User[] {
+  const localUsers = getLocalUsersList();
+  const deletedList = getDeletedUserIds();
+  const userMap = new Map<string, User>();
+  for (const u of serverUsers) {
+    if (!u) continue;
+    const emailKey = (u.email || '').toLowerCase();
+    if (deletedList.includes(u.id) || (emailKey && deletedList.includes(emailKey))) continue;
+    const key = emailKey || u.id;
+    userMap.set(key, u);
+  }
+  for (const u of localUsers) {
+    if (!u) continue;
+    const emailKey = (u.email || '').toLowerCase();
+    if (deletedList.includes(u.id) || (emailKey && deletedList.includes(emailKey))) continue;
+    const key = emailKey || u.id;
+    const existing = userMap.get(key);
+    userMap.set(key, existing ? { ...existing, ...u } : u);
+  }
+  return Array.from(userMap.values());
+}
+
+function applyLocalOverridesToUnit(unit: HospitalUnit, unitOverride?: Partial<HospitalUnit>): HospitalUnit {
+  const ov = unitOverride || getLocalUnitOverrides()[unit.id];
+  const mergedUnit: HospitalUnit = ov
+    ? {
+        ...unit,
+        ...ov,
+        bottlenecks: (unit.bottlenecks && unit.bottlenecks.length > 0) ? unit.bottlenecks : (ov.bottlenecks || []),
+      }
+    : { ...unit };
+
+  if (serverPersistentStore !== true) {
+    const bStore = getLocalBottleneckOverrides();
+    const deletedSet = new Set(bStore.deleted);
+    const baseList = Array.isArray(mergedUnit.bottlenecks) ? mergedUnit.bottlenecks : [];
+    const byId = new Map<string, Bottleneck>();
+    for (const b of baseList) {
+      if (b && b.id && !deletedSet.has(b.id)) {
+        byId.set(b.id, b);
+      }
+    }
+    for (const up of Object.values(bStore.upserted)) {
+      if (up && up.id && up.unitId === mergedUnit.id && !deletedSet.has(up.id)) {
+        byId.set(up.id, { ...(byId.get(up.id) || {}), ...up });
+      }
+    }
+    mergedUnit.bottlenecks = Array.from(byId.values());
+  }
+  return mergedUnit;
+}
 
 function getLocalUnitOverrides(): Record<string, Partial<HospitalUnit>> {
   try {
@@ -175,11 +283,26 @@ export const api = {
         body: JSON.stringify({ identifier, email: cleanKey, empId: identifier, password })
       });
       if (data && data.token && data.user) {
+        let resolvedUser = data.user;
+        if (serverPersistentStore !== true) {
+          const emailLower = (resolvedUser.email || '').toLowerCase();
+          const deleted = getDeletedUserIds();
+          if (deleted.includes(resolvedUser.id) || (emailLower && deleted.includes(emailLower))) {
+            throw new Error('User account has been removed by Super Admin');
+          }
+          const localOverride = getLocalUsersList().find(
+            (u) => u.id === resolvedUser.id || (emailLower && (u.email || '').toLowerCase() === emailLower)
+          );
+          if (localOverride) {
+            resolvedUser = { ...resolvedUser, ...localOverride };
+          }
+        }
+        const sessionData = { ...data, user: resolvedUser };
         try {
-          localStorage.setItem('sankara_auth_token', data.token);
-          localStorage.setItem('sankara_auth_user', JSON.stringify(data.user));
+          localStorage.setItem('sankara_auth_token', sessionData.token);
+          localStorage.setItem('sankara_auth_user', JSON.stringify(sessionData.user));
         } catch (_) { }
-        return data;
+        return sessionData;
       }
     } catch (err: any) {
       if (err.message && err.message.includes('Invalid password')) {
@@ -229,8 +352,25 @@ export const api = {
 
   getCurrentUser: async (): Promise<User> => {
     try {
-      return await fetchJson<User>('/auth/me');
-    } catch (_) {
+      let user = await fetchJson<User>('/auth/me');
+      if (serverPersistentStore === false && user) {
+        const emailLower = (user.email || '').toLowerCase();
+        const deleted = getDeletedUserIds();
+        if (deleted.includes(user.id) || (emailLower && deleted.includes(emailLower))) {
+          throw new Error('User not found');
+        }
+        const localOverride = getLocalUsersList().find(
+          (u) => u.id === user.id || (emailLower && (u.email || '').toLowerCase() === emailLower)
+        );
+        if (localOverride) {
+          user = { ...user, ...localOverride };
+        }
+      }
+      return user;
+    } catch (err: any) {
+      if (err?.message && (err.message.includes('401') || err.message.includes('404') || err.message.includes('User not found'))) {
+        throw err;
+      }
       const activeRaw = localStorage.getItem('sankara_auth_user');
       if (activeRaw) {
         return JSON.parse(activeRaw);
@@ -259,32 +399,20 @@ export const api = {
   getUsers: async (): Promise<User[]> => {
     try {
       const serverUsers = await fetchJson<User[]>('/users');
-      // Server (PostgreSQL + OpEx sync) is source of truth when online; clean stale deleted/override cache
-      try {
-        localStorage.removeItem(USERS_OVERRIDE_KEY);
-        localStorage.removeItem(DELETED_USERS_KEY);
-      } catch (_) { }
-      return Array.isArray(serverUsers) ? serverUsers : [];
+      const list = Array.isArray(serverUsers) ? serverUsers : [];
+      if (serverPersistentStore === true) {
+        // Real PostgreSQL backend confirmed: PostgreSQL is single source of truth
+        try {
+          localStorage.removeItem(USERS_OVERRIDE_KEY);
+          localStorage.removeItem(DELETED_USERS_KEY);
+        } catch (_) { }
+        return list;
+      }
+      // Ephemeral cloud-edge backend (no PostgreSQL configured): keep & merge browser overrides across refreshes
+      return mergeUsersWithLocalOverrides(list);
     } catch (err) {
       console.warn('Network getUsers failed, falling back to local cache');
-      const serverUsers = INITIAL_USERS as User[];
-      const localUsers = getLocalUsersList();
-      const deletedList = getDeletedUserIds();
-      const userMap = new Map<string, User>();
-      for (const u of serverUsers) {
-        if (!deletedList.includes(u.id) && !deletedList.includes((u.email || '').toLowerCase())) {
-          const key = u.email ? u.email.toLowerCase() : u.id;
-          userMap.set(key, u);
-        }
-      }
-      for (const u of localUsers) {
-        if (!deletedList.includes(u.id) && !deletedList.includes((u.email || '').toLowerCase())) {
-          const key = u.email ? u.email.toLowerCase() : u.id;
-          const existing = userMap.get(key);
-          userMap.set(key, { ...(existing || {}), ...u });
-        }
-      }
-      return Array.from(userMap.values());
+      return mergeUsersWithLocalOverrides(INITIAL_USERS as User[]);
     }
   },
 
@@ -319,6 +447,10 @@ export const api = {
         body: JSON.stringify(userData)
       });
       if (res && res.id) {
+        if (serverPersistentStore !== true) {
+          unmarkUserAsDeleted(res.id, res.email || userEmail);
+          saveLocalUserRecord(res);
+        }
         return res;
       }
     } catch (err: any) {
@@ -405,15 +537,7 @@ export const api = {
   },
 
   deleteUser: async (id: string, email?: string): Promise<{ success: boolean; deletedId: string }> => {
-    try {
-      const qs = email ? `?email=${encodeURIComponent(email)}` : '';
-      return await fetchJson<{ success: boolean; deletedId: string }>(`/users/${encodeURIComponent(id)}${qs}`, {
-        method: 'DELETE'
-      });
-    } catch (err: any) {
-      if (err?.status && err.status >= 400 && err.status < 500) {
-        throw err;
-      }
+    const syncLocalDelete = () => {
       try {
         const local = getLocalUsersList().filter(
           u => u.id !== id && (email ? (u.email || '').toLowerCase() !== email.toLowerCase() : true)
@@ -421,15 +545,37 @@ export const api = {
         localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
         markUserAsDeleted(id, email);
       } catch (_) { }
+    };
+    try {
+      const qs = email ? `?email=${encodeURIComponent(email)}` : '';
+      const res = await fetchJson<{ success: boolean; deletedId: string }>(`/users/${encodeURIComponent(id)}${qs}`, {
+        method: 'DELETE'
+      });
+      if (serverPersistentStore !== true) {
+        syncLocalDelete();
+      }
+      return res;
+    } catch (err: any) {
+      if (err?.status && err.status >= 400 && err.status < 500) {
+        throw err;
+      }
+      syncLocalDelete();
       return { success: true, deletedId: id };
     }
   },
 
   resetUserPassword: async (id: string, newPassword?: string): Promise<{ success: boolean; message: string }> => {
-    return fetchJson<{ success: boolean; message: string }>(`/users/${encodeURIComponent(id)}/reset-password`, {
+    const res = await fetchJson<{ success: boolean; message: string }>(`/users/${encodeURIComponent(id)}/reset-password`, {
       method: 'POST',
       body: JSON.stringify(newPassword ? { newPassword } : {})
     });
+    if (serverPersistentStore !== true && newPassword) {
+      const existing = getLocalUsersList().find(u => u.id === id) || (INITIAL_USERS as User[]).find(u => u.id === id);
+      if (existing) {
+        saveLocalUserRecord({ ...existing, password: newPassword });
+      }
+    }
+    return res;
   },
 
   // Health & DB Connection Status
@@ -481,23 +627,22 @@ export const api = {
         units = INITIAL_UNITS;
       }
     }
+    if (serverPersistentStore === true) {
+      try {
+        localStorage.removeItem(UNITS_OVERRIDE_KEY);
+        localStorage.removeItem(BOTTLENECK_OVERRIDES_KEY);
+      } catch (_) { }
+      return units;
+    }
     const overrides = getLocalUnitOverrides();
-    return units.map((u) => {
-      const ov = overrides[u.id];
-      if (!ov) return u;
-      return {
-        ...u,
-        ...ov,
-        bottlenecks: (u.bottlenecks && u.bottlenecks.length > 0) ? u.bottlenecks : (ov.bottlenecks || [])
-      };
-    });
+    return units.map((u) => applyLocalOverridesToUnit(u, overrides[u.id]));
   },
 
   getUnit: async (id: string): Promise<HospitalUnit> => {
     try {
       const unit = await fetchJson<HospitalUnit>(`/units/${id}`);
-      const ov = getLocalUnitOverrides()[id];
-      return ov ? { ...unit, ...ov } : unit;
+      if (serverPersistentStore === true) return unit;
+      return applyLocalOverridesToUnit(unit, getLocalUnitOverrides()[id]);
     } catch (err) {
       const units = await api.getUnits();
       return units.find(u => u.id === id) || INITIAL_UNITS[0];
@@ -602,10 +747,14 @@ export const api = {
     raisedByRole?: string;
     raisedDate?: string;
   }): Promise<Bottleneck> => {
-    return fetchJson<Bottleneck>('/bottlenecks', {
+    const created = await fetchJson<Bottleneck>('/bottlenecks', {
       method: 'POST',
       body: JSON.stringify(data)
     });
+    if (created && created.id && serverPersistentStore !== true) {
+      saveLocalBottleneckOverride({ ...created, unitId: created.unitId || data.unitId });
+    }
+    return created;
   },
 
   updateBottleneck: async (
@@ -626,15 +775,19 @@ export const api = {
     }
 
     try {
-      return await fetchJson<Bottleneck>(`/bottlenecks/${id}`, {
+      const updated = await fetchJson<Bottleneck>(`/bottlenecks/${id}`, {
         method: 'PUT',
         timeoutMs: 60000,
         body: JSON.stringify({ ...updates, unitId })
       });
+      if (updated && updated.id && serverPersistentStore !== true) {
+        saveLocalBottleneckOverride({ ...updated, unitId: updated.unitId || unitId });
+      }
+      return updated;
     } catch (err: any) {
       console.warn(`[updateBottleneck WAN fallback] Syncing locally for ${id}:`, err.message);
       // Fallback local update so Jaipur and remote units never lose their work
-      return {
+      const localFallback = {
         id,
         unitId,
         title: updates.title || 'Operational Bottleneck',
@@ -645,16 +798,22 @@ export const api = {
         ...updates,
         lastUpdated: updates.lastUpdated || new Date().toISOString().split('T')[0]
       } as Bottleneck;
+      saveLocalBottleneckOverride(localFallback);
+      return localFallback;
     }
   },
 
   deleteBottleneck: async (id: string, userRole?: string): Promise<{ success: boolean; deletedId: string; unitId: string }> => {
-    return fetchJson<{ success: boolean; deletedId: string; unitId: string }>(
+    const res = await fetchJson<{ success: boolean; deletedId: string; unitId: string }>(
       `/bottlenecks/${id}${userRole ? `?userRole=${encodeURIComponent(userRole)}` : ''}`,
       {
         method: 'DELETE'
       }
     );
+    if (serverPersistentStore !== true) {
+      markBottleneckDeleted(id);
+    }
+    return res;
   },
 
   addComment: async (bottleneckId: string, commentData: {
@@ -664,10 +823,14 @@ export const api = {
     message: string;
   }): Promise<Bottleneck> => {
     try {
-      return await fetchJson<Bottleneck>(`/bottlenecks/${bottleneckId}/comments`, {
+      const updated = await fetchJson<Bottleneck>(`/bottlenecks/${bottleneckId}/comments`, {
         method: 'POST',
         body: JSON.stringify(commentData)
       });
+      if (updated && updated.id && serverPersistentStore !== true) {
+        saveLocalBottleneckOverride(updated);
+      }
+      return updated;
     } catch (err: any) {
       console.warn('Backend addComment fallback:', err.message);
       const newComment = {
@@ -932,6 +1095,7 @@ export const api = {
       localStorage.removeItem(UNITS_OVERRIDE_KEY);
       localStorage.removeItem(USERS_OVERRIDE_KEY);
       localStorage.removeItem(DELETED_USERS_KEY);
+      localStorage.removeItem(BOTTLENECK_OVERRIDES_KEY);
       localStorage.removeItem('sankara_local_categories_v1');
       localStorage.removeItem('sankara_local_depts_v1');
       localStorage.removeItem('sankara_offline_bottlenecks');

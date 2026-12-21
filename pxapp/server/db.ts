@@ -1059,18 +1059,12 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
     await client.query('COMMIT');
     console.log('[Postgres] Tables units, users, bottlenecks, audit_logs verified & migrated.');
 
-    // Seed units
+    // Seed initial units once without overwriting admin-edited unit heads, CMOs, or names on restart
     for (const unit of SANKARA_INITIAL_UNITS) {
       await client.query(
         `INSERT INTO units (id, name, city, state, cmo, unit_head, is_assessed, established_year, bed_capacity, contact_head)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (id) DO UPDATE SET
-           name = EXCLUDED.name,
-           city = EXCLUDED.city,
-           state = EXCLUDED.state,
-           cmo = EXCLUDED.cmo,
-           unit_head = EXCLUDED.unit_head,
-           contact_head = EXCLUDED.contact_head`,
+         ON CONFLICT (id) DO NOTHING`,
         [unit.id, unit.name, unit.city, unit.state, unit.cmo, unit.unit_head, unit.is_assessed, unit.established_year, unit.bed_capacity, unit.unit_head]
       );
     }
@@ -1094,34 +1088,22 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
          )
     `);
 
-    // Seed canonical users (upsert on unique email and fix legacy dummy EMP IDs/names while preserving custom passwords)
+    // Seed initial canonical users once without overwriting Super Admin edits on restart/cold-start
     for (const u of SANKARA_INITIAL_USERS) {
       await client.query(
         `INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (email) DO UPDATE SET
-           name = EXCLUDED.name,
-           emp_id = EXCLUDED.emp_id,
-           role = EXCLUDED.role,
-           unit_id = COALESCE(EXCLUDED.unit_id, users.unit_id),
-           designation = EXCLUDED.designation,
-           avatar_initials = EXCLUDED.avatar_initials`,
+         ON CONFLICT (email) DO NOTHING`,
         [u.id, u.name, u.email, u.emp_id, u.password, u.role, u.unit_id, (u as any).zone_id || null, (u as any).department || null, u.designation, u.avatar_initials, (u as any).app_access || 'both']
       );
     }
 
-    // Seed default unit employees
+    // Seed default unit employees once without overwriting edits
     for (const emp of SANKARA_INITIAL_UNIT_EMPLOYEES) {
       await client.query(
         `INSERT INTO unit_employees (id, name, email, unit_id, department, designation, status)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (id) DO UPDATE SET
-           name = EXCLUDED.name,
-           email = EXCLUDED.email,
-           unit_id = EXCLUDED.unit_id,
-           department = EXCLUDED.department,
-           designation = EXCLUDED.designation,
-           status = EXCLUDED.status`,
+         ON CONFLICT (id) DO NOTHING`,
         [emp.id, emp.name, emp.email, emp.unit_id, emp.department, emp.designation, emp.status]
       );
     }
