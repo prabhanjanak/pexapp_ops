@@ -1014,7 +1014,7 @@ export const api = {
     });
   },
 
-  getCredentials: async (passcode: string): Promise<{ smtp: any; system: any }> => {
+  getCredentials: async (passcode: string): Promise<{ smtp: any; notifications?: any; system: any }> => {
     return fetchJson(`/admin/credentials?passcode=${encodeURIComponent(passcode)}`, {
       headers: {
         'x-admin-passcode': passcode
@@ -1022,10 +1022,10 @@ export const api = {
     });
   },
 
-  saveCredentials: async (passcode: string, smtp: any, userEmail?: string): Promise<{ success: boolean; message: string; smtp: any }> => {
+  saveCredentials: async (passcode: string, smtp: any, userEmail?: string, notifications?: any): Promise<{ success: boolean; message: string; smtp: any; notifications?: any }> => {
     return fetchJson('/admin/credentials', {
       method: 'POST',
-      body: JSON.stringify({ passcode, smtp, userEmail })
+      body: JSON.stringify({ passcode, smtp, userEmail, notifications })
     });
   },
 

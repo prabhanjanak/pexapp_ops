@@ -110,7 +110,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       establishedYear: new Date().getFullYear(),
       bedCapacity: 100,
       unitHeadName: 'To be assigned',
-      unitHeadEmail: `unithead.${newUnitCode.toLowerCase()}@sankaraeye.com`,
+      unitHeadEmail: '',
       zones: {
         'Zone 1': ['Registration & OPD Reception', 'Doctor Examination Rooms', 'Pharmacy Counter'],
         'Zone 2': ['Inpatient Ward', 'Nursing Station', 'Housekeeping Store'],

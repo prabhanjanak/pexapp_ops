@@ -1632,24 +1632,16 @@
             </button>
           </div>
 
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[10.5px] text-slate-600">IT Support &amp; Password Reset (Super Admin governed):</span>
-            <button type="button" onclick="requestSuperAdminPwdHelp()" class="text-[10.5px] font-bold text-[#0F4C5C] hover:text-[#D96B0C] hover:underline transition shrink-0">
-              Refresh Link
-            </button>
-          </div>
-
-          <div id="superadmin-contact-reveal" class="rounded-lg bg-white border border-teal-200 p-2 text-[10.5px] text-slate-700 space-y-1">
-            <div><span class="font-bold text-slate-500">To:</span> <a id="sa-revealed-email-link" href="mailto:is.support@sankaraeye.com?cc=saurabhrai@sankaraeye.com&subject=Login%20%2F%20Password%20Reset%20Request" class="font-extrabold text-[#0F4C5C] hover:underline">is.support@sankaraeye.com</a></div>
-            <div><span class="font-bold text-slate-500">CC:</span> <span id="sa-revealed-cc-text" class="font-semibold text-slate-700">saurabhrai@sankaraeye.com</span></div>
-          </div>
+          <p class="text-[10.5px] text-slate-600 leading-relaxed">
+            Use OTP verification below to reset your password via official SMTP mail, or request a Super Admin password reset ticket.
+          </p>
 
           <div class="space-y-1.5 pt-0.5">
             <button type="button" onclick="sendForgotPwdOtpSmtp()" class="w-full bg-[#D96B0C] hover:bg-[#b85808] text-white font-bold text-[10.5px] py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-key"></i><span>Send Reset OTP via Email (SMTP)</span>
             </button>
             <button type="button" onclick="submitForgotPwdRequest()" class="w-full bg-[#0F4C5C] hover:bg-[#0b3a46] text-white font-bold text-[10.5px] py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
-              <i class="fa-solid fa-envelope-circle-check"></i><span>Log Reset Ticket &amp; Email IT Support</span>
+              <i class="fa-solid fa-envelope-circle-check"></i><span>Log Reset Ticket for Super Admin</span>
             </button>
           </div>
 
@@ -6784,57 +6776,15 @@ function toggleForgotPwdHelp(forceOpen) {
   const shouldOpen = typeof forceOpen === 'boolean' ? forceOpen : panel.classList.contains('hidden');
   panel.classList.toggle('hidden', !shouldOpen);
 
-  if (shouldOpen) {
-    requestSuperAdminPwdHelp();
-  } else if (statusEl) {
+  if (!shouldOpen && statusEl) {
     statusEl.textContent = '';
     statusEl.classList.add('hidden');
-  }
-}
-
-function requestSuperAdminPwdHelp() {
-  const entered = (document.getElementById('login-email')?.value || '').trim();
-  const statusEl = document.getElementById('forgot-pwd-status');
-  const revealBox = document.getElementById('superadmin-contact-reveal');
-  const emailLink = document.getElementById('sa-revealed-email-link');
-  const ccText = document.getElementById('sa-revealed-cc-text');
-  const { primary, cc } = getSuperAdminContactEmails();
-  const targetLabel = entered || 'Unidentified User';
-
-  const subj = encodeURIComponent(`Login / Password Assistance - ${targetLabel}`);
-  const body = encodeURIComponent(`Dear Super Admin,
-
-Please assist with login / password access for: ${targetLabel}.
-
-Regards`);
-  const mailHref = `mailto:${encodeURIComponent(primary)}?${cc ? `cc=${encodeURIComponent(cc)}&` : ''}subject=${subj}&body=${body}`;
-
-  if (emailLink) {
-    emailLink.textContent = primary;
-    emailLink.href = mailHref;
-  }
-  if (ccText) ccText.textContent = cc || 'None';
-  if (revealBox) revealBox.classList.remove('hidden');
-
-  logAuditEvent({
-    action: 'PASSWORD_RESET_REQUESTED',
-    category: 'AUTH_SSO',
-    details: `Login / password reset assistance requested for "${targetLabel}" — routed to Super Admin (${primary}${cc ? ', CC: ' + cc : ''}).`,
-    target: targetLabel,
-    severity: 'WARNING'
-  });
-
-  if (statusEl) {
-    statusEl.className = 'text-[10.5px] font-bold text-teal-800';
-    statusEl.textContent = `Click ${primary} above or click "Log Reset Ticket & Email IT Support" below.`;
-    statusEl.classList.remove('hidden');
   }
 }
 
 function submitForgotPwdRequest() {
   const entered = (document.getElementById('login-email')?.value || '').trim();
   const statusEl = document.getElementById('forgot-pwd-status');
-  const { primary, cc } = getSuperAdminContactEmails();
   const targetLabel = entered || prompt('Enter your Sankara Email or Employee ID for password reset:') || '';
   if (!targetLabel.trim()) return;
   const cleanTarget = targetLabel.trim();
@@ -6843,8 +6793,6 @@ function submitForgotPwdRequest() {
   state.pwdResetRequests.unshift({
     id: reqId,
     userIdentifier: cleanTarget,
-    routedTo: primary,
-    cc: cc || '',
     requestedAt: new Date().toISOString(),
     status: 'Open'
   });
@@ -6853,19 +6801,15 @@ function submitForgotPwdRequest() {
   logAuditEvent({
     action: 'PASSWORD_RESET_TICKET_LOGGED',
     category: 'AUTH_SSO',
-    details: `In-app password reset ticket ${reqId} logged for "${cleanTarget}" and routed to ${primary}${cc ? ' (CC: ' + cc + ')' : ''}.`,
+    details: `In-app password reset ticket ${reqId} logged for "${cleanTarget}" for Super Admin review.`,
     target: cleanTarget,
     severity: 'WARNING'
   });
   if (statusEl) {
     statusEl.className = 'text-[10.5px] font-bold text-emerald-700';
-    statusEl.textContent = `Reset ticket ${reqId} logged for IT Support (${primary}) & Super Admin.`;
+    statusEl.textContent = `Reset ticket ${reqId} submitted to Super Admin.`;
     statusEl.classList.remove('hidden');
   }
-  const subj = encodeURIComponent(`[${reqId}] Password Reset Request - ${cleanTarget}`);
-  const body = encodeURIComponent(`Dear IT Support & Super Admin,\n\nPlease reset the Sankara Operational Excellence login password for:\nUser / Email / Emp ID: ${cleanTarget}\nTicket ID: ${reqId}\n\nRegards`);
-  const mailHref = `mailto:${encodeURIComponent(primary)}?${cc ? `cc=${encodeURIComponent(cc)}&` : ''}subject=${subj}&body=${body}`;
-  try { window.location.href = mailHref; } catch (e) {}
 }
 
 async function parseApiJsonResponse(resp) {
@@ -7418,8 +7362,28 @@ function sendPlatformNotification() {
       return false;
     }).map(u => u.email);
     if (recipients.length > 0) {
-      const mailHref = `mailto:?bcc=${encodeURIComponent(recipients.join(','))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
-      try { window.location.href = mailHref; } catch (e) {}
+      if (isHttpServerRuntime()) {
+        fetch(getAppApiUrl('api/notify-email'), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            eventType: 'BROADCAST',
+            subject,
+            message,
+            priority,
+            recipients,
+            actorName: state.currentUser ? `${state.currentUser.fname || ''} ${state.currentUser.lname || ''}`.trim() : 'Governance Office',
+          }),
+        })
+          .then(r => r.json())
+          .then(d => {
+            if (d && d.ok) showToast(`Email broadcast queued via SMTP to ${recipients.length} recipient(s).`);
+          })
+          .catch(() => {});
+      } else {
+        const mailHref = `mailto:?bcc=${encodeURIComponent(recipients.join(','))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+        try { window.location.href = mailHref; } catch (e) {}
+      }
     }
   }
 
@@ -7427,6 +7391,17 @@ function sendPlatformNotification() {
   document.getElementById('notif-message').value = '';
   showToast('Notification dispatched to selected recipients!');
   switchNotificationsModalTab('inbox');
+}
+
+function dispatchOpExSmtpNotification(eventType, payload) {
+  try {
+    if (!isHttpServerRuntime()) return;
+    fetch(getAppApiUrl('api/notify-email'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ eventType, ...(payload || {}) }),
+    }).catch(() => {});
+  } catch (e) {}
 }
 
 function saveNotificationGovernanceConfig() {
@@ -7872,6 +7847,15 @@ function savePresidentDirective() {
   closeModal('assign-directive-modal');
   renderPlannerBoard();
   updatePlannerNavCount();
+  dispatchOpExSmtpNotification('DIRECTIVE_ASSIGNED', {
+    unitCode: unit,
+    title,
+    owner,
+    status: 'Not Started',
+    priority,
+    due,
+    actorName: issuedByStr,
+  });
   showToast(`Task ${newDirective.plannerId} assigned to ${owner.split('(')[0].trim()} and synced with Planner!`);
 }
 
@@ -8064,6 +8048,17 @@ function updateDirectiveStatusFromModal() {
   closeModal('directive-detail-modal');
   renderPlannerBoard();
   updatePlannerNavCount();
+  if (prevStatus !== newStatus) {
+    dispatchOpExSmtpNotification('DIRECTIVE_STATUS', {
+      unitCode: d.unit || '',
+      title: d.title || '',
+      owner: d.owner || '',
+      status: newStatus,
+      priority: d.priority || '',
+      due: d.due || '',
+      actorName: user ? `${user.fname || ''} ${user.lname || ''}`.trim() : 'Ops Team',
+    });
+  }
   showToast(`Task ${d.plannerId} updated to ${newStatus}.`);
 }
 
@@ -8147,6 +8142,15 @@ function quickVerifyCloseDirective(dirId) {
   saveState(true);
   renderPlannerBoard();
   updatePlannerNavCount();
+  dispatchOpExSmtpNotification('DIRECTIVE_STATUS', {
+    unitCode: d.unit || '',
+    title: d.title || '',
+    owner: d.owner || '',
+    status: 'Closed',
+    priority: d.priority || '',
+    due: d.due || '',
+    actorName: d.closedBy || 'Governance Leader',
+  });
   if (typeof renderReview === 'function' && !document.getElementById('sec-review')?.classList.contains('hidden')) {
     renderReview();
   }
@@ -15675,6 +15679,16 @@ function saveEntry(submitFinal) {
     undoData: { type: 'reports_multi_restore', prevReportsMap: prevReportMap }
   });
 
+  if (submitFinal) {
+    const unitObj = (state.units || []).find(x => x.code === state.unitCode);
+    dispatchOpExSmtpNotification('MONTHLY_ENTRY_SUBMITTED', {
+      unitCode: state.unitCode,
+      unitName: unitObj ? unitObj.name : state.unitCode,
+      month: entryMonth,
+      actorName: state.currentUser ? `${state.currentUser.fname || ''} ${state.currentUser.lname || ''}`.trim() : 'Unit Head',
+      message: `OP: ${r.vol.op[targetIdx] ?? '-'} | IP: ${r.vol.ip[targetIdx] ?? '-'} | GoV: ${r.vol.gov[targetIdx] ?? '-'} | Status: ${r.status}`,
+    });
+  }
   showToast(submitFinal ? `Final Monthly Report for ${entryMonth} submitted!` : `Draft saved for ${entryMonth}.`);
   switchTab('review');
 }
@@ -19836,6 +19850,16 @@ function submitDataCorrectionFlag() {
   updateB6YFlagBadge();
   if (state.tab === 'review') renderReviewFlagsBanner(u.code, state.month);
   if (state.tab === 'discussions') renderDiscussionsSpace();
+  dispatchOpExSmtpNotification('DATA_FLAG_RAISED', {
+    unitCode: u.code,
+    unitName: u.name,
+    month: targetMonth,
+    metricLabel: flagObj.metricLabel,
+    currentVal: currentValStr,
+    suggestedVal,
+    message: comment,
+    actorName: flagObj.flaggedBy,
+  });
   showToast('Added to Data Discussions & notifications!');
 }
 
@@ -20667,6 +20691,15 @@ function resolveCorrectionFlag(flagId) {
   updateB6YFlagBadge();
   renderDiscussionsSpace();
   if (state.tab === 'review') renderReviewFlagsBanner(state.unitCode, state.month);
+  dispatchOpExSmtpNotification('DATA_FLAG_RESOLVED', {
+    unitCode: f.unitCode,
+    unitName: f.unitName || f.unitCode,
+    month: f.month,
+    metricLabel: f.metricLabel || f.metricKey || 'Metric',
+    flaggedByEmail: f.flaggedByEmail || '',
+    message: f.resolutionNote || f.comment || 'Data discussion verified and closed.',
+    actorName: f.resolvedBy,
+  });
   showToast(`Closed discussion ${f.id}.`);
 }
 

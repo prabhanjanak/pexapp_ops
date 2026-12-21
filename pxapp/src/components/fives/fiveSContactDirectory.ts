@@ -30,73 +30,103 @@ export interface FiveSContact {
 
 export const FIVE_S_UNIT_HEAD_DIRECTORY: Record<string, { name: string; email: string; designation: string }> = {
   'CBE': {
-    name: 'Ms. Binitha Harish',
-    email: 'unithead.cbe@sankaraeye.com',
-    designation: 'Unit Head & General Administrator • CBE Hospital'
+    name: 'Binitha Harish',
+    email: 'binitha@sankaraeye.com',
+    designation: 'Unit Head • CBE Hospital'
+  },
+  'CCH': {
+    name: 'Kanmani S',
+    email: 'kanmani@sankaraeye.com',
+    designation: 'Unit Head • Coimbatore RS Puram'
   },
   'BLR': {
-    name: 'Lt. Col. S. Guruprasad (Retd.)',
+    name: 'Guruprasad S',
     email: 'guruprasad@sankaraeye.com',
     designation: 'Unit Head • Bengaluru Hospital'
   },
   'SMG': {
-    name: 'Ms. Gayatri Shantharam',
-    email: 'head.shimoga@sankaraeye.com',
+    name: 'Gayatri Shantharam',
+    email: 'gayatri@sankaraeye.com',
     designation: 'Unit Head • Shivamogga Hospital'
   },
   'KK': {
-    name: 'Mr. Aswathaman R',
-    email: 'head.krishnankoil@sankaraeye.com',
+    name: 'Aswathaman',
+    email: 'aswathaman@sankaraeye.com',
+    designation: 'Unit Head • Krishnankoil Hospital'
+  },
+  'KKL': {
+    name: 'Aswathaman',
+    email: 'aswathaman@sankaraeye.com',
+    designation: 'Unit Head • Krishnankoil Hospital'
+  },
+  'KKVL': {
+    name: 'Aswathaman',
+    email: 'aswathaman@sankaraeye.com',
     designation: 'Unit Head • Krishnankoil Hospital'
   },
   'JPR': {
     name: 'Dr. Nishant Jain',
-    email: 'head.jaipur@sankaraeye.com',
+    email: 'nishant@sankaraeye.com',
     designation: 'Unit Head • Jaipur Hospital'
   },
   'JP': {
     name: 'Dr. Nishant Jain',
-    email: 'head.jaipur@sankaraeye.com',
+    email: 'nishant@sankaraeye.com',
+    designation: 'Unit Head • Jaipur Hospital'
+  },
+  'JAI': {
+    name: 'Dr. Nishant Jain',
+    email: 'nishant@sankaraeye.com',
     designation: 'Unit Head • Jaipur Hospital'
   },
   'LDH': {
-    name: 'Dr. Manoj Gupta',
-    email: 'head.ludhiana@sankaraeye.com',
+    name: 'Jaspreet Singh',
+    email: 'is.ldh@sankaraeye.com',
     designation: 'Unit Head • Ludhiana Hospital'
   },
   'IND': {
-    name: 'Dr. Rituraj Sharma',
-    email: 'head.indore@sankaraeye.com',
+    name: 'Dr. Kamender Kumar Singh',
+    email: 'drkamendersingh@sankaraeye.com',
     designation: 'Unit Head • Indore Hospital'
   },
   'GNT': {
-    name: 'Ms. Tripura / Ms. Madhavi',
-    email: 'head.guntur@sankaraeye.com',
+    name: 'Tripura Ch',
+    email: 'tripura@sankaraeye.com',
     designation: 'Unit Head • Guntur Hospital'
   },
   'AND': {
-    name: 'Col. Sudeepkumar D. Mehta (Retd.)',
-    email: 'head.anand@sankaraeye.com',
+    name: 'Sudeep Mehta',
+    email: 'sudeepmehta@sankaraeye.com',
     designation: 'Unit Head • Anand Hospital'
   },
   'KNP': {
-    name: 'Dr. Rahul Singh',
-    email: 'head.kanpur@sankaraeye.com',
+    name: 'Dr Rahul K Singh',
+    email: 'rahulsingh@sankaraeye.com',
+    designation: 'Unit Head • Kanpur Hospital'
+  },
+  'KAN': {
+    name: 'Dr Rahul K Singh',
+    email: 'rahulsingh@sankaraeye.com',
     designation: 'Unit Head • Kanpur Hospital'
   },
   'PNV': {
     name: 'Dr. Rajesh Kapse',
-    email: 'head.panvel@sankaraeye.com',
+    email: 'rajeshkapse@sankaraeye.com',
+    designation: 'Unit Head • Panvel Hospital'
+  },
+  'PVL': {
+    name: 'Dr. Rajesh Kapse',
+    email: 'rajeshkapse@sankaraeye.com',
     designation: 'Unit Head • Panvel Hospital'
   },
   'HYD': {
-    name: 'Mr. Gannamraju Viswamohan',
-    email: 'head.hyderabad@sankaraeye.com',
+    name: 'Srinivasa Rao Pokala',
+    email: 'srinivas@sankaraeye.com',
     designation: 'Unit Head • Hyderabad Hospital'
   },
   'VNS': {
-    name: 'Lt. Col. (Dr.) Bharat Singh',
-    email: 'head.varanasi@sankaraeye.com',
+    name: 'Dr. Bharat Singh',
+    email: 'bharatsingh@sankaraeye.com',
     designation: 'Unit Head • Varanasi Hospital'
   }
 };
@@ -1720,11 +1750,11 @@ export const INITIAL_FIVE_S_CONTACTS: FiveSContact[] = [
     unitName: 'Sankara Eye Hospital Indore',
     zoneName: 'Zone 1',
     zoneInchargeName: 'Dr. Rituraj Sharma',
-    zoneInchargeEmail: 'head.indore@sankaraeye.com',
+    zoneInchargeEmail: 'drkamendersingh@sankaraeye.com',
     zoneInchargeDesignation: 'Unit Head / Zone 1 Lead',
     departmentName: 'Registration & Waiting Lounges',
     deptInchargeName: 'Registration In-Charge',
-    deptInchargeEmail: 'head.indore@sankaraeye.com',
+    deptInchargeEmail: 'drkamendersingh@sankaraeye.com',
     deptInchargeDesignation: 'Supervisor'
   },
   {
@@ -1733,11 +1763,11 @@ export const INITIAL_FIVE_S_CONTACTS: FiveSContact[] = [
     unitName: 'Sankara Eye Hospital Indore',
     zoneName: 'Zone 2',
     zoneInchargeName: 'Nursing Supervisor Indore',
-    zoneInchargeEmail: 'head.indore@sankaraeye.com',
+    zoneInchargeEmail: 'drkamendersingh@sankaraeye.com',
     zoneInchargeDesignation: 'Ward Lead',
     departmentName: 'Inpatient Wards & Daycare',
     deptInchargeName: 'Ward In-Charge',
-    deptInchargeEmail: 'head.indore@sankaraeye.com',
+    deptInchargeEmail: 'drkamendersingh@sankaraeye.com',
     deptInchargeDesignation: 'Nurse In-Charge'
   },
   {
@@ -1746,11 +1776,11 @@ export const INITIAL_FIVE_S_CONTACTS: FiveSContact[] = [
     unitName: 'Sankara Eye Hospital Indore',
     zoneName: 'Zone 3',
     zoneInchargeName: 'OT Coordinator Indore',
-    zoneInchargeEmail: 'head.indore@sankaraeye.com',
+    zoneInchargeEmail: 'drkamendersingh@sankaraeye.com',
     zoneInchargeDesignation: 'OT Supervisor',
     departmentName: 'Operation Theatre & Recovery',
     deptInchargeName: 'OT In-Charge',
-    deptInchargeEmail: 'head.indore@sankaraeye.com',
+    deptInchargeEmail: 'drkamendersingh@sankaraeye.com',
     deptInchargeDesignation: 'Chief OT Technician'
   },
   {
@@ -1759,11 +1789,11 @@ export const INITIAL_FIVE_S_CONTACTS: FiveSContact[] = [
     unitName: 'Sankara Eye Hospital Indore',
     zoneName: 'Zone 4',
     zoneInchargeName: 'Facility Manager Indore',
-    zoneInchargeEmail: 'head.indore@sankaraeye.com',
+    zoneInchargeEmail: 'drkamendersingh@sankaraeye.com',
     zoneInchargeDesignation: 'Facility Lead',
     departmentName: 'Engineering & Biomedical',
     deptInchargeName: 'Engineering Lead',
-    deptInchargeEmail: 'head.indore@sankaraeye.com',
+    deptInchargeEmail: 'drkamendersingh@sankaraeye.com',
     deptInchargeDesignation: 'Lead Technician'
   }
 ];
@@ -1808,7 +1838,7 @@ export function resolveFiveSRecipients(
   // Unit Head details
   const uh = FIVE_S_UNIT_HEAD_DIRECTORY[normalizedUnit] || {
     name: 'Unit Head',
-    email: `unithead.${normalizedUnit.toLowerCase()}@sankaraeye.com`,
+    email: 'is.support@sankaraeye.com',
     designation: 'Hospital Unit Head'
   };
 

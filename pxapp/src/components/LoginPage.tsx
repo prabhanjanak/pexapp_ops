@@ -26,7 +26,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const [loading, setLoading] = useState(false);
   const [isShaking, setIsShaking] = useState(false);
   const [showForgotHelp, setShowForgotHelp] = useState(false);
-  const [revealedHelp, setRevealedHelp] = useState(false);
 
   const emailInputRef = useRef<HTMLInputElement>(null);
 
@@ -93,13 +92,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       setLoading(false);
     }
   };
-
-  const targetMailLabel = identifier.trim() || 'Unidentified User';
-  const mailHref = `mailto:is.support@sankaraeye.com?cc=saurabhrai@sankaraeye.com&subject=${encodeURIComponent(
-    `Login / Password Assistance - ${targetMailLabel}`
-  )}&body=${encodeURIComponent(
-    `Dear Super Admin,\n\nPlease assist with login / password access for: ${targetMailLabel}.\n\nRegards`
-  )}`;
 
   return (
     <div
@@ -324,11 +316,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <div className="pt-1 flex items-center justify-between">
               <button
                 type="button"
-                onClick={() => {
-                  const next = !showForgotHelp;
-                  setShowForgotHelp(next);
-                  if (next) setRevealedHelp(true);
-                }}
+                onClick={() => setShowForgotHelp(!showForgotHelp)}
                 className="text-[11px] font-semibold text-[#D96B0C] hover:text-[#0F4C5C] hover:underline transition cursor-pointer"
               >
                 Forgot password?
@@ -336,9 +324,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <span className="text-[10px] text-slate-400 font-medium">Super Admin assistance</span>
             </div>
 
-            {/* Super Admin Assistance Panel */}
+            {/* Super Admin Assistance Panel (No email or CC exposed on login page) */}
             {showForgotHelp && (
-              <div className="rounded-xl bg-teal-50/70 border border-teal-200/80 p-3 text-[11px] text-slate-700 space-y-2">
+              <div className="rounded-xl bg-teal-50/70 border border-teal-200/80 p-3 text-[11px] text-slate-700 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="font-bold text-[#0F4C5C] flex items-center gap-1.5">
                     <LifeBuoy className="w-3.5 h-3.5" />
@@ -353,41 +341,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   </button>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10.5px] text-slate-600">
-                    Contact Super Admin to reset your password:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setRevealedHelp(true)}
-                    className="text-[10.5px] font-bold text-[#0F4C5C] hover:text-[#D96B0C] hover:underline transition shrink-0 cursor-pointer"
-                  >
-                    Reveal Contact
-                  </button>
-                </div>
-
-                {revealedHelp && (
-                  <>
-                    <div className="rounded-lg bg-white border border-teal-200 p-2 text-[10.5px] text-slate-700 space-y-1">
-                      <div>
-                        <span className="font-bold text-slate-500">To:</span>{' '}
-                        <a
-                          href={mailHref}
-                          className="font-extrabold text-[#0F4C5C] hover:underline"
-                        >
-                          is.support@sankaraeye.com
-                        </a>
-                      </div>
-                      <div>
-                        <span className="font-bold text-slate-500">CC:</span>{' '}
-                        <span className="font-semibold text-slate-700">saurabhrai@sankaraeye.com</span>
-                      </div>
-                    </div>
-                    <div className="text-[10.5px] font-bold text-teal-800 leading-snug">
-                      Click the email address above to contact Super Admin for password reset.
-                    </div>
-                  </>
-                )}
+                <p className="text-[10.5px] text-slate-600 leading-relaxed">
+                  Please contact your Hospital System Administrator or Super Admin team to reset or verify your workspace password.
+                </p>
               </div>
             )}
           </form>

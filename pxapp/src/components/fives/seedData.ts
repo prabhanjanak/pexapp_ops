@@ -8,8 +8,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Tamil Nadu',
     establishedYear: 1977,
     bedCapacity: 250,
-    unitHeadName: 'Ms. Binitha Harish',
-    unitHeadEmail: 'unithead.cbe@sankaraeye.com',
+    unitHeadName: 'Binitha Harish',
+    unitHeadEmail: 'binitha@sankaraeye.com',
     zones: {
       'Zone 1': [
         'Registration area',
@@ -64,8 +64,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Karnataka',
     establishedYear: 2008,
     bedCapacity: 150,
-    unitHeadName: 'Lt. Col. S. Guruprasad (Retd.)',
-    unitHeadEmail: 'unithead.blr@sankaraeye.com',
+    unitHeadName: 'Guruprasad S',
+    unitHeadEmail: 'guruprasad@sankaraeye.com',
     zones: {
       'Zone 1': [
         'Registration area',
@@ -155,8 +155,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Tamil Nadu',
     establishedYear: 1985,
     bedCapacity: 80,
-    unitHeadName: 'Ms. Kanmani S',
-    unitHeadEmail: 'unithead.cch@sankaraeye.com',
+    unitHeadName: 'Kanmani S',
+    unitHeadEmail: 'kanmani@sankaraeye.com',
     zones: {
       'Zone 1': ['Registration & Triage', 'Refraction suites', 'Consultant OPD Rooms', 'Pharmacy & Optical Store', 'Admin Desk'],
       'Zone 2': ['Daycare Ward', 'Minor Procedure Room', 'Diagnostics (OCT/Perimetry)', 'Staff Station'],
@@ -170,8 +170,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Andhra Pradesh',
     establishedYear: 2014,
     bedCapacity: 115,
-    unitHeadName: 'Ms. Tripura / Ms. Madhavi Machavarapu',
-    unitHeadEmail: 'unithead.gtr@sankaraeye.com',
+    unitHeadName: 'Tripura Ch / Madhavi Machavarapu',
+    unitHeadEmail: 'tripura@sankaraeye.com',
     zones: {
       'Zone 1': ['Main Reception Desk', 'Refraction Cubicles', 'Doctor OPD Chambers', 'Pharmacy Counter', 'Patient Lounge'],
       'Zone 2': ['Community Outreach Ward', 'General Lab & Phlebotomy', 'Cafeteria & Dining', 'Housekeeping Supplies'],
@@ -186,8 +186,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Karnataka',
     establishedYear: 2011,
     bedCapacity: 100,
-    unitHeadName: 'Ms. Gayatri Shantharam',
-    unitHeadEmail: 'unithead.shm@sankaraeye.com',
+    unitHeadName: 'Gayatri Shantharam',
+    unitHeadEmail: 'gayatri@sankaraeye.com',
     zones: {
       'Zone 1': ['OPD Lounge & Refraction', 'Doctor Consultation Suites', 'Optical Dispensary & Billing'],
       'Zone 2': ['Inpatient Wards', 'Community Care Block', 'Laboratory & Sample Area'],
@@ -202,8 +202,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Gujarat',
     establishedYear: 2017,
     bedCapacity: 100,
-    unitHeadName: 'Col. Sudeepkumar D. Mehta (Retd.)',
-    unitHeadEmail: 'unithead.and@sankaraeye.com',
+    unitHeadName: 'Sudeep Mehta',
+    unitHeadEmail: 'sudeepmehta@sankaraeye.com',
     zones: {
       'Zone 1': ['Welcome Lobby & Reception', 'Refraction Unit', 'Doctor Examination Rooms', 'Pharmacy & Optical'],
       'Zone 2': ['Outpatient Diagnostics (FFA/OCT)', 'Community Screening Hall', 'Catering & Dining Lounge'],
@@ -218,8 +218,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Punjab',
     establishedYear: 2012,
     bedCapacity: 100,
-    unitHeadName: 'Mr. Ravinder Pal Singh',
-    unitHeadEmail: 'unithead.ldh@sankaraeye.com',
+    unitHeadName: 'Jaspreet Singh',
+    unitHeadEmail: 'is.ldh@sankaraeye.com',
     zones: {
       'Zone 1': ['Main Lobby & Billing Desks', 'Refraction & Visual Acuity Lounges', 'Consultation Chambers'],
       'Zone 2': ['Community Wards & Outreach Desk', 'Clinical Pathology & Micro Lab', 'Cafeteria'],
@@ -234,8 +234,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Maharashtra',
     establishedYear: 2019,
     bedCapacity: 120,
-    unitHeadName: 'Dr. Vivek Sharma',
-    unitHeadEmail: 'unithead.pnv@sankaraeye.com',
+    unitHeadName: 'Dr. Rajesh Kapse',
+    unitHeadEmail: 'rajeshkapse@sankaraeye.com',
     zones: {
       'Zone 1': ['Patient Reception & Token Lounge', 'Refraction Bays', 'Consultant Clinics', 'Pharmacy Counter'],
       'Zone 2': ['Lasik & Refractive Procedure Suite', 'Retina Diagnostics & Laser', 'Day Care Lounge'],
@@ -250,8 +250,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Uttar Pradesh',
     establishedYear: 2014,
     bedCapacity: 120,
-    unitHeadName: 'Mr. Rakesh Pandey',
-    unitHeadEmail: 'unithead.knp@sankaraeye.com',
+    unitHeadName: 'Dr Rahul K Singh',
+    unitHeadEmail: 'rahulsingh@sankaraeye.com',
     zones: {
       'Zone 1': ['Registration & Triage Hall', 'Refraction Rooms', 'Consultation Pods', 'Medical Records Dept'],
       'Zone 2': ['Free Care Community Ward', 'Sample Collection & Blood Bank', 'Dining Hall'],
@@ -266,8 +266,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Rajasthan',
     establishedYear: 2017,
     bedCapacity: 110,
-    unitHeadName: 'Dr. Neeraj Mathur',
-    unitHeadEmail: 'unithead.jpr@sankaraeye.com',
+    unitHeadName: 'Dr. Nishant Jain',
+    unitHeadEmail: 'nishant@sankaraeye.com',
     zones: {
       'Zone 1': ['Front Office & Registration', 'Optometry Clinic', 'Doctor Examination Chambers', 'Pharmacy Store'],
       'Zone 2': ['Community Eye Care Pavilion', 'Diagnostics & Ultrasound B-Scan', 'Staff Pantry & Canteen'],
@@ -282,8 +282,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Madhya Pradesh',
     establishedYear: 2018,
     bedCapacity: 110,
-    unitHeadName: 'Mr. Sunil Sharma',
-    unitHeadEmail: 'unithead.ind@sankaraeye.com',
+    unitHeadName: 'Dr. Kamender Kumar Singh',
+    unitHeadEmail: 'drkamendersingh@sankaraeye.com',
     zones: {
       'Zone 1': ['Central Registration Lounge', 'Refraction Rooms', 'Doctor OPD Chambers', 'Pharmacy & Optical'],
       'Zone 2': ['Community Outreach Ward', 'Clinical Laboratory', 'Cafeteria & Restrooms'],
@@ -298,8 +298,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Telangana',
     establishedYear: 2022,
     bedCapacity: 130,
-    unitHeadName: 'Ms. Sridevi V',
-    unitHeadEmail: 'unithead.hyd@sankaraeye.com',
+    unitHeadName: 'Srinivasa Rao Pokala',
+    unitHeadEmail: 'srinivas@sankaraeye.com',
     zones: {
       'Zone 1': ['Main Atrium & Helpdesk', 'Refraction Lanes', 'Senior Doctor OPD Suites', 'Dispensary'],
       'Zone 2': ['Community Outreach Screening', 'Pathology Lab', 'Dining Area & Coffee Station'],
@@ -314,8 +314,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Uttar Pradesh',
     establishedYear: 2021,
     bedCapacity: 85,
-    unitHeadName: 'Lt. Col. (Dr.) Bharat Singh',
-    unitHeadEmail: 'unithead.vns@sankaraeye.com',
+    unitHeadName: 'Dr. Bharat Singh',
+    unitHeadEmail: 'bharatsingh@sankaraeye.com',
     zones: {
       'Zone 1': ['Entrance & Registration Desk', 'Refraction Area', 'Consultant Doctor Rooms', 'Pharmacy Counter'],
       'Zone 2': ['Outreach Patient Holding Ward', 'Pathology Sample Collection', 'Cafeteria'],
@@ -330,8 +330,8 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     state: 'Tamil Nadu',
     establishedYear: 2004,
     bedCapacity: 110,
-    unitHeadName: 'Mr. Aswathaman R',
-    unitHeadEmail: 'unithead.kk@sankaraeye.com',
+    unitHeadName: 'Aswathaman',
+    unitHeadEmail: 'aswathaman@sankaraeye.com',
     zones: {
       'Zone 1': ['Registration & Triage Hall', 'Optometry Refraction Lounges', 'Consultation Rooms', 'Optical Shop'],
       'Zone 2': ['Community Outreach Ward', 'Clinical Pathology', 'Housekeeping Station'],

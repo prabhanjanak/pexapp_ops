@@ -1,9 +1,17 @@
+import crypto from 'crypto';
 import express, { Request, Response } from 'express';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { pool, SANKARA_INITIAL_UNITS, SANKARA_INITIAL_USERS } from './db.js';
+import {
+  ensureCredentialsHydrated,
+  getRuntimeNotificationConfig,
+  getRuntimeSmtpConfig,
+  parseEmailList,
+  sendPlatformEmail,
+} from './mailer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1616,6 +1624,464 @@ opExcellenceRouter.post('/api/state', async (req: Request, res: Response) => {
     });
   } catch (err: any) {
     return res.status(400).json({ ok: false, error: err.message });
+  }
+});
+
+// ==================== MODULE 3 (OPERATIONAL EXCELLENCE) SMTP & PASSWORD RESET ====================
+const opExOtpStore = new Map<string, { otp: string; expiresAt: number; userId: string; email: string }>();
+
+function maskEmailAddress(email: string): string {
+  const parts = String(email || '').trim().split('@');
+  if (parts.length !== 2) return '***';
+  const [local, domain] = parts;
+  const visible = local.slice(0, Math.min(2, local.length));
+  return `${visible}${'*'.repeat(Math.max(2, local.length - visible.length))}@${domain}`;
+}
+
+function escapeOpExHtml(val: any): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function findOpExUserByIdentifier(identifier: string): any | null {
+  const clean = String(identifier || '').trim().toLowerCase();
+  if (!clean) return null;
+  const list = Array.isArray(serverDb?.data?.users) ? serverDb.data.users : [];
+  return (
+    list.find(
+      (u: any) =>
+        u &&
+        ((u.email && String(u.email).trim().toLowerCase() === clean) ||
+          (u.empId && String(u.empId).trim().toLowerCase() === clean) ||
+          (u.id && String(u.id).trim().toLowerCase() === clean))
+    ) || null
+  );
+}
+
+function resolveOpExUnitHeadEmails(unitCode: string): string[] {
+  const cleanUnit = String(unitCode || '').trim().toUpperCase();
+  const list = Array.isArray(serverDb?.data?.users) ? serverDb.data.users : [];
+  const emails = new Set<string>();
+  for (const u of list) {
+    if (!u || !u.email || u.status === 'Inactive') continue;
+    if (String(u.role || '').toLowerCase() !== 'unit_head') continue;
+    const assigned = Array.isArray(u.assignedUnits) ? u.assignedUnits.map((c: any) => String(c || '').toUpperCase()) : [];
+    const primary = String(u.unit || '').toUpperCase();
+    if (!cleanUnit || cleanUnit === 'ALL' || primary === cleanUnit || assigned.includes(cleanUnit) || assigned.includes('ALL')) {
+      emails.add(String(u.email).trim().toLowerCase());
+    }
+  }
+  return Array.from(emails);
+}
+
+function resolveOpExGovernanceEmails(): string[] {
+  const list = Array.isArray(serverDb?.data?.users) ? serverDb.data.users : [];
+  const emails = new Set<string>();
+  for (const u of list) {
+    if (!u || !u.email || u.status === 'Inactive') continue;
+    const role = String(u.role || '').toLowerCase();
+    if (role === 'mhq_ops' || role === 'superadmin') {
+      emails.add(String(u.email).trim().toLowerCase());
+    }
+  }
+  return Array.from(emails);
+}
+
+async function syncUpdatedPasswordAcrossStores(targetUser: any, newPassword: string): Promise<void> {
+  const emailLower = String(targetUser?.email || '').trim().toLowerCase();
+  targetUser.pwd = newPassword;
+  if ('pass' in targetUser) delete targetUser.pass;
+
+  if (usingPostgres) {
+    await pool.query(
+      `UPDATE ${OP_EX_SCHEMA}.users SET pwd = $1, extra = $2, updated_at = NOW() WHERE id = $3 OR ($4 <> '' AND LOWER(email) = LOWER($4))`,
+      [newPassword, JSON.stringify(targetUser), targetUser.id || '', emailLower]
+    );
+    if (emailLower) {
+      await pool.query(
+        `UPDATE users SET password = $1 WHERE LOWER(email) = LOWER($2)`,
+        [newPassword, emailLower]
+      );
+    }
+  } else if (serverDb?.data) {
+    persistJsonFallbackDb(serverDb);
+  }
+
+  for (const su of SANKARA_INITIAL_USERS as any[]) {
+    if (su && su.email && String(su.email).trim().toLowerCase() === emailLower) {
+      su.password = newPassword;
+    }
+  }
+}
+
+opExcellenceRouter.post('/api/smtp/test', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const { to, smtp } = req.body || {};
+    const runtime = getRuntimeSmtpConfig();
+    const customConfig = smtp && typeof smtp === 'object' ? {
+      host: smtp.host || runtime.host,
+      port: Number(smtp.port || runtime.port),
+      secure: smtp.secure !== undefined ? Boolean(smtp.secure) : Number(smtp.port || runtime.port) === 465,
+      user: smtp.user || runtime.user,
+      pass: smtp.pass || runtime.pass,
+      from: smtp.from || runtime.from,
+    } : undefined;
+
+    const targetEmail = String(to || customConfig?.user || runtime.user || '').trim();
+    if (!targetEmail || !targetEmail.includes('@')) {
+      return res.status(400).json({ ok: false, error: 'Valid recipient email address is required.' });
+    }
+
+    const effectiveHost = customConfig?.host || runtime.host;
+    const effectivePort = customConfig?.port || runtime.port;
+    const info = await sendPlatformEmail({
+      to: targetEmail,
+      subject: 'Sankara Business Excellence — SMTP Gateway Verification',
+      fromLabel: 'Sankara Business Excellence Platform',
+      customConfig,
+      html: `
+        <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff;">
+          <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);padding:20px 24px;color:#ffffff;">
+            <p style="margin:0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#fbbf24;font-weight:700;">Sankara Eye Foundation, India</p>
+            <h2 style="margin:6px 0 0;font-size:18px;font-weight:700;">Module 3 SMTP Diagnostic Successful</h2>
+          </div>
+          <div style="padding:20px 24px;color:#1e293b;font-size:13px;line-height:1.6;">
+            <p style="margin:0 0 10px;">Your SMTP gateway is active and connected cleanly for the Operational Excellence module.</p>
+            <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px 14px;font-size:12px;">
+              <div><strong>Host:</strong> ${escapeOpExHtml(effectiveHost)}:${escapeOpExHtml(effectivePort)}</div>
+              <div><strong>Sender:</strong> ${escapeOpExHtml(customConfig?.user || runtime.user)}</div>
+              <div><strong>Verified At:</strong> ${escapeOpExHtml(new Date().toISOString())}</div>
+            </div>
+          </div>
+        </div>
+      `,
+      text: `Sankara Business Excellence SMTP verified (${effectiveHost}:${effectivePort}) at ${new Date().toISOString()}.`,
+    });
+
+    return res.json({
+      ok: true,
+      to: targetEmail,
+      host: effectiveHost,
+      port: effectivePort,
+      messageId: info.messageId,
+    });
+  } catch (err: any) {
+    console.error('[OpEx SMTP Test Error]', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'SMTP test failed' });
+  }
+});
+
+opExcellenceRouter.post('/api/auth/forgot-password', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const { identifier } = req.body || {};
+    const user = findOpExUserByIdentifier(identifier);
+    if (!user || !user.email) {
+      return res.status(404).json({ ok: false, error: 'No active workspace account found matching that email or Employee ID.' });
+    }
+    if (user.status === 'Inactive') {
+      return res.status(403).json({ ok: false, error: 'This account is inactive. Please contact your Super Admin.' });
+    }
+
+    const otp = String(crypto.randomInt(100000, 999999));
+    const expiresInMin = 15;
+    const emailLower = String(user.email).trim().toLowerCase();
+    const expiresAt = Date.now() + expiresInMin * 60 * 1000;
+    opExOtpStore.set(emailLower, { otp, expiresAt, userId: String(user.id || ''), email: emailLower });
+    if (user.empId) {
+      opExOtpStore.set(String(user.empId).trim().toLowerCase(), { otp, expiresAt, userId: String(user.id || ''), email: emailLower });
+    }
+
+    await sendPlatformEmail({
+      to: emailLower,
+      subject: `Sankara Password Reset Verification Code: ${otp}`,
+      fromLabel: 'Sankara Business Excellence Security',
+      html: `
+        <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:540px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff;">
+          <div style="background:#0f172a;padding:20px 24px;color:#ffffff;">
+            <p style="margin:0;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:#f59e0b;font-weight:700;">Sankara Eye Foundation, India</p>
+            <h2 style="margin:6px 0 0;font-size:18px;font-weight:700;">Password Reset OTP</h2>
+          </div>
+          <div style="padding:22px 24px;color:#1e293b;font-size:13px;line-height:1.6;">
+            <p style="margin:0 0 12px;">Hello <strong>${escapeOpExHtml(`${user.fname || ''} ${user.lname || ''}`.trim() || emailLower)}</strong>,</p>
+            <p style="margin:0 0 16px;">Use the one-time verification code below to reset your Sankara Operations &amp; Business Excellence password. This code expires in ${expiresInMin} minutes.</p>
+            <div style="background:#f1f5f9;border:1px dashed #94a3b8;border-radius:12px;padding:14px;text-align:center;font-size:28px;font-weight:800;letter-spacing:6px;color:#0f172a;">
+              ${otp}
+            </div>
+            <p style="margin:16px 0 0;font-size:11px;color:#64748b;">If you did not request this password reset, you can safely ignore this message.</p>
+          </div>
+        </div>
+      `,
+      text: `Your Sankara password reset OTP is ${otp}. It expires in ${expiresInMin} minutes.`,
+    });
+
+    return res.json({
+      ok: true,
+      emailMasked: maskEmailAddress(emailLower),
+      expiresInMin,
+    });
+  } catch (err: any) {
+    console.error('[OpEx Forgot Password Error]', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'Unable to send OTP email' });
+  }
+});
+
+opExcellenceRouter.post('/api/auth/reset-password', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const { identifier, otp, newPassword } = req.body || {};
+    const cleanId = String(identifier || '').trim().toLowerCase();
+    const cleanOtp = String(otp || '').trim();
+    const nextPwd = String(newPassword || '');
+
+    if (!cleanId || !cleanOtp || nextPwd.length < 6) {
+      return res.status(400).json({ ok: false, error: 'Identifier, OTP, and new password (min 6 chars) are required.' });
+    }
+
+    const user = findOpExUserByIdentifier(cleanId);
+    if (!user) {
+      return res.status(404).json({ ok: false, error: 'Account not found.' });
+    }
+
+    const emailLower = String(user.email || '').trim().toLowerCase();
+    const record = opExOtpStore.get(cleanId) || opExOtpStore.get(emailLower);
+    if (!record || record.otp !== cleanOtp || Date.now() > record.expiresAt) {
+      return res.status(400).json({ ok: false, error: 'Invalid or expired OTP verification code.' });
+    }
+
+    await syncUpdatedPasswordAcrossStores(user, nextPwd);
+    opExOtpStore.delete(cleanId);
+    opExOtpStore.delete(emailLower);
+    if (user.empId) opExOtpStore.delete(String(user.empId).trim().toLowerCase());
+
+    try {
+      await sendPlatformEmail({
+        to: emailLower,
+        subject: 'Sankara Workspace Password Updated',
+        fromLabel: 'Sankara Business Excellence Security',
+        html: `<p style="font-family:Arial,sans-serif;font-size:13px;color:#1e293b;">Your password for <strong>${escapeOpExHtml(emailLower)}</strong> was successfully reset. If you did not perform this change, please contact your Super Admin immediately.</p>`,
+        text: `Your Sankara workspace password for ${emailLower} was reset successfully.`,
+      });
+    } catch (mailErr) {
+      console.warn('[OpEx Reset Password] Confirmation email failed:', mailErr);
+    }
+
+    return res.json({ ok: true, message: 'Password reset successfully. You can now sign in.' });
+  } catch (err: any) {
+    console.error('[OpEx Reset Password Error]', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'Password reset failed' });
+  }
+});
+
+opExcellenceRouter.post('/api/auth/change-password', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const { userId, email, currentPassword, newPassword } = req.body || {};
+    const nextPwd = String(newPassword || '');
+    if (!currentPassword || nextPwd.length < 6) {
+      return res.status(400).json({ ok: false, error: 'Current password and new password (min 6 chars) are required.' });
+    }
+
+    const user = findOpExUserByIdentifier(email || userId);
+    if (!user) {
+      return res.status(404).json({ ok: false, error: 'User account not found.' });
+    }
+
+    const existingPwd = String(user.pwd || user.pass || 'Sankara@123');
+    if (existingPwd !== String(currentPassword)) {
+      return res.status(401).json({ ok: false, error: 'Current password is incorrect.' });
+    }
+
+    await syncUpdatedPasswordAcrossStores(user, nextPwd);
+
+    let emailSent = false;
+    if (user.email) {
+      try {
+        await sendPlatformEmail({
+          to: String(user.email).trim().toLowerCase(),
+          subject: 'Sankara Workspace Password Changed',
+          fromLabel: 'Sankara Business Excellence Security',
+          html: `<p style="font-family:Arial,sans-serif;font-size:13px;color:#1e293b;">Hello <strong>${escapeOpExHtml(`${user.fname || ''} ${user.lname || ''}`.trim())}</strong>, your Sankara Operations &amp; Business Excellence password was updated on ${escapeOpExHtml(new Date().toLocaleString('en-IN'))}.</p>`,
+          text: `Your Sankara workspace password was updated on ${new Date().toISOString()}.`,
+        });
+        emailSent = true;
+      } catch (mailErr) {
+        console.warn('[OpEx Change Password] Confirmation email failed:', mailErr);
+      }
+    }
+
+    return res.json({ ok: true, emailSent });
+  } catch (err: any) {
+    console.error('[OpEx Change Password Error]', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'Unable to update password' });
+  }
+});
+
+opExcellenceRouter.post('/api/notify-email', async (req: Request, res: Response) => {
+  try {
+    await ensureCredentialsHydrated();
+    const notifCfg = getRuntimeNotificationConfig();
+    const {
+      eventType = 'BROADCAST',
+      subject = '',
+      message = '',
+      recipients = [],
+      unitCode = '',
+      unitName = '',
+      month = '',
+      title = '',
+      owner = '',
+      status = '',
+      priority = '',
+      due = '',
+      actorName = '',
+      extraTo = [],
+      flaggedByEmail = '',
+      metricLabel = '',
+      currentVal = '',
+      suggestedVal = '',
+    } = req.body || {};
+
+    const cleanEvent = String(eventType || 'BROADCAST').toUpperCase();
+    // Automated workflow triggers respect the Credential Manager toggle; explicit Broadcast still works if recipients provided
+    if (cleanEvent !== 'BROADCAST' && !notifCfg.opExEnabled) {
+      return res.json({ ok: true, skipped: true, reason: 'OPEX_MAIL_ENABLED is disabled in Credential Manager' });
+    }
+
+    const toSet = new Set<string>(parseEmailList(recipients));
+    for (const addr of parseEmailList(extraTo)) toSet.add(addr);
+    const ccSet = new Set<string>(parseEmailList(notifCfg.opExCc));
+
+    if (cleanEvent === 'DIRECTIVE_ASSIGNED' || cleanEvent === 'DIRECTIVE_STATUS') {
+      const ownerStr = String(owner || '').toLowerCase();
+      const allUsers = Array.isArray(serverDb?.data?.users) ? serverDb.data.users : [];
+      for (const u of allUsers) {
+        if (!u || !u.email || u.status === 'Inactive') continue;
+        const fullName = `${u.fname || ''} ${u.lname || ''}`.trim().toLowerCase();
+        if (ownerStr && ((fullName && ownerStr.includes(fullName)) || ownerStr.includes(String(u.email).toLowerCase()))) {
+          toSet.add(String(u.email).trim().toLowerCase());
+        }
+      }
+      if (unitCode && String(unitCode).toUpperCase() !== 'ALL') {
+        for (const uhEmail of resolveOpExUnitHeadEmails(unitCode)) toSet.add(uhEmail);
+      }
+      if (cleanEvent === 'DIRECTIVE_STATUS') {
+        for (const govEmail of resolveOpExGovernanceEmails()) ccSet.add(govEmail);
+      }
+    } else if (cleanEvent === 'MONTHLY_ENTRY_SUBMITTED') {
+      for (const govEmail of resolveOpExGovernanceEmails()) toSet.add(govEmail);
+      if (unitCode) {
+        for (const uhEmail of resolveOpExUnitHeadEmails(unitCode)) ccSet.add(uhEmail);
+      }
+    } else if (cleanEvent === 'DATA_FLAG_RAISED') {
+      if (unitCode) {
+        for (const uhEmail of resolveOpExUnitHeadEmails(unitCode)) toSet.add(uhEmail);
+      }
+      for (const govEmail of resolveOpExGovernanceEmails()) ccSet.add(govEmail);
+    } else if (cleanEvent === 'DATA_FLAG_RESOLVED') {
+      if (flaggedByEmail && String(flaggedByEmail).includes('@')) {
+        toSet.add(String(flaggedByEmail).trim().toLowerCase());
+      }
+      if (unitCode) {
+        for (const uhEmail of resolveOpExUnitHeadEmails(unitCode)) toSet.add(uhEmail);
+      }
+    }
+
+    const toList = Array.from(toSet);
+    const ccList = Array.from(ccSet).filter((e) => !toSet.has(e));
+    if (toList.length === 0) {
+      return res.json({ ok: true, skipped: true, reason: 'No active recipient email addresses matched' });
+    }
+
+    let computedSubject = String(subject || '').trim();
+    let badgeText = 'Operational Excellence Update';
+    let bodyDetailsHtml = '';
+
+    if (cleanEvent === 'BROADCAST') {
+      badgeText = priority === 'URGENT' ? 'Urgent Governance Broadcast' : 'Governance Notification';
+      computedSubject = computedSubject || 'Sankara Business Excellence Notification';
+      bodyDetailsHtml = `<div style="white-space:pre-line;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:14px;margin-top:12px;">${escapeOpExHtml(message)}</div>`;
+    } else if (cleanEvent === 'DIRECTIVE_ASSIGNED' || cleanEvent === 'DIRECTIVE_STATUS') {
+      const unitTag = unitName || unitCode || 'Network';
+      badgeText = cleanEvent === 'DIRECTIVE_ASSIGNED' ? 'New Action / Directive Assigned' : `Task Status: ${status || 'Updated'}`;
+      computedSubject = computedSubject || `[OpEx Tracker • ${unitTag}] ${cleanEvent === 'DIRECTIVE_ASSIGNED' ? 'Assigned' : status || 'Updated'}: ${title}`;
+      bodyDetailsHtml = `
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;border:1px solid #e2e8f0;">
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;width:130px;border-bottom:1px solid #e2e8f0;">Hospital Unit</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(unitTag)}</td></tr>
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Task / Directive</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(title)}</td></tr>
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Owner</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(owner || 'Unit Team')}</td></tr>
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Status / Priority</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;"><strong>${escapeOpExHtml(status || 'Not Started')}</strong>${priority ? ` (${escapeOpExHtml(priority)})` : ''}</td></tr>
+          ${due ? `<tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Target Due Date</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(due)}</td></tr>` : ''}
+          ${actorName ? `<tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;">Updated By</td><td style="padding:8px 10px;">${escapeOpExHtml(actorName)}</td></tr>` : ''}
+        </table>
+      `;
+    } else if (cleanEvent === 'MONTHLY_ENTRY_SUBMITTED') {
+      const unitTag = unitName || unitCode || 'Unit';
+      badgeText = 'Final Monthly Report Submitted';
+      computedSubject = computedSubject || `[OpEx Monthly Review] ${unitTag} submitted report for ${month}`;
+      bodyDetailsHtml = `
+        <p style="margin:0 0 10px;"><strong>${escapeOpExHtml(actorName || 'Unit Team')}</strong> submitted the final Monthly Governance Report for <strong>${escapeOpExHtml(unitTag)}</strong> (${escapeOpExHtml(month)}).</p>
+        ${message ? `<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;">${escapeOpExHtml(message)}</div>` : ''}
+      `;
+    } else {
+      const unitTag = unitName || unitCode || 'Unit';
+      badgeText = cleanEvent === 'DATA_FLAG_RESOLVED' ? 'Data Discussion Closed' : 'Data Accuracy Flag Raised';
+      computedSubject = computedSubject || `[OpEx Data Flag • ${unitTag}] ${cleanEvent === 'DATA_FLAG_RESOLVED' ? 'Closed' : 'Action Required'}: ${metricLabel || 'Metric'}`;
+      bodyDetailsHtml = `
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-top:12px;border:1px solid #e2e8f0;">
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;width:130px;border-bottom:1px solid #e2e8f0;">Unit / Month</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(unitTag)} (${escapeOpExHtml(month)})</td></tr>
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Metric</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(metricLabel || 'General')}</td></tr>
+          ${currentVal ? `<tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Current Value</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(currentVal)}</td></tr>` : ''}
+          ${suggestedVal ? `<tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Suggested Value</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(suggestedVal)}</td></tr>` : ''}
+          <tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;border-bottom:1px solid #e2e8f0;">Note</td><td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;">${escapeOpExHtml(message)}</td></tr>
+          ${actorName ? `<tr><td style="padding:8px 10px;background:#f8fafc;font-weight:700;">Action By</td><td style="padding:8px 10px;">${escapeOpExHtml(actorName)}</td></tr>` : ''}
+        </table>
+      `;
+    }
+
+    const emailHtml = `
+      <div style="font-family:'Segoe UI',Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:14px;overflow:hidden;background:#ffffff;">
+        <div style="background:linear-gradient(135deg,#0f172a,#1e3a8a);padding:18px 22px;color:#ffffff;">
+          <p style="margin:0;font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:#fbbf24;font-weight:700;">Sankara Eye Foundation • Business Excellence</p>
+          <h2 style="margin:5px 0 0;font-size:17px;font-weight:700;">${escapeOpExHtml(badgeText)}</h2>
+        </div>
+        <div style="padding:20px 22px;color:#1e293b;font-size:13px;line-height:1.55;">
+          ${bodyDetailsHtml}
+          <p style="margin:18px 0 0;font-size:11px;color:#64748b;">Sent automatically via Sankara Operational Excellence Platform (${escapeOpExHtml(cleanEvent)}).</p>
+        </div>
+      </div>
+    `;
+
+    const mailOpts: any = {
+      subject: computedSubject,
+      fromLabel: 'Sankara Business Excellence',
+      html: emailHtml,
+      text: `${badgeText}\n${computedSubject}\n${message || title || ''}`,
+    };
+    if (cleanEvent === 'BROADCAST') {
+      mailOpts.to = getRuntimeSmtpConfig().user;
+      mailOpts.bcc = toList;
+      if (ccList.length > 0) mailOpts.cc = ccList;
+    } else {
+      mailOpts.to = toList;
+      if (ccList.length > 0) mailOpts.cc = ccList;
+    }
+
+    const info = await sendPlatformEmail(mailOpts);
+    return res.json({
+      ok: true,
+      eventType: cleanEvent,
+      to: toList,
+      cc: ccList,
+      messageId: info.messageId,
+    });
+  } catch (err: any) {
+    console.error('[OpEx Notify Email Error]', err);
+    return res.status(500).json({ ok: false, error: err?.message || 'Failed to send OpEx notification email' });
   }
 });
 

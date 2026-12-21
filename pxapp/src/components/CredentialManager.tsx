@@ -40,8 +40,15 @@ export const CredentialManager: React.FC<CredentialManagerProps> = ({ currentUse
   const [smtpSecure, setSmtpSecure] = useState(true);
   const [smtpUser, setSmtpUser] = useState('is.support@sankaraeye.com');
   const [smtpPass, setSmtpPass] = useState('3fKebcsUWLWr');
-  const [smtpFrom, setSmtpFrom] = useState('"Sankara 5S Operations Desk" <is.support@sankaraeye.com>');
+  const [smtpFrom, setSmtpFrom] = useState('"Sankara Operations Desk" <is.support@sankaraeye.com>');
   const [showSmtpPass, setShowSmtpPass] = useState(false);
+
+  // Module Notification Routing & Editable CC State
+  const [bottleneckEnabled, setBottleneckEnabled] = useState(true);
+  const [bottleneckCc, setBottleneckCc] = useState('arsh.mishra@sankaraeye.com, prabhanjan@sankaraeye.com');
+  const [fivesCc, setFivesCc] = useState('');
+  const [opExEnabled, setOpExEnabled] = useState(true);
+  const [opExCc, setOpExCc] = useState('');
 
   // System Environment Specs
   const [systemSpecs, setSystemSpecs] = useState<any>(null);
@@ -83,7 +90,14 @@ export const CredentialManager: React.FC<CredentialManagerProps> = ({ currentUse
           setSmtpSecure(data.smtp.secure !== false);
           setSmtpUser(data.smtp.user || 'is.support@sankaraeye.com');
           setSmtpPass(data.smtp.pass || '3fKebcsUWLWr');
-          setSmtpFrom(data.smtp.from || '"Sankara 5S Operations Desk" <is.support@sankaraeye.com>');
+          setSmtpFrom(data.smtp.from || '"Sankara Operations Desk" <is.support@sankaraeye.com>');
+        }
+        if (data.notifications) {
+          setBottleneckEnabled(data.notifications.bottleneckEnabled !== false);
+          setBottleneckCc(data.notifications.bottleneckCc ?? 'arsh.mishra@sankaraeye.com, prabhanjan@sankaraeye.com');
+          setFivesCc(data.notifications.fivesCc ?? '');
+          setOpExEnabled(data.notifications.opExEnabled !== false);
+          setOpExCc(data.notifications.opExCc ?? '');
         }
         if (data.system) {
           setSystemSpecs(data.system);
@@ -168,7 +182,15 @@ export const CredentialManager: React.FC<CredentialManagerProps> = ({ currentUse
         from: smtpFrom.trim()
       };
 
-      const res = await api.saveCredentials(passcode, payload, currentUser.email);
+      const notificationsPayload = {
+        bottleneckEnabled,
+        bottleneckCc: bottleneckCc.trim(),
+        fivesCc: fivesCc.trim(),
+        opExEnabled,
+        opExCc: opExCc.trim()
+      };
+
+      const res = await api.saveCredentials(passcode, payload, currentUser.email, notificationsPayload);
       if (res.success) {
         setSaveSuccessMsg('✓ Production credentials updated, stored in PostgreSQL, and injected into live runtime environment!');
         setTimeout(() => setSaveSuccessMsg(null), 8000);
@@ -466,11 +488,91 @@ export const CredentialManager: React.FC<CredentialManagerProps> = ({ currentUse
                   type="text"
                   value={smtpFrom}
                   onChange={(e) => setSmtpFrom(e.target.value)}
-                  placeholder='"Sankara 5S Operations Desk" <is.support@sankaraeye.com>'
+                  placeholder='"Sankara Operations Desk" <is.support@sankaraeye.com>'
                   className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-800 focus:bg-white focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
                 />
               </div>
 
+            </div>
+
+            {/* Editable CC & Automated Notification Settings across All 3 Modules */}
+            <div className="pt-4 border-t border-slate-100 space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h4 className="text-xs font-black uppercase tracking-wider text-slate-900">
+                    Module Mail Routing &amp; Editable CC Recipients
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Changes apply live to Module 1 (5S), Module 2 (Bottleneck Tracker), and Module 3 (Op. Excellence)
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 bg-slate-50 border border-slate-200 rounded-2xl p-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-800">
+                      Module 2 (Bottlenecks) — Default CC on Unit Head Updates
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bottleneckEnabled}
+                        onChange={(e) => setBottleneckEnabled(e.target.checked)}
+                        className="w-4 h-4 rounded accent-orange-600"
+                      />
+                      <span>Auto-Mail Enabled</span>
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={bottleneckCc}
+                    onChange={(e) => setBottleneckCc(e.target.value)}
+                    placeholder="arsh.mishra@sankaraeye.com, prabhanjan@sankaraeye.com"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  />
+                  <p className="text-[10.5px] text-slate-500">
+                    Bottleneck alerts go to the Unit Head&apos;s workspace email (TO) with these comma-separated CC recipients whenever acknowledged, updated, cleared, or completed.
+                  </p>
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/80">
+                  <label className="block text-xs font-bold text-slate-800">
+                    Module 1 (5S Audits) — Additional Default CC (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={fivesCc}
+                    onChange={(e) => setFivesCc(e.target.value)}
+                    placeholder="Optional comma-separated CC emails for all 5S audit reports"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  />
+                </div>
+
+                <div className="space-y-1.5 pt-2 border-t border-slate-200/80">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="text-xs font-bold text-slate-800">
+                      Module 3 (Operational Excellence) — Default CC Recipients (Optional)
+                    </label>
+                    <label className="inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={opExEnabled}
+                        onChange={(e) => setOpExEnabled(e.target.checked)}
+                        className="w-4 h-4 rounded accent-orange-600"
+                      />
+                      <span>Auto-Mail Enabled</span>
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={opExCc}
+                    onChange={(e) => setOpExCc(e.target.value)}
+                    placeholder="Optional comma-separated CC emails for directives, broadcasts & data flags"
+                    className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-mono text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500"
+                  />
+                </div>
+              </div>
             </div>
 
             {/* Main Injection Action Button */}
