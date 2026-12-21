@@ -106,6 +106,7 @@ export function isSuperAdminUserLike(user?: { role?: string; name?: string; emai
   const nameLower = (user.name || '').toLowerCase();
   return (
     user.role === 'Super Admin' ||
+    user.role === 'Chief Technology Officer' ||
     user.role === 'IT Admin' ||
     emailLower.includes('prabhanjan') ||
     nameLower.includes('prabhanjan')

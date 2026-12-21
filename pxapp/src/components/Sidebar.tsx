@@ -88,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ];
     }
 
-    if (currentUser.role === 'Super Admin' || currentUser.role === 'IT Admin') {
+    if (currentUser.role === 'Super Admin' || currentUser.role === 'Chief Technology Officer' || currentUser.role === 'IT Admin') {
       return [
         { id: 'dashboard', label: 'Executive Overview', icon: LayoutDashboard, iconColor: 'text-[#0F4C5C]' },
         { id: 'units', label: 'Unit Scopes & Settings', icon: Building2, iconColor: 'text-teal-600' },

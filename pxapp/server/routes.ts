@@ -823,7 +823,7 @@ router.get('/users', async (req: Request, res: Response) => {
       ORDER BY 
         CASE 
           WHEN u.role = 'Super Admin' THEN 1
-          WHEN u.role = 'IT Admin' THEN 2
+          WHEN u.role IN ('Chief Technology Officer', 'IT Admin') THEN 2
           WHEN u.role = 'Founder' THEN 3
           WHEN u.role IN ('President Operations', 'President Med. Adm & Qlty', 'President') THEN 4
           WHEN u.role = 'LC Member' THEN 5
@@ -865,7 +865,7 @@ async function verifySuperAdminRequest(req: Request): Promise<{ ok: boolean; err
   if (!caller) return { ok: false, error: 'Unauthorized: Caller account not found' };
   const roleStr = String(caller.role || '');
   const emailLower = String(caller.email || '').toLowerCase();
-  const isSA = roleStr === 'Super Admin' || roleStr === 'IT Admin' || emailLower.includes('prabhanjan');
+  const isSA = roleStr === 'Super Admin' || roleStr === 'Chief Technology Officer' || roleStr === 'IT Admin' || emailLower.includes('prabhanjan');
   if (!isSA) {
     return { ok: false, error: 'Forbidden: User Management is restricted to Super Administrators only' };
   }

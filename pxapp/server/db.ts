@@ -227,15 +227,15 @@ export const SANKARA_INITIAL_USERS = [
   },
   {
     id: 'user-saravanan-itadmin',
-    name: 'Saravanan',
+    name: 'Saravanan D',
     email: 'saravanan@sankaraeye.com',
     emp_id: '010178',
     password: 'Sankara@123',
-    role: 'IT Admin',
+    role: 'Chief Technology Officer',
     unit_id: null,
     app_access: 'both',
-    designation: 'IT & Systems Admin • Digital Infrastructure',
-    avatar_initials: 'SR'
+    designation: 'Chief Technology Officer • Digital Infrastructure',
+    avatar_initials: 'SD'
   },
   // Founders & Executive Leadership / LC / EC Members
   {
@@ -1097,6 +1097,17 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
         [u.id, u.name, u.email, u.emp_id, u.password, u.role, u.unit_id, (u as any).zone_id || null, (u as any).department || null, u.designation, u.avatar_initials, (u as any).app_access || 'both']
       );
     }
+
+    // One-time upgrade for legacy Saravanan IT Admin record to Saravanan D — Chief Technology Officer
+    await client.query(
+      `UPDATE users
+       SET name = 'Saravanan D',
+           role = 'Chief Technology Officer',
+           designation = 'Chief Technology Officer • Digital Infrastructure',
+           avatar_initials = 'SD'
+       WHERE LOWER(email) = 'saravanan@sankaraeye.com'
+         AND (role = 'IT Admin' OR name = 'Saravanan')`
+    );
 
     // Seed default unit employees once without overwriting edits
     for (const emp of SANKARA_INITIAL_UNIT_EMPLOYEES) {

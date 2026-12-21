@@ -247,15 +247,15 @@ export const INITIAL_USERS: any[] = [
   },
   {
     id: 'user-saravanan-itadmin',
-    name: 'Saravanan',
+    name: 'Saravanan D',
     email: 'saravanan@sankaraeye.com',
     empId: '010178',
     password: 'Sankara@123',
-    role: 'IT Admin',
+    role: 'Chief Technology Officer',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'IT & Systems Admin • Digital Infrastructure',
-    avatarInitials: 'SR'
+    designation: 'Chief Technology Officer • Digital Infrastructure',
+    avatarInitials: 'SD'
   },
   {
     id: 'USR-000001',

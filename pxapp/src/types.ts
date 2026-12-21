@@ -182,6 +182,7 @@ export type UserRole =
   | 'LC Member'
   | 'EC Member'
   | 'Super Admin' 
+  | 'Chief Technology Officer'
   | 'IT Admin' 
   | 'Operations Team' 
   | 'Unit Head' 

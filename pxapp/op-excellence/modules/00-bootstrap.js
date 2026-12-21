@@ -1,6 +1,6 @@
 // Sankara Operational Excellence - Modular Asset & Lazy-Vendor Loader
 (function () {
-  var ASSET_VER = '20261222b';
+  var ASSET_VER = '20261222c';
   var vendorPromises = {};
 
   window.ensureVendorLib = function ensureVendorLib(name) {

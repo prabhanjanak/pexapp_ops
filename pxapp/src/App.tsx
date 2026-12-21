@@ -567,6 +567,7 @@ export default function App() {
   if (portalView === 'staff') {
     const canManageStaff =
       currentUser.role === 'Super Admin' ||
+      currentUser.role === 'Chief Technology Officer' ||
       currentUser.role === 'IT Admin' ||
       (currentUser.email || '').toLowerCase().includes('prabhanjan') ||
       (currentUser.name || '').toLowerCase().includes('prabhanjan');
@@ -619,7 +620,7 @@ export default function App() {
   const isPresident = isExecutiveLeadershipRole(currentUser.role) || 
     (currentUser.name || '').toLowerCase().includes('president') || 
     (currentUser.email || '').toLowerCase().includes('president');
-  const isSuperAdminOrPresident = currentUser.role === 'Super Admin' || currentUser.role === 'IT Admin' || isPresident;
+  const isSuperAdminOrPresident = currentUser.role === 'Super Admin' || currentUser.role === 'Chief Technology Officer' || currentUser.role === 'IT Admin' || isPresident;
 
   const effectiveAdminTab = isPresident && (activeAdminTab === 'units' || activeAdminTab === 'activity' || activeAdminTab === 'database')
     ? 'dashboard'

@@ -40,6 +40,7 @@ export const Header: React.FC<HeaderProps> = ({
   const getRoleBadge = (role: string) => {
     switch (role) {
       case 'Super Admin':
+      case 'Chief Technology Officer':
       case 'IT Admin':
         return 'bg-[#0B192C] text-white';
       case 'Founder':

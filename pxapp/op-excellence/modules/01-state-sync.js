@@ -113,7 +113,7 @@ const DEFAULT_USERS = [
 
   // System Administration & Compliance
   { id:'USR-010177', fname:'Prabhanjan', lname:'', email:'prabhanjan@sankaraeye.com', empId:'010177', role:'superadmin', unit:'ALL', dept:'Systems & Business Excellence', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
-  { id:'USR-000999', fname:'Saravanan', lname:'', email:'saravanan@sankaraeye.com', empId:'010178', role:'superadmin', unit:'ALL', dept:'IT Infrastructure & Security', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
+  { id:'USR-000999', fname:'Saravanan', lname:'D', email:'saravanan@sankaraeye.com', empId:'010178', role:'superadmin', unit:'ALL', dept:'Chief Technology Officer', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
   { id:'USR-000777', fname:'Internal', lname:'Auditor', email:'compliance@sankaraeye.com', empId:'000777', role:'auditor', unit:'ALL', dept:'Internal Audit & NABH Compliance', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'18 Jan 2026' },
 
   // Official Verified Hospital Unit Heads (Unit-Level Leaders across 14 units)

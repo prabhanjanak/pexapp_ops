@@ -81,6 +81,7 @@ function buildEmptyAllowedTabs(): Record<string, boolean> {
 function buildDefaultAllowedTabs(role: UserRole): Record<string, boolean> {
   const isNetwork =
     role === 'Super Admin' ||
+    role === 'Chief Technology Officer' ||
     role === 'IT Admin' ||
     isExecutiveLeadershipRole(role) ||
     role === 'Operations Team' ||
@@ -88,7 +89,7 @@ function buildDefaultAllowedTabs(role: UserRole): Record<string, boolean> {
 
   const out: Record<string, boolean> = {};
   OPEX_SCREEN_OPTIONS.forEach((opt) => {
-    if (role === 'Super Admin' || role === 'IT Admin') {
+    if (role === 'Super Admin' || role === 'Chief Technology Officer' || role === 'IT Admin') {
       out[opt.key] = true;
     } else if (isNetwork) {
       out[opt.key] = opt.key !== 'bharath_planner';
@@ -108,6 +109,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
 }) => {
   const isSuperAdmin =
     currentUser.role === 'Super Admin' ||
+    currentUser.role === 'Chief Technology Officer' ||
     currentUser.role === 'IT Admin' ||
     (currentUser.email || '').toLowerCase().includes('prabhanjan') ||
     (currentUser.name || '').toLowerCase().includes('prabhanjan');
@@ -197,6 +199,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     setFormRole(newRole);
     const isNetwork =
       newRole === 'Super Admin' ||
+      newRole === 'Chief Technology Officer' ||
       newRole === 'IT Admin' ||
       isExecutiveLeadershipRole(newRole) ||
       newRole === 'Operations Team' ||
@@ -444,6 +447,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       setFormAssignedUnits(u.assignedUnits);
     } else if (
       roleVal === 'Super Admin' ||
+      roleVal === 'Chief Technology Officer' ||
       roleVal === 'IT Admin' ||
       isExecutiveLeadershipRole(roleVal) ||
       roleVal === 'Operations Team'
@@ -464,7 +468,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     setFormCanMultiUnitForecast(
       typeof u.canMultiUnitForecast === 'boolean'
         ? u.canMultiUnitForecast
-        : roleVal === 'Super Admin' || roleVal === 'IT Admin' || isExecutiveLeadershipRole(roleVal) || roleVal === 'Operations Team'
+        : roleVal === 'Super Admin' || roleVal === 'Chief Technology Officer' || roleVal === 'IT Admin' || isExecutiveLeadershipRole(roleVal) || roleVal === 'Operations Team'
     );
     setFormIncludeInOrg(!u.excludeFromOrgChart);
     setShowAddModal(true);
@@ -776,6 +780,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
               'LC Member',
               'EC Member',
               'Super Admin',
+              'Chief Technology Officer',
               'IT Admin',
               'Operations Team',
               'Unit Head',
@@ -880,7 +885,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                         <td className="py-3.5 px-4">
                           <span
                             className={`px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider border whitespace-nowrap ${
-                              u.role === 'Super Admin' || u.role === 'IT Admin'
+                              u.role === 'Super Admin' || u.role === 'Chief Technology Officer' || u.role === 'IT Admin'
                                 ? 'bg-[#0B192C] text-white border-[#0B192C]'
                                 : u.role === 'Operations Team'
                                 ? 'bg-teal-50 text-[#0F4C5C] border-teal-200'
@@ -1133,6 +1138,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                     <option value="Department Incharge">Department Incharge (Before &amp; After CAPA)</option>
                     <option value="Auditor">Auditor (Internal 5S Auditing)</option>
                     <option value="Super Admin">Super Admin (All Access + Master Data CRUD)</option>
+                    <option value="Chief Technology Officer">Chief Technology Officer (Full Platform Control)</option>
                     <option value="IT Admin">IT Admin (System &amp; Directory Control)</option>
                     <option value="Custom Role">Custom Role (Specific Modules &amp; Units)</option>
                   </select>

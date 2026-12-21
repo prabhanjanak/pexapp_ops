@@ -1013,7 +1013,7 @@ export function getAllOpExUsersAsPxUsers(): any[] {
 function mapPxRoleToOpExRole(pxRole: string): string {
   const r = String(pxRole || '').trim().toLowerCase();
   if (r.includes('super admin') && r.includes('view')) return 'leadership_council';
-  if (r.includes('super admin') || r.includes('it admin')) return 'superadmin';
+  if (r.includes('super admin') || r.includes('it admin') || r.includes('chief technology officer') || r === 'cto') return 'superadmin';
   if (r === 'founder' || r.includes('co founder')) return 'founder';
   if (r === 'president operations' || r.includes('president_ops')) return 'president_ops';
   if (r === 'president med. adm & qlty' || r.includes('president med')) return 'president_med';
@@ -1272,6 +1272,7 @@ async function resolveParentSessionToOpExUser(req: Request): Promise<any | null>
   const pxRoleRaw = String(pxUser.role || '').trim();
   const isPxSuperAdmin =
     pxRoleRaw === 'Super Admin' ||
+    pxRoleRaw === 'Chief Technology Officer' ||
     pxRoleRaw === 'IT Admin' ||
     emailLower.includes('prabhanjan') ||
     String(pxUser.name || '').toLowerCase().includes('prabhanjan');
