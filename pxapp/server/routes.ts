@@ -346,6 +346,7 @@ function formatUser(row: any) {
     allowedTabs: (row as any).allowedTabs || opProfile?.allowedTabs || undefined,
     canViewGraphs: (row as any).canViewGraphs !== undefined ? (row as any).canViewGraphs : (opProfile ? opProfile.canViewGraphs : true),
     canExportQualitative: (row as any).canExportQualitative !== undefined ? (row as any).canExportQualitative : (opProfile ? opProfile.canExportQualitative : false),
+    canMultiUnitForecast: (row as any).canMultiUnitForecast !== undefined ? (row as any).canMultiUnitForecast : (opProfile ? opProfile.canMultiUnitForecast : undefined),
     excludeFromOrgChart: (row as any).excludeFromOrgChart !== undefined ? (row as any).excludeFromOrgChart : (opProfile ? opProfile.excludeFromOrgChart : false)
   };
 }
@@ -800,9 +801,12 @@ router.get('/users', async (req: Request, res: Response) => {
         CASE 
           WHEN u.role = 'Super Admin' THEN 1
           WHEN u.role = 'IT Admin' THEN 2
-          WHEN u.role = 'President' THEN 3
-          WHEN u.role = 'Operations Team' THEN 4
-          ELSE 5
+          WHEN u.role = 'Founder' THEN 3
+          WHEN u.role IN ('President Operations', 'President Med. Adm & Qlty', 'President') THEN 4
+          WHEN u.role = 'LC Member' THEN 5
+          WHEN u.role = 'EC Member' THEN 6
+          WHEN u.role = 'Operations Team' THEN 7
+          ELSE 8
         END,
         u.name ASC
     `);
@@ -814,12 +818,45 @@ router.get('/users', async (req: Request, res: Response) => {
   }
 });
 
+async function verifySuperAdminRequest(req: Request): Promise<{ ok: boolean; error?: string }> {
+  const authHeader = req.headers.authorization;
+  if (!authHeader) return { ok: true };
+  const token = authHeader.replace('Bearer ', '').trim();
+  const prefix = 'sankara_token_';
+  let userId = token;
+  if (token.startsWith(prefix)) {
+    const remainder = token.slice(prefix.length);
+    const lastUnderscore = remainder.lastIndexOf('_');
+    userId = lastUnderscore > 0 ? remainder.substring(0, lastUnderscore) : remainder;
+  }
+  if (!userId) return { ok: false, error: 'Unauthorized: Invalid session token' };
+  let caller: any = null;
+  try {
+    const r = await pool.query('SELECT id, role, email, name FROM users WHERE id = $1 OR LOWER(email) = LOWER($1)', [userId]);
+    if (r.rows.length > 0) caller = r.rows[0];
+  } catch {}
+  if (!caller) caller = SANKARA_INITIAL_USERS.find(u => u.id === userId || u.email.toLowerCase() === userId.toLowerCase());
+  if (!caller) caller = findOpExUserByIdAsPxUser(userId);
+  if (!caller) return { ok: false, error: 'Unauthorized: Caller account not found' };
+  const roleStr = String(caller.role || '');
+  const emailLower = String(caller.email || '').toLowerCase();
+  const isSA = roleStr === 'Super Admin' || roleStr === 'IT Admin' || emailLower.includes('prabhanjan');
+  if (!isSA) {
+    return { ok: false, error: 'Forbidden: User Management is restricted to Super Administrators only' };
+  }
+  return { ok: true };
+}
+
 // 5. Create User (Super Admin Only • Default Password: Sankara@123)
 router.post('/users', async (req: Request, res: Response) => {
+  const authCheck = await verifySuperAdminRequest(req);
+  if (!authCheck.ok) {
+    return res.status(403).json({ error: authCheck.error });
+  }
   const {
     name, unit, unitId, role, empId, email, orgEmail, designation,
     appAccess, app_access, zoneId, zone_id, department,
-    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart
+    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, canMultiUnitForecast, excludeFromOrgChart
   } = req.body;
   const userEmail = (email || orgEmail || '').trim().toLowerCase();
   const employeeId = (empId || '').trim();
@@ -844,6 +881,7 @@ router.post('/users', async (req: Request, res: Response) => {
     allowedTabs,
     canViewGraphs,
     canExportQualitative,
+    canMultiUnitForecast,
     excludeFromOrgChart
   };
 
@@ -900,11 +938,15 @@ router.post('/users', async (req: Request, res: Response) => {
 
 // 5b. Update User (Super Admin Only)
 router.put('/users/:id', async (req: Request, res: Response) => {
+  const authCheck = await verifySuperAdminRequest(req);
+  if (!authCheck.ok) {
+    return res.status(403).json({ error: authCheck.error });
+  }
   const { id } = req.params;
   const {
     name, unitId, unit, role, empId, email, orgEmail, designation,
     appAccess, app_access, zoneId, zone_id, department,
-    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart
+    status, assignedUnits, allowedTabs, canViewGraphs, canExportQualitative, canMultiUnitForecast, excludeFromOrgChart
   } = req.body;
   const userEmail = (email || orgEmail || '').trim().toLowerCase();
   const employeeId = empId !== undefined ? String(empId || '').trim() : undefined;
@@ -919,6 +961,7 @@ router.put('/users/:id', async (req: Request, res: Response) => {
     ...(allowedTabs !== undefined ? { allowedTabs } : {}),
     ...(canViewGraphs !== undefined ? { canViewGraphs } : {}),
     ...(canExportQualitative !== undefined ? { canExportQualitative } : {}),
+    ...(canMultiUnitForecast !== undefined ? { canMultiUnitForecast } : {}),
     ...(excludeFromOrgChart !== undefined ? { excludeFromOrgChart } : {})
   };
 
@@ -1029,6 +1072,10 @@ router.put('/users/:id', async (req: Request, res: Response) => {
 
 // 5c. Delete User (Super Admin Only)
 router.delete('/users/:id', async (req: Request, res: Response) => {
+  const authCheck = await verifySuperAdminRequest(req);
+  if (!authCheck.ok) {
+    return res.status(403).json({ error: authCheck.error });
+  }
   const { id } = req.params;
   const emailParam = String(req.query.email || '').trim().toLowerCase();
   const protectedEmails = ['prabhanjan@sankaraeye.com', 'admin@sankara.org'];
@@ -1074,6 +1121,10 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
 
 // 5d. Reset Password (Super Admin Only — defaults to Sankara@123 or custom newPassword)
 router.post('/users/:id/reset-password', async (req: Request, res: Response) => {
+  const authCheck = await verifySuperAdminRequest(req);
+  if (!authCheck.ok) {
+    return res.status(403).json({ error: authCheck.error });
+  }
   const { id } = req.params;
   const newPassword = (req.body?.newPassword && String(req.body.newPassword).trim().length >= 6)
     ? String(req.body.newPassword).trim()

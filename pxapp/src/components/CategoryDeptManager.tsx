@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { CategoryItem, DepartmentItem, User, HospitalUnit } from '../types';
+import { CategoryItem, DepartmentItem, User, HospitalUnit, isExecutiveLeadershipRole } from '../types';
 import { api } from '../services/api';
 import {
   Tag,
@@ -33,8 +33,8 @@ export const CategoryDeptManager: React.FC<CategoryDeptManagerProps> = ({
   const [isLoading, setIsLoading] = useState(false);
   const [selectedUnitId, setSelectedUnitId] = useState<string>('ALL');
 
-  // President View-Only Mode check
-  const isPresident = currentUser.role === 'President' || 
+  // President / Executive View-Only Mode check
+  const isPresident = isExecutiveLeadershipRole(currentUser.role) || 
     currentUser.name.toLowerCase().includes('president') || 
     currentUser.email.toLowerCase().includes('president');
   const isReadOnly = isPresident || currentUser.role === 'Super Admin (View Only)';

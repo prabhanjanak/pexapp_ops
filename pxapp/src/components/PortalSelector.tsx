@@ -2,7 +2,6 @@ import React from 'react';
 import { User } from '../types';
 import { hasModuleAccess, isSuperAdminUserLike } from '../utils/appAccess';
 import {
-  Sparkles,
   Activity,
   ArrowRight,
   Layers,
@@ -101,10 +100,6 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
       <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-8 py-8 sm:py-10 flex-1 flex flex-col justify-center w-full">
         {/* Hero Title Section */}
         <div className="text-center max-w-3xl mx-auto mb-8 sm:mb-10">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-teal-200/80 text-[#0F4C5C] text-[11px] font-extrabold uppercase tracking-wider mb-3 shadow-2xs">
-            <Sparkles className="w-3.5 h-3.5 text-[#F58220]" />
-            <span>Sankara Operations &amp; Quality Suite</span>
-          </div>
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 mb-2.5">
             Select Your <span className="text-[#F58220]">Workspace</span>
           </h2>
@@ -113,17 +108,25 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
           </p>
         </div>
 
-        {/* 3 Unified Module Cards */}
+        {/* 3 Unified Module Cards (Hidden immediately if access removed by Super Admin) */}
+        {!canAccess5S && !canAccessBottleneck && !canAccessOpExcellence ? (
+          <div className="max-w-xl mx-auto w-full bg-white/95 rounded-3xl border border-rose-200 p-8 text-center shadow-sm space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h3 className="text-lg font-extrabold text-slate-900">No Active Module Access</h3>
+            <p className="text-xs sm:text-sm text-slate-600">
+              All application module permissions for your account have been removed. Please contact a <strong className="text-slate-800">Super Administrator</strong> to restore access.
+            </p>
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto w-full">
           {/* Module 1: 5S : Rapid Transformation Initiative */}
+          {canAccess5S && (
           <button
             type="button"
             onClick={() => onSelectPortal('5s')}
-            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(217,107,12,0.22)] cursor-pointer flex flex-col justify-between overflow-hidden ${
-              canAccess5S
-                ? 'border-slate-200/90 hover:border-[#F58220]'
-                : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
-            }`}
+            className="group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(217,107,12,0.22)] cursor-pointer flex flex-col justify-between overflow-hidden border-slate-200/90 hover:border-[#F58220]"
           >
             <div
               className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -185,16 +188,14 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
               </span>
             </div>
           </button>
+          )}
 
           {/* Module 2: Project Patient Experience (Bottlenecks) */}
+          {canAccessBottleneck && (
           <button
             type="button"
             onClick={() => onSelectPortal('bottleneck')}
-            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(15,76,92,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden ${
-              canAccessBottleneck
-                ? 'border-slate-200/90 hover:border-[#0F4C5C]'
-                : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
-            }`}
+            className="group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(15,76,92,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden border-slate-200/90 hover:border-[#0F4C5C]"
           >
             <div
               className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -256,16 +257,14 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
               </span>
             </div>
           </button>
+          )}
 
           {/* Module 3: Sankara Operational Excellence Platform */}
+          {canAccessOpExcellence && (
           <button
             type="button"
             onClick={() => onSelectPortal('op_excellence')}
-            className={`group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(11,25,44,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden md:col-span-2 lg:col-span-1 ${
-              canAccessOpExcellence
-                ? 'border-slate-200/90 hover:border-[#0B192C]'
-                : 'border-rose-200 bg-rose-50/20 hover:border-rose-400'
-            }`}
+            className="group text-left relative bg-white/95 backdrop-blur-sm rounded-3xl border p-6 sm:p-7 transition-all duration-300 shadow-[0_6px_24px_-6px_rgba(11,25,44,0.08)] hover:-translate-y-1 hover:shadow-[0_22px_40px_-12px_rgba(11,25,44,0.24)] cursor-pointer flex flex-col justify-between overflow-hidden md:col-span-2 lg:col-span-1 border-slate-200/90 hover:border-[#0B192C]"
           >
             <div
               className={`absolute top-0 left-0 right-0 h-1.5 ${
@@ -327,7 +326,9 @@ export const PortalSelector: React.FC<PortalSelectorProps> = ({
               </span>
             </div>
           </button>
+          )}
         </div>
+        )}
 
         {/* Super Admin Exclusive: Hospital Staff Directory & User Access Control */}
         {isSuperAdmin && (

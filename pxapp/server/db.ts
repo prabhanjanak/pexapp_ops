@@ -244,7 +244,7 @@ export const SANKARA_INITIAL_USERS = [
     email: 'drrvr@sankaraeye.com',
     emp_id: '000001',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'Founder',
     unit_id: null,
     app_access: 'both',
     designation: 'Founder',
@@ -256,7 +256,7 @@ export const SANKARA_INITIAL_USERS = [
     email: 'drrr@sankaraeye.com',
     emp_id: '000002',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'Founder',
     unit_id: null,
     app_access: 'both',
     designation: 'Co Founder',
@@ -268,10 +268,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'bharath@sankaraeye.com',
     emp_id: '000193',
     password: 'password123',
-    role: 'President',
+    role: 'President Operations',
     unit_id: null,
     app_access: 'both',
-    designation: 'President – Operations & Administration',
+    designation: 'President – Operations & Administration • LC Member',
     avatar_initials: 'BB'
   },
   {
@@ -280,10 +280,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'kaushik@sankaraeye.com',
     emp_id: '000066',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'President Med. Adm & Qlty',
     unit_id: null,
     app_access: 'both',
-    designation: 'President – Medical Administration, Quality',
+    designation: 'President – Medical Administration, Quality • LC Member',
     avatar_initials: 'KM'
   },
   {
@@ -292,10 +292,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'srini@sankaraeye.com',
     emp_id: '000508',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'LC Member',
     unit_id: null,
     app_access: 'both',
-    designation: 'Chief People Officer (LC Member)',
+    designation: 'Chief People Officer • LC Member',
     avatar_initials: 'SK'
   },
   {
@@ -304,10 +304,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'sankaran@sankaraeye.com',
     emp_id: '004955',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'LC Member',
     unit_id: null,
     app_access: 'both',
-    designation: 'Chief Financial Services (LC Member)',
+    designation: 'Chief Financial Services • LC Member',
     avatar_initials: 'SS'
   },
   {
@@ -316,10 +316,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'senthilraja@sankaraeye.com',
     emp_id: '007961',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unit_id: null,
     app_access: 'both',
-    designation: 'Head - CORP (EC Member)',
+    designation: 'Head - CORP • EC Member',
     avatar_initials: 'SR'
   },
   {
@@ -328,10 +328,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'gnanasekaran@sankaraeye.com',
     emp_id: '004328',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unit_id: null,
     app_access: 'both',
-    designation: 'Head - Business Services (EC Member)',
+    designation: 'Head - Business Services • EC Member',
     avatar_initials: 'CG'
   },
   {
@@ -340,10 +340,10 @@ export const SANKARA_INITIAL_USERS = [
     email: 'narendramarathe@sankaraeye.com',
     emp_id: '005781',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unit_id: null,
     app_access: 'both',
-    designation: 'Head - Marketing (EC Member)',
+    designation: 'Head - Marketing • EC Member',
     avatar_initials: 'NM'
   },
   // MHQ Operations Team

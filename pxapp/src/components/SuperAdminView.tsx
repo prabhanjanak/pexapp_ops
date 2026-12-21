@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { HospitalUnit, SuperAdminTab, User, Bottleneck, BottleneckStatus, DbHealthStatus, UserRole, AuditLog } from '../types';
+import { HospitalUnit, SuperAdminTab, User, Bottleneck, BottleneckStatus, DbHealthStatus, UserRole, AuditLog, isExecutiveLeadershipRole } from '../types';
 import { DashboardOverview } from './DashboardOverview';
 import { UnitsManagementView } from './UnitsManagementView';
 import { UnitHeadView } from './UnitHeadView';
@@ -80,7 +80,7 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
   onOpenAuditLogs,
   onRefreshUnits
 }) => {
-  const isPresident = currentUser.role === 'President' || 
+  const isPresident = isExecutiveLeadershipRole(currentUser.role) || 
     (currentUser.name || '').toLowerCase().includes('president') || 
     (currentUser.email || '').toLowerCase().includes('president');
   const [inspectedUnitId, setInspectedUnitId] = useState<string | null>(null);

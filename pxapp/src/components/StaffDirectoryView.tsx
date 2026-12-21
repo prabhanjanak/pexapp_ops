@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { User, HospitalUnit, UserRole } from '../types';
+import { User, HospitalUnit, UserRole, isExecutiveLeadershipRole } from '../types';
 import { api } from '../services/api';
 import {
   APP_MODULE_OPTIONS,
@@ -70,11 +70,19 @@ const OPEX_SCREEN_OPTIONS: Array<{ key: string; label: string }> = [
   { key: 'bharath_planner', label: 'Executive To-Do Planner' }
 ];
 
+function buildEmptyAllowedTabs(): Record<string, boolean> {
+  const out: Record<string, boolean> = {};
+  OPEX_SCREEN_OPTIONS.forEach((opt) => {
+    out[opt.key] = false;
+  });
+  return out;
+}
+
 function buildDefaultAllowedTabs(role: UserRole): Record<string, boolean> {
   const isNetwork =
     role === 'Super Admin' ||
     role === 'IT Admin' ||
-    role === 'President' ||
+    isExecutiveLeadershipRole(role) ||
     role === 'Operations Team' ||
     role === 'Super Admin (View Only)';
 
@@ -136,6 +144,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
   const [formAllowedTabs, setFormAllowedTabs] = useState<Record<string, boolean>>(buildDefaultAllowedTabs('Unit Head'));
   const [formCanViewGraphs, setFormCanViewGraphs] = useState(true);
   const [formCanExportQual, setFormCanExportQual] = useState(false);
+  const [formCanMultiUnitForecast, setFormCanMultiUnitForecast] = useState(false);
   const [formIncludeInOrg, setFormIncludeInOrg] = useState(false);
   const [isSavingUser, setIsSavingUser] = useState(false);
 
@@ -179,6 +188,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     setFormAllowedTabs(buildDefaultAllowedTabs('Unit Head'));
     setFormCanViewGraphs(true);
     setFormCanExportQual(false);
+    setFormCanMultiUnitForecast(false);
     setFormIncludeInOrg(false);
     setEditingUser(null);
   };
@@ -188,7 +198,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     const isNetwork =
       newRole === 'Super Admin' ||
       newRole === 'IT Admin' ||
-      newRole === 'President' ||
+      isExecutiveLeadershipRole(newRole) ||
       newRole === 'Operations Team' ||
       newRole === 'Super Admin (View Only)';
     if (isNetwork) {
@@ -201,6 +211,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     }
     if (!editingUser) {
       setFormAllowedTabs(buildDefaultAllowedTabs(newRole));
+      setFormCanMultiUnitForecast(isNetwork);
       const is5SRole =
         newRole === 'Auditor' ||
         newRole === 'Zonal Incharge' ||
@@ -260,8 +271,16 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
         ? `Department In-Charge • ${formDepartment}`
         : formRole === 'Auditor'
         ? 'Internal 5S Auditor'
+        : formRole === 'President Operations'
+        ? 'President – Operations & Administration • LC Member'
+        : formRole === 'President Med. Adm & Qlty'
+        ? 'President – Medical Administration, Quality • LC Member'
         : formRole === 'President'
-        ? 'President of Hospital Operations'
+        ? 'Office of the President'
+        : formRole === 'LC Member'
+        ? 'Leadership Council Member'
+        : formRole === 'EC Member'
+        ? 'Executive Council Member'
         : formRole;
 
     return {
@@ -280,6 +299,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       allowedTabs: formAllowedTabs,
       canViewGraphs: formCanViewGraphs,
       canExportQualitative: formCanExportQual,
+      canMultiUnitForecast: formCanMultiUnitForecast,
       excludeFromOrgChart: !formIncludeInOrg
     };
   };
@@ -425,7 +445,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     } else if (
       roleVal === 'Super Admin' ||
       roleVal === 'IT Admin' ||
-      roleVal === 'President' ||
+      isExecutiveLeadershipRole(roleVal) ||
       roleVal === 'Operations Team'
     ) {
       setFormAssignedUnits(['ALL']);
@@ -441,6 +461,11 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     );
     setFormCanViewGraphs(u.canViewGraphs !== false);
     setFormCanExportQual(Boolean(u.canExportQualitative));
+    setFormCanMultiUnitForecast(
+      typeof u.canMultiUnitForecast === 'boolean'
+        ? u.canMultiUnitForecast
+        : roleVal === 'Super Admin' || roleVal === 'IT Admin' || isExecutiveLeadershipRole(roleVal) || roleVal === 'Operations Team'
+    );
     setFormIncludeInOrg(!u.excludeFromOrgChart);
     setShowAddModal(true);
   };
@@ -745,14 +770,19 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
             </span>
             {[
               'ALL',
+              'Founder',
+              'President Operations',
+              'President Med. Adm & Qlty',
+              'LC Member',
+              'EC Member',
               'Super Admin',
               'IT Admin',
-              'President',
               'Operations Team',
               'Unit Head',
               'Zonal Incharge',
               'Department Incharge',
-              'Auditor'
+              'Auditor',
+              'Custom Role'
             ].map((role) => (
               <button
                 key={role}
@@ -860,8 +890,18 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                                 ? 'bg-cyan-50 text-cyan-800 border-cyan-200'
                                 : u.role === 'Department Incharge'
                                 ? 'bg-violet-50 text-violet-800 border-violet-200'
+                                : u.role === 'Founder'
+                                ? 'bg-amber-900 text-amber-50 border-amber-900'
+                                : u.role === 'President Operations' || u.role === 'President Med. Adm & Qlty' || u.role === 'President'
+                                ? 'bg-[#0F4C5C] text-white border-[#0F4C5C]'
+                                : u.role === 'LC Member'
+                                ? 'bg-indigo-700 text-white border-indigo-700'
+                                : u.role === 'EC Member'
+                                ? 'bg-teal-700 text-white border-teal-700'
                                 : u.role === 'Auditor'
                                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : u.role === 'Custom Role'
+                                ? 'bg-purple-50 text-purple-800 border-purple-200'
                                 : 'bg-slate-100 text-slate-800 border-slate-200'
                             }`}
                           >
@@ -894,6 +934,14 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                           <div className="flex flex-col items-start gap-1">
                             {(() => {
                               const mods = parseAppAccessModules(u.appAccess);
+                              if (mods.length === 0) {
+                                return (
+                                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-50 text-rose-700 border border-rose-200 inline-flex items-center gap-1">
+                                    <Lock className="w-3 h-3 text-rose-600" />
+                                    Access Removed
+                                  </span>
+                                );
+                              }
                               if (mods.length === 3) {
                                 return (
                                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1">
@@ -1074,13 +1122,19 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-bold text-slate-800 bg-white focus:ring-2 focus:ring-[#F58220] outline-none cursor-pointer"
                   >
                     <option value="Unit Head">Unit Head (Scoped to Assigned Unit)</option>
+                    <option value="Founder">Founder / Co-Founder (Institutional Oversight)</option>
+                    <option value="President Operations">President Operations (Operations &amp; Admin)</option>
+                    <option value="President Med. Adm & Qlty">President Med. Adm &amp; Qlty (Clinical &amp; Quality)</option>
+                    <option value="LC Member">LC Member (Leadership Council)</option>
+                    <option value="EC Member">EC Member (Executive Council)</option>
+                    <option value="President">O/o the President</option>
+                    <option value="Operations Team">MHQ Operations Team (14 Units Access)</option>
                     <option value="Zonal Incharge">Zonal Incharge (Zone Audit Governance)</option>
                     <option value="Department Incharge">Department Incharge (Before &amp; After CAPA)</option>
                     <option value="Auditor">Auditor (Internal 5S Auditing)</option>
-                    <option value="Operations Team">Operations Team (14 Units Access)</option>
                     <option value="Super Admin">Super Admin (All Access + Master Data CRUD)</option>
                     <option value="IT Admin">IT Admin (System &amp; Directory Control)</option>
-                    <option value="President">President of Hospital Operations</option>
+                    <option value="Custom Role">Custom Role (Specific Modules &amp; Units)</option>
                   </select>
                 </div>
 
@@ -1259,7 +1313,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                         </button>
                         <button
                           type="button"
-                          onClick={() => setFormAllowedTabs({})}
+                          onClick={() => setFormAllowedTabs(buildEmptyAllowedTabs())}
                           className="px-2 py-0.5 rounded bg-white border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
                         >
                           Clear All
@@ -1317,7 +1371,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                       </span>
                     </label>
 
-                    <label className="sm:col-span-2 flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-purple-300">
+                    <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-purple-300">
                       <input
                         type="checkbox"
                         checked={formCanExportQual}
@@ -1327,6 +1381,19 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                       <span className="leading-tight">
                         <strong className="block text-slate-800">Allow Qualitative &amp; Action Plans Export</strong>
                         <span className="text-[10px] text-slate-500">Enables What Went Well / Setbacks / Action Plan exports for assigned units</span>
+                      </span>
+                    </label>
+
+                    <label className="flex items-start gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-indigo-300">
+                      <input
+                        type="checkbox"
+                        checked={formCanMultiUnitForecast}
+                        onChange={(e) => setFormCanMultiUnitForecast(e.target.checked)}
+                        className="w-4 h-4 mt-0.5 rounded accent-indigo-600"
+                      />
+                      <span className="leading-tight">
+                        <strong className="block text-slate-800">Multi-Unit Selection in Projection Panel</strong>
+                        <span className="text-[10px] text-slate-500">Allow selecting multiple units in Performance Forecast Studio</span>
                       </span>
                     </label>
                   </div>

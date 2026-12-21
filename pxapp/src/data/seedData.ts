@@ -263,7 +263,7 @@ export const INITIAL_USERS: any[] = [
     email: 'drrvr@sankaraeye.com',
     empId: '000001',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'Founder',
     unitId: undefined,
     appAccess: 'both',
     designation: 'Founder',
@@ -275,7 +275,7 @@ export const INITIAL_USERS: any[] = [
     email: 'drrr@sankaraeye.com',
     empId: '000002',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'Founder',
     unitId: undefined,
     appAccess: 'both',
     designation: 'Co Founder',
@@ -287,10 +287,10 @@ export const INITIAL_USERS: any[] = [
     email: 'bharath@sankaraeye.com',
     empId: '000193',
     password: 'password123',
-    role: 'President',
+    role: 'President Operations',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'President – Operations & Administration',
+    designation: 'President – Operations & Administration • LC Member',
     avatarInitials: 'BB'
   },
   {
@@ -299,10 +299,10 @@ export const INITIAL_USERS: any[] = [
     email: 'kaushik@sankaraeye.com',
     empId: '000066',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'President Med. Adm & Qlty',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'President – Medical Administration, Quality',
+    designation: 'President – Medical Administration, Quality • LC Member',
     avatarInitials: 'KM'
   },
   {
@@ -311,10 +311,10 @@ export const INITIAL_USERS: any[] = [
     email: 'srini@sankaraeye.com',
     empId: '000508',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'LC Member',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'Chief People Officer (LC Member)',
+    designation: 'Chief People Officer • LC Member',
     avatarInitials: 'SK'
   },
   {
@@ -323,10 +323,10 @@ export const INITIAL_USERS: any[] = [
     email: 'sankaran@sankaraeye.com',
     empId: '004955',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'LC Member',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'Chief Financial Services (LC Member)',
+    designation: 'Chief Financial Services • LC Member',
     avatarInitials: 'SS'
   },
   {
@@ -335,10 +335,10 @@ export const INITIAL_USERS: any[] = [
     email: 'senthilraja@sankaraeye.com',
     empId: '007961',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'Head - CORP (EC Member)',
+    designation: 'Head - CORP • EC Member',
     avatarInitials: 'SR'
   },
   {
@@ -347,10 +347,10 @@ export const INITIAL_USERS: any[] = [
     email: 'gnanasekaran@sankaraeye.com',
     empId: '004328',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'Head - Business Services (EC Member)',
+    designation: 'Head - Business Services • EC Member',
     avatarInitials: 'CG'
   },
   {
@@ -359,10 +359,10 @@ export const INITIAL_USERS: any[] = [
     email: 'narendramarathe@sankaraeye.com',
     empId: '005781',
     password: 'Sankara@123',
-    role: 'President',
+    role: 'EC Member',
     unitId: undefined,
     appAccess: 'both',
-    designation: 'Head - Marketing (EC Member)',
+    designation: 'Head - Marketing • EC Member',
     avatarInitials: 'NM'
   },
   {

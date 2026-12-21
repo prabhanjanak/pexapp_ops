@@ -815,6 +815,38 @@ export async function initializeOpExcellence() {
     const pgState = await loadFullStateFromPg();
     if (pgState && pgState.data && pgState.version > 0) {
       serverDb = pgState;
+      // Ensure canonical Excel role updates and missing MHQ/Admin accounts exist in existing PG installs
+      const jsonSeed = loadJsonFallbackDb();
+      if (jsonSeed && jsonSeed.data && Array.isArray(jsonSeed.data.users) && Array.isArray(serverDb.data.users)) {
+        const canonicalPatches: Record<string, { role: string; empId?: string; fname?: string; lname?: string }> = {
+          'bharath@sankaraeye.com': { role: 'president_ops', empId: '000193' },
+          'kaushik@sankaraeye.com': { role: 'president_med', empId: '000066' },
+          'saravanan@sankaraeye.com': { role: 'superadmin', empId: '010178', fname: 'Saravanan', lname: '' }
+        };
+        let pgUsersChanged = false;
+        for (const u of serverDb.data.users) {
+          if (!u || !u.email) continue;
+          const patch = canonicalPatches[String(u.email).trim().toLowerCase()];
+          if (patch && (u.role !== patch.role || (patch.empId && u.empId !== patch.empId) || (patch.fname && u.fname !== patch.fname))) {
+            u.role = patch.role;
+            if (patch.empId) u.empId = patch.empId;
+            if (patch.fname !== undefined) u.fname = patch.fname;
+            if (patch.lname !== undefined) u.lname = patch.lname;
+            pgUsersChanged = true;
+          }
+        }
+        for (const su of jsonSeed.data.users) {
+          if (!su || !su.email) continue;
+          const exists = serverDb.data.users.some((x: any) => x && x.email && String(x.email).trim().toLowerCase() === String(su.email).trim().toLowerCase());
+          if (!exists) {
+            serverDb.data.users.push(su);
+            pgUsersChanged = true;
+          }
+        }
+        if (pgUsersChanged) {
+          await saveFullStateToPg(serverDb.data, serverDb.version, serverDb.updatedAt);
+        }
+      }
     } else {
       const jsonSeed = loadJsonFallbackDb();
       if (jsonSeed && jsonSeed.data && jsonSeed.version > 0) {
@@ -851,6 +883,24 @@ function sanitizeOpExUserForClient(u: any) {
 /**
  * Allows unified /api/auth/login to authenticate users whose accounts live in op_excellence.users
  */
+function mapOpExRoleToPxRole(opRole?: string): string {
+  switch (String(opRole || '').toLowerCase()) {
+    case 'superadmin': return 'Super Admin';
+    case 'founder': return 'Founder';
+    case 'president_ops': return 'President Operations';
+    case 'president_med': return 'President Med. Adm & Qlty';
+    case 'president':
+    case 'president_ops_lead': return 'President';
+    case 'leadership_council': return 'LC Member';
+    case 'ec_member': return 'EC Member';
+    case 'mhq_ops': return 'Operations Team';
+    case 'auditor': return 'Auditor';
+    case 'unit_head': return 'Unit Head';
+    case 'custom': return 'Custom Role';
+    default: return 'Operations Team';
+  }
+}
+
 export function findOpExUserAsPxUser(rawIdentifier: string, password?: string): { found: boolean; validPassword: boolean; pxUser?: any } {
   const clean = String(rawIdentifier || '').trim().toLowerCase();
   const aliasEmail = PX_EMAIL_TO_OPEX_EMAIL[clean] || clean;
@@ -873,12 +923,7 @@ export function findOpExUserAsPxUser(rawIdentifier: string, password?: string): 
     password === 'password123';
 
   const fullName = `${match.fname || ''} ${match.lname || ''}`.trim() || match.email;
-  let pxRole = 'Operations Team';
-  if (match.role === 'superadmin') pxRole = 'Super Admin';
-  else if (['president', 'president_ops', 'president_med', 'founder', 'leadership_council', 'ec_member'].includes(match.role)) pxRole = 'President';
-  else if (match.role === 'mhq_ops') pxRole = 'Operations Team';
-  else if (match.role === 'auditor') pxRole = 'Auditor';
-  else if (match.role === 'unit_head') pxRole = 'Unit Head';
+  const pxRole = mapOpExRoleToPxRole(match.role);
 
   const primaryOpExUnit =
     match.unit === 'MULTI' && Array.isArray(match.assignedUnits) && match.assignedUnits.length > 0
@@ -936,6 +981,7 @@ export function findOpExProfileByEmail(rawEmail: string): any | null {
     allowedTabs: match.allowedTabs || undefined,
     canViewGraphs: match.canViewGraphs !== false,
     canExportQualitative: Boolean(match.canExportQualitative),
+    canMultiUnitForecast: typeof match.canMultiUnitForecast === 'boolean' ? match.canMultiUnitForecast : undefined,
     excludeFromOrgChart: Boolean(match.excludeFromOrgChart)
   };
 }
@@ -950,12 +996,7 @@ export function getAllOpExUsersAsPxUsers(): any[] {
     if (!emailLower || seenEmails.has(emailLower)) continue;
     seenEmails.add(emailLower);
     const fullName = `${match.fname || ''} ${match.lname || ''}`.trim() || match.email;
-    let pxRole = 'Operations Team';
-    if (match.role === 'superadmin') pxRole = 'Super Admin';
-    else if (['president', 'president_ops', 'president_med', 'founder', 'leadership_council', 'ec_member'].includes(match.role)) pxRole = 'President';
-    else if (match.role === 'mhq_ops') pxRole = 'Operations Team';
-    else if (match.role === 'auditor') pxRole = 'Auditor';
-    else if (match.role === 'unit_head') pxRole = 'Unit Head';
+    const pxRole = mapOpExRoleToPxRole(match.role);
 
     const primaryOpExUnit =
       match.unit === 'MULTI' && Array.isArray(match.assignedUnits) && match.assignedUnits.length > 0
@@ -985,6 +1026,7 @@ export function getAllOpExUsersAsPxUsers(): any[] {
       allowedTabs: match.allowedTabs || undefined,
       canViewGraphs: match.canViewGraphs !== false,
       canExportQualitative: Boolean(match.canExportQualitative),
+      canMultiUnitForecast: typeof match.canMultiUnitForecast === 'boolean' ? match.canMultiUnitForecast : undefined,
       excludeFromOrgChart: Boolean(match.excludeFromOrgChart)
     });
   }
@@ -992,11 +1034,18 @@ export function getAllOpExUsersAsPxUsers(): any[] {
 }
 
 function mapPxRoleToOpExRole(pxRole: string): string {
-  const r = String(pxRole || '').toLowerCase();
+  const r = String(pxRole || '').trim().toLowerCase();
+  if (r.includes('super admin') && r.includes('view')) return 'leadership_council';
   if (r.includes('super admin') || r.includes('it admin')) return 'superadmin';
+  if (r === 'founder' || r.includes('co founder')) return 'founder';
+  if (r === 'president operations' || r.includes('president_ops')) return 'president_ops';
+  if (r === 'president med. adm & qlty' || r.includes('president med')) return 'president_med';
+  if (r === 'lc member' || r.includes('leadership council')) return 'leadership_council';
+  if (r === 'ec member' || r.includes('executive council')) return 'ec_member';
   if (r.includes('president')) return 'president';
   if (r.includes('auditor')) return 'auditor';
   if (r.includes('unit head')) return 'unit_head';
+  if (r.includes('custom')) return 'custom';
   return 'mhq_ops';
 }
 
@@ -1076,6 +1125,7 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
       pwd: pxUser.password || existing.pwd || existing.pass || 'Sankara@123',
       canViewGraphs: pxUser.canViewGraphs !== undefined ? Boolean(pxUser.canViewGraphs) : (existing.canViewGraphs !== false),
       canExportQualitative: pxUser.canExportQualitative !== undefined ? Boolean(pxUser.canExportQualitative) : Boolean(existing.canExportQualitative),
+      canMultiUnitForecast: pxUser.canMultiUnitForecast !== undefined ? Boolean(pxUser.canMultiUnitForecast) : existing.canMultiUnitForecast,
       excludeFromOrgChart: pxUser.excludeFromOrgChart !== undefined ? Boolean(pxUser.excludeFromOrgChart) : Boolean(existing.excludeFromOrgChart),
       allowedTabs: resolvedAllowedTabs,
       hasExecPlanner: resolvedAllowedTabs ? Boolean(resolvedAllowedTabs.bharath_planner) : Boolean(existing.hasExecPlanner),
@@ -1241,6 +1291,24 @@ async function resolveParentSessionToOpExUser(req: Request): Promise<any | null>
   const empIdLower = String(pxUser.emp_id || pxUser.empId || '').trim().toLowerCase();
   const mappedEmail = PX_EMAIL_TO_OPEX_EMAIL[emailLower] || emailLower;
 
+  // Enforce module access removal: if parent PX account removed op_excellence access, block /op-excellence SSO!
+  const pxRoleRaw = String(pxUser.role || '').trim();
+  const isPxSuperAdmin =
+    pxRoleRaw === 'Super Admin' ||
+    pxRoleRaw === 'IT Admin' ||
+    emailLower.includes('prabhanjan') ||
+    String(pxUser.name || '').toLowerCase().includes('prabhanjan');
+  const rawAccess = String(pxUser.app_access || (pxUser as any).appAccess || '').trim().toLowerCase();
+  if (!isPxSuperAdmin && rawAccess) {
+    if (rawAccess === 'none') return null;
+    if (rawAccess !== 'both' && rawAccess !== 'all') {
+      const allowedList = rawAccess.split(',').map((p) => p.trim());
+      if (!allowedList.includes('op_excellence')) {
+        return null;
+      }
+    }
+  }
+
   // Match against existing op_excellence.users
   const directMatch = opUsers.find(
     (u) =>
@@ -1256,24 +1324,9 @@ async function resolveParentSessionToOpExUser(req: Request): Promise<any | null>
   const pxUnitId = pxUser.unit_id || pxUser.unitId || '';
   const opUnitCode = PX_UNIT_ID_TO_OPEX_CODE[pxUnitId] || 'ALL';
 
-  let opRole = 'unit_head';
-  let opUnit = opUnitCode === 'ALL' ? 'CBE' : opUnitCode;
-  if (pxRole === 'Super Admin' || pxRole === 'IT Admin') {
-    opRole = 'superadmin';
-    opUnit = 'ALL';
-  } else if (pxRole === 'President') {
-    opRole = 'president';
-    opUnit = 'ALL';
-  } else if (pxRole === 'Operations Team') {
-    opRole = 'mhq_ops';
-    opUnit = 'ALL';
-  } else if (pxRole === 'Super Admin (View Only)') {
-    opRole = 'leadership_council';
-    opUnit = 'ALL';
-  } else if (pxRole === 'Auditor') {
-    opRole = 'auditor';
-    opUnit = opUnitCode;
-  }
+  const opRole = mapPxRoleToOpExRole(pxRole);
+  const isUnitScoped = opRole === 'unit_head' || opRole === 'auditor';
+  const opUnit = opRole === 'superadmin' || !isUnitScoped ? 'ALL' : (opUnitCode === 'ALL' ? 'CBE' : opUnitCode);
 
   const nameParts = String(pxUser.name || emailLower.split('@')[0] || 'User').trim().split(/\s+/);
   const fname = nameParts[0] || 'User';

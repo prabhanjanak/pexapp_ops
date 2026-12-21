@@ -30,6 +30,9 @@ const ALL_MODULES: AppModuleId[] = ['fives', 'bottleneck', 'op_excellence'];
 
 export function parseAppAccessModules(appAccess?: string | null): AppModuleId[] {
   const raw = String(appAccess || '').trim().toLowerCase();
+  if (raw === 'none') {
+    return [];
+  }
   if (!raw || raw === 'both' || raw === 'all') {
     return [...ALL_MODULES];
   }
@@ -38,13 +41,15 @@ export function parseAppAccessModules(appAccess?: string | null): AppModuleId[] 
     .map((p) => p.trim())
     .filter((p): p is AppModuleId => p === 'fives' || p === 'bottleneck' || p === 'op_excellence');
 
-  const unique = ALL_MODULES.filter((m) => parts.includes(m));
-  return unique.length > 0 ? unique : [...ALL_MODULES];
+  return ALL_MODULES.filter((m) => parts.includes(m));
 }
 
 export function serializeAppAccessModules(modules: AppModuleId[]): string {
   const unique = ALL_MODULES.filter((m) => modules.includes(m));
-  if (unique.length === 0 || unique.length === 3) {
+  if (unique.length === 0) {
+    return 'none';
+  }
+  if (unique.length === ALL_MODULES.length) {
     return 'both';
   }
   return unique.join(',');
@@ -69,6 +74,7 @@ export function hasModuleAccess(
   if (!user) return false;
   if (isSuperAdminUserLike(user)) return true;
   const raw = String(user.appAccess || '').trim().toLowerCase();
+  if (raw === 'none') return false;
   if (!raw) {
     const roleLower = (user.role || '').toLowerCase();
     const is5SDefault =

@@ -7,7 +7,8 @@ import {
   UnitHeadTab,
   OpsTeamTab,
   SuperAdminTab,
-  PortalView
+  PortalView,
+  isExecutiveLeadershipRole
 } from './types';
 import { calculateOrgStats } from './utils/calc';
 import { INITIAL_UNITS } from './data/seedData';
@@ -388,6 +389,25 @@ export default function App() {
     }
   };
 
+  // Re-sync current user permissions whenever returning to Portal or window regains focus
+  useEffect(() => {
+    const syncFreshUser = () => {
+      const token = localStorage.getItem('sankara_auth_token');
+      if (!token || !currentUser) return;
+      api.getCurrentUser()
+        .then((freshUser) => {
+          if (freshUser && freshUser.id) {
+            setCurrentUser(freshUser);
+            try { localStorage.setItem('sankara_auth_user', JSON.stringify(freshUser)); } catch (_) {}
+          }
+        })
+        .catch(() => {});
+    };
+    if (portalView === 'portal') syncFreshUser();
+    window.addEventListener('focus', syncFreshUser);
+    return () => window.removeEventListener('focus', syncFreshUser);
+  }, [portalView, currentUser?.id]);
+
   // Step 1: Render Login Page if not authenticated
   if (!currentUser) {
     return <LoginPage onLoginSuccess={handleLoginSuccess} />;
@@ -482,8 +502,25 @@ export default function App() {
     );
   }
 
-  // Step 3b: Render Unified Staff & Access Management (Super Admin Only)
+  // Step 3b: Render Unified Staff & Access Management (Strictly Super Admin / IT Admin Controlled)
   if (portalView === 'staff') {
+    const canManageStaff =
+      currentUser.role === 'Super Admin' ||
+      currentUser.role === 'IT Admin' ||
+      (currentUser.email || '').toLowerCase().includes('prabhanjan') ||
+      (currentUser.name || '').toLowerCase().includes('prabhanjan');
+    if (!canManageStaff) {
+      return (
+        <ApplicationLockedScreen
+          attemptedApp={getAllowedFallbackApp()}
+          allowedApp={getAllowedFallbackApp()}
+          currentUser={currentUser}
+          onNavigateToAllowed={() => setPortalView(getAllowedFallbackApp())}
+          onBackToPortal={() => setPortalView('portal')}
+          onLogout={handleLogout}
+        />
+      );
+    }
     return (
       <StaffDirectoryView
         currentUser={currentUser}
@@ -518,7 +555,7 @@ export default function App() {
     );
   }
 
-  const isPresident = currentUser.role === 'President' || 
+  const isPresident = isExecutiveLeadershipRole(currentUser.role) || 
     (currentUser.name || '').toLowerCase().includes('president') || 
     (currentUser.email || '').toLowerCase().includes('president');
   const isSuperAdminOrPresident = currentUser.role === 'Super Admin' || currentUser.role === 'IT Admin' || isPresident;

@@ -175,7 +175,12 @@ export interface DepartmentItem {
 }
 
 export type UserRole = 
+  | 'Founder'
+  | 'President Operations'
+  | 'President Med. Adm & Qlty'
   | 'President' 
+  | 'LC Member'
+  | 'EC Member'
   | 'Super Admin' 
   | 'IT Admin' 
   | 'Operations Team' 
@@ -183,7 +188,22 @@ export type UserRole =
   | 'Zonal Incharge' 
   | 'Department Incharge' 
   | 'Auditor' 
+  | 'Custom Role'
   | 'Super Admin (View Only)';
+
+export const EXECUTIVE_LEADERSHIP_ROLES: UserRole[] = [
+  'Founder',
+  'President Operations',
+  'President Med. Adm & Qlty',
+  'President',
+  'LC Member',
+  'EC Member'
+];
+
+export function isExecutiveLeadershipRole(role?: string | null): boolean {
+  if (!role) return false;
+  return EXECUTIVE_LEADERSHIP_ROLES.includes(role as UserRole);
+}
 
 export type AppAccessType = string;
 
@@ -198,7 +218,7 @@ export interface User {
   unitName?: string;
   zoneId?: string; // for Zonal Incharge or Dept Incharge (e.g. 'Zone 1')
   department?: string; // for Department Incharge (e.g. 'Doctor consultation rooms')
-  appAccess?: AppAccessType; // 'both' | 'bottleneck' | 'fives' | 'op_excellence'
+  appAccess?: AppAccessType; // 'both' | 'bottleneck' | 'fives' | 'op_excellence' | 'none'
   avatarInitials: string;
   designation?: string;
   status?: 'Active' | 'Inactive' | 'Suspended';
@@ -206,6 +226,7 @@ export interface User {
   allowedTabs?: Record<string, boolean>; // Granular Module 3 screen permissions
   canViewGraphs?: boolean;
   canExportQualitative?: boolean;
+  canMultiUnitForecast?: boolean;
   excludeFromOrgChart?: boolean;
 }
 

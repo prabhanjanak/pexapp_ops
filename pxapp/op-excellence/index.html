@@ -639,11 +639,18 @@
               <span class="text-[10.5px] text-slate-500">New users stay excluded from Org Chart by default</span>
             </span>
           </label>
-          <label for="um-export-qual" class="sm:col-span-2 flex items-start gap-2.5 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-purple-300 transition">
+          <label for="um-export-qual" class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-purple-300 transition">
             <input type="checkbox" id="um-export-qual" class="w-4 h-4 mt-0.5 text-purple-600 rounded focus:ring-purple-400">
             <span class="text-xs leading-tight">
-              <strong class="block text-slate-800">Allow Qualitative &amp; Action Plans Export (Task Tracker)</strong>
-              <span class="text-[10.5px] text-slate-500">Allows exporting What Went Well, Setbacks &amp; Action Plans for assigned units</span>
+              <strong class="block text-slate-800">Allow Qualitative &amp; Action Plans Export</strong>
+              <span class="text-[10.5px] text-slate-500">Export What Went Well, Setbacks &amp; Action Plans</span>
+            </span>
+          </label>
+          <label for="um-multi-fc" class="flex items-start gap-2.5 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:border-indigo-300 transition">
+            <input type="checkbox" id="um-multi-fc" class="w-4 h-4 mt-0.5 text-indigo-600 rounded focus:ring-indigo-400">
+            <span class="text-xs leading-tight">
+              <strong class="block text-slate-800">Multi-Unit Selection in Projection Panel</strong>
+              <span class="text-[10.5px] text-slate-500">Allow selecting multiple units in Forecast Studio</span>
             </span>
           </label>
         </div>
@@ -706,6 +713,146 @@
       <button onclick="executeUserDeletion()" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs py-3 rounded-xl transition shadow-sm flex items-center justify-center gap-1.5">
         <i class="fa-solid fa-trash"></i><span>Delete &amp; Log Audit</span>
       </button>
+    </div>
+  </div>
+</div>
+
+<!-- 3B. PLATFORM NOTIFICATIONS & DATA SUBMISSION REMINDERS MODAL -->
+<div id="notifications-modal" class="modal-backdrop">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl p-5 sm:p-6 border border-slate-100 max-h-[90vh] flex flex-col">
+    <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 shrink-0">
+      <div>
+        <span class="bg-teal-100 text-teal-800 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">Governance Alerts</span>
+        <h3 class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Notifications &amp; Data Submission Reminders</h3>
+        <p class="text-[11px] text-slate-500">Official alerts from Super Admins &amp; Office of the President (controlled by Super Admin policy).</p>
+      </div>
+      <button type="button" onclick="closeModal('notifications-modal')" class="text-slate-400 hover:text-slate-600 text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100">&times;</button>
+    </div>
+
+    <div class="flex items-center justify-between gap-2 pt-3 pb-2 border-b border-slate-100 shrink-0 flex-wrap">
+      <div class="flex items-center gap-1.5">
+        <button type="button" id="notif-tab-inbox" onclick="switchNotificationsModalTab('inbox')" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0F4C5C] text-white transition">
+          My Inbox <span id="notif-inbox-unread-pill" class="ml-1 bg-white/20 px-1.5 py-0.5 rounded-full text-[10px]">0</span>
+        </button>
+        <button type="button" id="notif-tab-compose" onclick="switchNotificationsModalTab('compose')" class="hidden px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-orange-700 transition">
+          <i class="fa-solid fa-paper-plane mr-1"></i>Send Notification
+        </button>
+      </div>
+      <button type="button" id="notif-mark-all-btn" onclick="markAllNotificationsRead()" class="text-[11px] font-bold text-teal-700 hover:text-teal-900 hover:underline">
+        Mark all as read
+      </button>
+    </div>
+
+    <!-- Inbox View -->
+    <div id="notif-pane-inbox" class="flex-1 overflow-y-auto py-3 space-y-2.5 min-h-[220px]"></div>
+
+    <!-- Compose View (Super Admin / President / Authorized Roles) -->
+    <div id="notif-pane-compose" class="hidden flex-1 overflow-y-auto py-3 space-y-3 text-xs">
+      <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600">Quick Reminder Template</span>
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="applyNotifTemplate('DATA_SUBMIT')" class="px-2.5 py-1 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-[10.5px] font-bold">Monthly Data Submission</button>
+            <button type="button" onclick="applyNotifTemplate('ACTION_PLAN')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[10.5px] font-bold">Action Plan Follow-up</button>
+            <button type="button" onclick="applyNotifTemplate('REVIEW_MEET')" class="px-2.5 py-1 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[10.5px] font-bold">Review Deck Notice</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Target Recipients *</label>
+          <select id="notif-target-mode" onchange="onNotifTargetModeChange()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold text-slate-800">
+            <option value="ALL">All Active Users (Network-Wide)</option>
+            <option value="ROLES">By Role (e.g., All Unit Heads)</option>
+            <option value="USERS">Selective Users (Pick Individuals)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Priority</label>
+          <select id="notif-priority" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold text-slate-800">
+            <option value="NORMAL">Normal Reminder</option>
+            <option value="URGENT">Urgent / Action Required</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="notif-roles-picker" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+        <div class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600">Select Target Roles</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" class="notif-role-cb w-4 h-4 text-teal-600 rounded" value="unit_head" checked> Unit Heads</label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" class="notif-role-cb w-4 h-4 text-teal-600 rounded" value="leadership"> Leadership Council</label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" class="notif-role-cb w-4 h-4 text-teal-600 rounded" value="executive"> Executive Council</label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" class="notif-role-cb w-4 h-4 text-teal-600 rounded" value="president"> Office of President</label>
+          <label class="flex items-center gap-1.5 text-xs font-semibold text-slate-700 cursor-pointer"><input type="checkbox" class="notif-role-cb w-4 h-4 text-teal-600 rounded" value="superadmin"> Super Admins</label>
+        </div>
+      </div>
+
+      <div id="notif-users-picker" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600">Select Individual Users (<span id="notif-selected-users-count">0</span>)</span>
+          <div class="flex items-center gap-2">
+            <input id="notif-user-search" oninput="renderNotifSelectiveUsersList()" placeholder="Filter name, unit, email..." class="bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-[11px] font-semibold w-44">
+            <button type="button" onclick="toggleAllNotifUsers(true)" class="text-[10.5px] font-bold text-teal-700 hover:underline">All</button>
+            <button type="button" onclick="toggleAllNotifUsers(false)" class="text-[10.5px] font-bold text-slate-500 hover:underline">Clear</button>
+          </div>
+        </div>
+        <div id="notif-users-list" class="max-h-36 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 pr-1"></div>
+      </div>
+
+      <div>
+        <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Subject *</label>
+        <input id="notif-subject" type="text" placeholder="e.g., Reminder: Submit Monthly Data for Dec 2026" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold text-slate-900">
+      </div>
+      <div>
+        <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Message *</label>
+        <textarea id="notif-message" rows="3" placeholder="Write your reminder or directive for the selected users..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-medium text-slate-800"></textarea>
+      </div>
+
+      <label class="flex items-center gap-2 text-[11px] font-bold text-slate-700 cursor-pointer">
+        <input id="notif-also-email" type="checkbox" class="w-4 h-4 text-orange-500 rounded">
+        <span>Also open Outlook / Email draft (BCC selected users' @sankaraeye.com emails)</span>
+      </label>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="switchNotificationsModalTab('inbox')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Cancel</button>
+        <button type="button" onclick="sendPlatformNotification()" class="px-5 py-2 rounded-xl bg-[#D96B0C] hover:bg-[#b85808] text-white text-xs font-extrabold shadow-xs flex items-center gap-1.5">
+          <i class="fa-solid fa-paper-plane"></i><span>Send Notification</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3C. CHANGE PASSWORD MODAL (AUTHENTICATED USER) -->
+<div id="change-password-modal" class="modal-backdrop">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 border border-slate-100">
+    <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+      <div>
+        <span class="bg-teal-100 text-teal-800 text-[10px] font-black px-2.5 py-0.5 rounded-full uppercase tracking-wider">Account Security</span>
+        <h3 class="text-base font-extrabold text-slate-900 mt-1">Change Login Password</h3>
+        <p class="text-[11px] text-slate-500">Updates your Sankara password &amp; sends SMTP confirmation if configured.</p>
+      </div>
+      <button type="button" onclick="closeModal('change-password-modal')" class="text-slate-400 hover:text-slate-600 text-xl w-8 h-8 flex items-center justify-center rounded-full hover:bg-slate-100">&times;</button>
+    </div>
+    <div class="space-y-3 pt-4 text-xs">
+      <div>
+        <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Current Password *</label>
+        <input id="chg-pwd-current" type="password" autocomplete="current-password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-semibold">
+      </div>
+      <div>
+        <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">New Password (min 6 characters) *</label>
+        <input id="chg-pwd-new" type="password" autocomplete="new-password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-semibold">
+      </div>
+      <div>
+        <label class="block text-[10.5px] font-extrabold uppercase tracking-wider text-slate-600 mb-1">Confirm New Password *</label>
+        <input id="chg-pwd-confirm" type="password" autocomplete="new-password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-semibold">
+      </div>
+      <div id="chg-pwd-status" class="hidden text-[11px] font-bold"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeModal('change-password-modal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold">Cancel</button>
+        <button type="button" onclick="submitChangePassword()" class="px-4 py-2 rounded-xl bg-[#0F4C5C] hover:bg-[#0b3a46] text-white font-extrabold">Update Password</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1486,15 +1633,31 @@
           </div>
 
           <div class="flex items-center justify-between gap-2">
-            <span class="text-[10.5px] text-slate-600">Contact Super Admin to reset your password:</span>
+            <span class="text-[10.5px] text-slate-600">IT Support &amp; Password Reset (Super Admin governed):</span>
             <button type="button" onclick="requestSuperAdminPwdHelp()" class="text-[10.5px] font-bold text-[#0F4C5C] hover:text-[#D96B0C] hover:underline transition shrink-0">
-              Reveal Contact
+              Refresh Link
             </button>
           </div>
 
           <div id="superadmin-contact-reveal" class="rounded-lg bg-white border border-teal-200 p-2 text-[10.5px] text-slate-700 space-y-1">
-            <div><span class="font-bold text-slate-500">To:</span> <a id="sa-revealed-email-link" href="mailto:otp@sankaraeye.com?cc=saurabhrai@sankaraeye.com&subject=Login%20%2F%20Password%20Assistance" class="font-extrabold text-[#0F4C5C] hover:underline">otp@sankaraeye.com</a></div>
+            <div><span class="font-bold text-slate-500">To:</span> <a id="sa-revealed-email-link" href="mailto:is.support@sankaraeye.com?cc=saurabhrai@sankaraeye.com&subject=Login%20%2F%20Password%20Reset%20Request" class="font-extrabold text-[#0F4C5C] hover:underline">is.support@sankaraeye.com</a></div>
             <div><span class="font-bold text-slate-500">CC:</span> <span id="sa-revealed-cc-text" class="font-semibold text-slate-700">saurabhrai@sankaraeye.com</span></div>
+          </div>
+
+          <div class="space-y-1.5 pt-0.5">
+            <button type="button" onclick="sendForgotPwdOtpSmtp()" class="w-full bg-[#D96B0C] hover:bg-[#b85808] text-white font-bold text-[10.5px] py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-key"></i><span>Send Reset OTP via Email (SMTP)</span>
+            </button>
+            <button type="button" onclick="submitForgotPwdRequest()" class="w-full bg-[#0F4C5C] hover:bg-[#0b3a46] text-white font-bold text-[10.5px] py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1.5">
+              <i class="fa-solid fa-envelope-circle-check"></i><span>Log Reset Ticket &amp; Email IT Support</span>
+            </button>
+          </div>
+
+          <div id="forgot-otp-box" class="hidden rounded-lg bg-white border border-orange-200 p-2.5 space-y-2">
+            <div class="text-[10.5px] font-extrabold text-orange-800">Enter 6-Digit OTP &amp; New Password</div>
+            <input id="forgot-otp-code" type="text" maxlength="6" placeholder="6-digit OTP from email" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-mono font-bold">
+            <input id="forgot-otp-newpwd" type="password" placeholder="New password (min 6 chars)" class="w-full bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold">
+            <button type="button" onclick="verifyForgotPwdOtpSmtp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-[10.5px] py-1.5 rounded-lg transition">Verify OTP &amp; Reset Password</button>
           </div>
 
           <div id="forgot-pwd-status" class="hidden text-[10.5px] font-bold leading-snug"></div>
@@ -1507,7 +1670,7 @@
   <main class="relative z-10 flex-1 w-full px-4 sm:px-8 lg:px-12 py-8 sm:py-12 flex items-center justify-center">
     <div class="w-full max-w-4xl xl:max-w-5xl bg-white/60 backdrop-blur-[3px] rounded-3xl p-6 sm:p-10 border border-white/80 shadow-[0_12px_40px_rgba(15,23,42,0.05)] flex flex-col justify-center">
       <h1 id="ui-login-headline" class="text-2xl sm:text-4xl lg:text-[2.55rem] xl:text-[2.75rem] font-extrabold text-slate-900 tracking-tight leading-[1.15] lg:whitespace-nowrap mb-5">
-        Operational excellence across <span class="text-[#F58220]">Sankara.</span>
+        Business excellence across <span class="text-[#F58220]">Sankara.</span>
       </h1>
 
       <p class="text-sm sm:text-base text-slate-700 leading-relaxed font-medium">
@@ -1572,6 +1735,11 @@
         <button type="button" onclick="setMoneyUnit('K')" id="money-btn-K" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">K</button>
         <button type="button" onclick="setMoneyUnit('ACTUAL')" id="money-btn-ACTUAL" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">Actual &#8377;</button>
       </div>
+
+      <button type="button" id="nav-notify-btn" onclick="openNotificationsModal()" title="Notifications &amp; Data Submission Reminders" class="relative bg-white hover:bg-orange-50 border border-slate-200 rounded-xl w-9 h-9 flex items-center justify-center text-slate-700 hover:text-orange-600 transition shadow-2xs shrink-0">
+        <i class="fa-solid fa-bell text-sm"></i>
+        <span id="nav-notify-badge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-black flex items-center justify-center shadow">0</span>
+      </button>
     </div>
   </nav>
 
@@ -1583,15 +1751,19 @@
       <i class="fa-solid fa-chevron-right text-[9px] text-slate-400 shrink-0"></i>
     </button>
     <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" id="mobile-notify-btn" onclick="openNotificationsModal()" title="Notifications &amp; Reminders" class="relative bg-white hover:bg-orange-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
+        <i class="fa-solid fa-bell text-orange-500"></i>
+        <span id="mobile-notify-badge" class="hidden font-extrabold text-rose-600">0</span>
+      </button>
       <button type="button" id="mobile-btn-planner" onclick="switchTab('planner')" title="Tasks &amp; Action Tracker" class="bg-white hover:bg-blue-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
         <i class="fa-solid fa-list-check text-blue-600"></i>
         <span id="mobile-planner-count" class="font-extrabold text-blue-700">0</span>
       </button>
-      <button type="button" onclick="switchTab('discussions')" title="Data Discussions" class="bg-white hover:bg-teal-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
+      <button type="button" id="mobile-btn-discussions" onclick="switchTab('discussions')" title="Data Discussions" class="bg-white hover:bg-teal-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
         <i class="fa-solid fa-comments text-teal-600"></i>
         <span id="mobile-disc-count" class="hidden font-extrabold text-rose-600">0</span>
       </button>
-      <a id="mobile-manual-link" href="user-manual.html" target="_blank" rel="noopener" title="User Manual &amp; SOP" class="bg-white hover:bg-teal-50 border border-slate-200 rounded-xl w-8 h-8 flex items-center justify-center text-teal-700">
+      <a class='bg-white hover:bg-teal-50 border border-slate-200 rounded-xl w-8 h-8 flex items-center justify-center text-teal-700' href="user-manual.html" id='mobile-manual-link' rel='noopener' target='_blank' title='User Manual &amp; SOP'>
         <i class="fa-solid fa-book-open text-xs"></i>
       </a>
       <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 rounded-xl w-8 h-8 items-center justify-center transition">
@@ -1632,7 +1804,7 @@
           <button id="tab-discussions" onclick="switchTab('discussions')" title="Data & Formula Discussions" class="tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-comments w-4 text-center shrink-0 text-teal-600"></i><span class="sidebar-label">Data Discussions</span></span><span id="tab-disc-open-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
           <button id="tab-practices" onclick="switchTab('practices')" title="Best Practice Exchange" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-lightbulb w-4 text-center shrink-0 text-emerald-600"></i><span class="sidebar-label">Best Practice Exchange</span></button>
           <button id="tab-org" onclick="switchTab('org')" title="Organization & Governance" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sitemap w-4 text-center shrink-0"></i><span class="sidebar-label">Organization &amp; Governance</span></button>
-          <button id="tab-users" onclick="switchTab('users')" title="Unified User &amp; Access Management" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-users-gear w-4 text-center shrink-0"></i><span class="sidebar-label">User Management</span></button>
+          <button id="tab-users" onclick="switchTab('users')" title="Active Directory & IAM" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-users-gear w-4 text-center shrink-0"></i><span class="sidebar-label">Active Directory &amp; IAM</span></button>
           <button id="tab-audit" onclick="switchTab('audit')" title="Audit Trails & Logs" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-shield-halved w-4 text-center shrink-0"></i><span class="sidebar-label">Audit Trails &amp; Logs</span></button>
           <button id="tab-backend6y" onclick="switchTab('backend6y')" title="Bulk Data Upload" class="hidden tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-file-excel w-4 text-center shrink-0 text-indigo-600"></i><span class="sidebar-label">Bulk Data Upload</span></span><span id="tab-b6y-flag-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
           <button id="tab-admin" onclick="switchTab('admin')" title="Super Admin Studio" class="hidden tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sliders w-4 text-center shrink-0 text-orange-600"></i><span class="sidebar-label">Super Admin Studio</span></button>
@@ -1651,7 +1823,7 @@
             <div class="flex items-center justify-between text-[10px] text-slate-500 font-semibold gap-2">
               <span id="sidebar-session-timer">Session: 00:00</span>
               <div class="flex items-center gap-2 shrink-0">
-                <a id="sidebar-manual-link" href="user-manual.html" target="_blank" rel="noopener" title="User Manual &amp; SOP" aria-label="Open User Manual &amp; SOP" class="text-teal-700 hover:text-teal-900 transition inline-flex items-center">
+                <a aria-label='Open User Manual &amp; SOP' class='text-teal-700 hover:text-teal-900 transition inline-flex items-center' href="user-manual.html" id='sidebar-manual-link' rel='noopener' target='_blank' title='User Manual &amp; SOP'>
                   <i class="fa-solid fa-book-open text-[11px]"></i>
                 </a>
                 <button type="button" onclick="openSSOSessionModal()" class="text-sky-700 hover:underline font-bold">SSO Info</button>
@@ -1671,9 +1843,14 @@
               </div>
               <div id="user-unit-label" class="text-[10px] text-orange-300 font-semibold truncate">President &bull; All 14 Units</div>
             </div>
-            <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition shrink-0">
-              <i class="fa-solid fa-right-from-bracket text-xs"></i>
-            </button>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openChangePasswordModal()" title="Change Password" class="bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition">
+                <i class="fa-solid fa-key text-xs"></i>
+              </button>
+              <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition">
+                <i class="fa-solid fa-right-from-bracket text-xs"></i>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1682,7 +1859,7 @@
           <button type="button" onclick="toggleSidebar()" title="Expand Session &amp; Profile" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
             <span class="pulse-dot"></span>
           </button>
-          <a id="sidebar-manual-link-collapsed" href="user-manual.html" target="_blank" rel="noopener" title="Open User Manual &amp; Role-Wise SOP" aria-label="Open User Manual &amp; Role-Wise SOP" class="w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition">
+          <a aria-label='Open User Manual &amp; Role-Wise SOP' class='w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition' href="user-manual.html" id='sidebar-manual-link-collapsed' rel='noopener' target='_blank' title='Open User Manual &amp; Role-Wise SOP'>
             <i class="fa-solid fa-book-open text-xs"></i>
           </a>
           <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn w-9 h-9 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 items-center justify-center transition">
@@ -1921,6 +2098,34 @@
               <option value="CONSERVATIVE">Conservative (&minus;1&sigma; Band)</option>
               <option value="STRETCH">Stretch (+1&sigma; Band)</option>
             </select>
+            <!-- Multi-Unit Selector (Super Admin Controlled) -->
+            <div id="fc-multi-unit-wrap" class="relative hidden">
+              <button type="button" id="fc-multi-unit-btn" onclick="toggleFcMultiUnitPopover()" class="bg-white border border-indigo-200 hover:border-indigo-400 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-indigo-900 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-hospital"></i>
+                <span id="fc-multi-unit-lbl">Units: All</span>
+                <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+              </button>
+              <div id="fc-multi-unit-popover" class="hidden absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-3 space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Select Units for Projection</span>
+                  <div class="flex gap-1.5 text-[10px] font-bold">
+                    <button type="button" onclick="selectAllFcMultiUnits(true)" class="text-indigo-600 hover:underline">All</button>
+                    <span class="text-slate-300">|</span>
+                    <button type="button" onclick="selectAllFcMultiUnits(false)" class="text-slate-500 hover:underline">Clear</button>
+                  </div>
+                </div>
+                <div id="fc-multi-unit-list" class="max-h-52 overflow-y-auto space-y-1 text-xs"></div>
+                <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+                  <button type="button" onclick="toggleFcMultiUnitPopover(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Close</button>
+                  <button type="button" onclick="applyFcMultiUnitSelection()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">Apply</button>
+                </div>
+              </div>
+            </div>
+            <!-- Alumni Surgeries Include/Exclude Toggle -->
+            <button type="button" id="fc-alumni-toggle-btn" onclick="toggleForecastAlumniInclude()" class="hidden px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition inline-flex items-center gap-1.5 bg-teal-600 text-white border-teal-600" title="Include or Exclude Alumni Surgeries in All-Hospitals Projection">
+              <i class="fa-solid fa-people-group"></i>
+              <span>Alumni: ON</span>
+            </button>
             <!-- Save / Freeze Snapshot Button -->
             <button type="button" onclick="saveForecastSnapshot()" class="bg-[#0F4C5C] hover:bg-teal-900 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5">
               <i class="fa-solid fa-lock"></i> Lock &amp; Save Snapshot
@@ -1931,7 +2136,10 @@
         <!-- Model Note & Whole-Number Guarantee Strip -->
         <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
           <span id="fc-model-note" class="text-slate-700 font-semibold">ETS Damped Trend (Holt-Winters): Triple exponential smoothing with trend damping to prevent runaway compounding.</span>
-          <span class="font-extrabold text-emerald-700 shrink-0">Whole-Number Output Enforced</span>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span id="fc-criteria-rule-pill" class="text-[10.5px] font-bold bg-white text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-lg">Budget Ach.: <strong class="text-emerald-700">&gt;90% On Track</strong> &bull; <strong class="text-amber-700">70&ndash;90% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;70% Critical</strong> <span class="text-slate-300 mx-1">|</span> YoY: <strong class="text-emerald-700">&gt;0% On Track</strong> &bull; <strong class="text-amber-700">0% to -5% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;-5% Critical</strong></span>
+            <span class="font-extrabold text-emerald-700 shrink-0">Whole-Number Output Enforced</span>
+          </div>
         </div>
 
         <!-- KPI Selector Pills -->
@@ -2015,7 +2223,7 @@
             <p class="text-xs text-slate-600" id="focus-subtitle">Calm unit-by-unit view highlighting parameters needing attention against Budget Targets and Prior Year (PY).</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10.5px] font-bold bg-white/90 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl">Rule: <strong class="text-emerald-700">&gt;90% On Track</strong> &bull; <strong class="text-amber-700">70&ndash;90% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;70% Critical</strong></span>
+            <span id="focus-criteria-rule-pill" class="text-[10.5px] font-bold bg-white/90 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl">Rule: <strong class="text-emerald-700">&gt;90% On Track</strong> &bull; <strong class="text-amber-700">70&ndash;90% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;70% Critical</strong></span>
             <span id="focus-period-badge" class="text-[11px] font-bold bg-white/90 text-teal-900 border border-teal-200/80 px-3 py-1.5 rounded-xl shadow-2xs"></span>
             <button type="button" onclick="openForecastForSection(state.focusUnitScope || 'ALL')" title="Project realistic performance numbers for selected scope" class="fc-access-btn inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-xs transition">
               <i class="fa-solid fa-wand-magic-sparkles"></i> Project Forecast
@@ -2924,8 +3132,8 @@
             </div>
           </div>
           <div>
-            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Super Admin Support Email (Hidden Until Requested)</label>
-            <input id="sa-cfg-support-email" type="email" placeholder="otp@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Password Reset / IT Support Email</label>
+            <input id="sa-cfg-support-email" type="email" placeholder="is.support@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
           </div>
           <div>
             <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Super Admin Support CC Email</label>
@@ -2988,6 +3196,151 @@
         </div>
       </div>
 
+      <!-- 5. CRITERIA & THRESHOLD RULES (SUPER ADMIN CONTROLLED) -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-teal-600">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">5. Criteria &amp; Status Threshold Rules</h3>
+            <p class="text-xs text-slate-500">Configure global <strong>On Track / Watchlist / Critical</strong> thresholds for Budget Achievement (%) and YoY Growth (%).</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="resetCriteriaRulesConfig()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">Reset Defaults</button>
+            <button type="button" onclick="saveCriteriaRulesConfig()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-xs">Save Criteria Rules</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900 uppercase tracking-wider">For Budget Achievement (%)</span>
+              <span id="sa-rule-bud-preview" class="text-[10.5px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">&gt;90% On Track &bull; 70&ndash;90% Watchlist &bull; &lt;70% Critical</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-700 uppercase mb-1">On Track (&gt; %)</label>
+                <input id="sa-rule-bud-on" type="number" step="0.1" value="90" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-700 uppercase mb-1">Watchlist (&ge; % to On Track)</label>
+                <input id="sa-rule-bud-watch" type="number" step="0.1" value="70" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900 uppercase tracking-wider">For YoY Growth (%)</span>
+              <span id="sa-rule-yoy-preview" class="text-[10.5px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">&gt; 0% On Track &bull; 0% to -5% Watchlist &bull; &lt; -5% Critical</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-700 uppercase mb-1">On Track (&gt; %)</label>
+                <input id="sa-rule-yoy-on" type="number" step="0.1" value="0" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-700 uppercase mb-1">Watchlist (&ge; % to On Track)</label>
+                <input id="sa-rule-yoy-watch" type="number" step="0.1" value="-5" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. NOTIFICATIONS GOVERNANCE & PASSWORD RESET REQUESTS (SUPER ADMIN CONTROLLED) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-orange-500 space-y-4">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">5. Notification &amp; Reminder Governance</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Control which roles can send data-submission reminders &amp; network/selective alerts.</p>
+            </div>
+            <button type="button" onclick="openNotificationsModal('compose')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0">
+              <i class="fa-solid fa-paper-plane mr-1"></i>Send Alert
+            </button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-bold text-slate-800">Enable Platform Notifications &amp; Reminders</span>
+              <input id="sa-notif-enabled" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow President / Office of the President to Notify Users</span>
+              <input id="sa-notif-allow-president" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow Leadership / Executive Council to Notify Users</span>
+              <input id="sa-notif-allow-leadership" type="checkbox" class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow Selective User Targeting (Individual Reminders)</span>
+              <input id="sa-notif-allow-selective" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="saveNotificationGovernanceConfig()" class="bg-[#0F4C5C] hover:bg-[#0b3a46] text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">Save Notification Policy</button>
+          </div>
+        </div>
+
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-teal-600 space-y-3">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">6. Password Reset Requests (<span class="font-mono text-teal-700">is.support@sankaraeye.com</span>)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">In-app reset tickets logged from the Forgot Password panel.</p>
+            </div>
+            <span id="sa-pwd-reset-count" class="text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-full">0 Open</span>
+          </div>
+          <div id="sa-pwd-reset-list" class="max-h-60 overflow-y-auto space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 7. EMAIL SMTP INTEGRATION (FORGOT PASSWORD OTP, CHANGE PASSWORD & NOTIFICATIONS) -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-indigo-600 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">7. Email SMTP Integration (Zoho Mail / Password Reset OTP &amp; Alerts)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Pre-configured for Zoho Mail (<code class="bg-slate-100 px-1 rounded">is.support@sankaraeye.com</code>). If Zoho 2FA is enabled, use a Zoho <strong>App-Specific Password</strong>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applySmtpPreset('zoho_in')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Zoho India (.in)</button>
+            <button type="button" onclick="applySmtpPreset('zoho_com')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Zoho Global (.com)</button>
+            <button type="button" onclick="applySmtpPreset('m365')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Microsoft 365</button>
+            <button type="button" onclick="testSmtpConfig()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+              <i class="fa-solid fa-paper-plane mr-1"></i>Send Test Email
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Host *</label>
+            <input id="sa-smtp-host" type="text" placeholder="smtp.zoho.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">Port &amp; Security</label>
+            <div class="flex gap-2">
+              <input id="sa-smtp-port" type="number" value="587" class="w-24 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+              <select id="sa-smtp-secure" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
+                <option value="false">STARTTLS (Port 587)</option>
+                <option value="true">SSL / TLS (Port 465)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">From Email / Display</label>
+            <input id="sa-smtp-from" type="text" placeholder="Sankara IT Support <is.support@sankaraeye.com>" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-semibold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Username</label>
+            <input id="sa-smtp-user" type="text" placeholder="is.support@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Password / App Password</label>
+            <input id="sa-smtp-pass" type="password" placeholder="Enter SMTP password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono">
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="saveSmtpConfig()" class="w-full bg-[#0F4C5C] hover:bg-[#0b3a46] text-white text-xs font-extrabold py-2.5 px-4 rounded-xl transition">Save SMTP Settings</button>
+          </div>
+        </div>
+        <div id="sa-smtp-status" class="hidden text-xs font-bold"></div>
+      </div>
+
     </section>
 
     <!-- ================= SECTION G: BEST PRACTICE EXCHANGE ================= -->
@@ -3008,7 +3361,7 @@
             <span class="bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl">
               <strong id="bp-count" class="text-emerald-700">0</strong> Shared Breakthroughs
             </span>
-            <button onclick="switchTab('entry')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow-xs">
+            <button id="bp-share-from-unit-btn" onclick="switchTab('entry')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow-xs">
               + Share from My Unit
             </button>
           </div>
@@ -3537,8 +3890,22 @@ const DEFAULT_CONFIG = {
   loginCardTitle: 'Sankara Operational Excellence Platform',
   loginCardSubtitle: 'Sankara Eye Foundation, India',
   adDomain: 'sankaraeye.com',
-  superAdminEmail: 'otp@sankaraeye.com',
+  superAdminEmail: 'is.support@sankaraeye.com',
   superAdminCcEmail: 'saurabhrai@sankaraeye.com',
+  notificationPolicy: {
+    enabled: true,
+    allowPresident: true,
+    allowLeadership: false,
+    allowSelective: true
+  },
+  smtp: {
+    host: 'smtp.zoho.in',
+    port: 465,
+    secure: true,
+    user: 'is.support@sankaraeye.com',
+    pass: '',
+    from: 'Sankara IT Support <is.support@sankaraeye.com>'
+  },
   footerText: '© Sankara Eye Foundation, India • Sri Kanchi Kamakoti Medical Trust',
   linkedSheetMirror: true,
   linkedSheetLocked: false,
@@ -3579,9 +3946,9 @@ const DEFAULT_USERS = [
   { id:'USR-000001', fname:'Dr. R V', lname:'Ramani', email:'drrvr@sankaraeye.com', empId:'000001', role:'founder', unit:'ALL', dept:'Founder', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
   { id:'USR-000002', fname:'Dr. Radha', lname:'Ramani', email:'drrr@sankaraeye.com', empId:'000002', role:'founder', unit:'ALL', dept:'Co Founder', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
 
-  // LC Members (Leadership Council - Oversees all operations regularly)
-  { id:'USR-000066', fname:'Dr. Kaushik', lname:'Murali', email:'Kaushik@sankaraeye.com', empId:'000066', role:'leadership_council', unit:'ALL', dept:'President – Medical Administration, Quality', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
-  { id:'USR-000193', fname:'Mr. Bharath', lname:'Balasubramaniam', email:'bharath@sankaraeye.com', empId:'000193', role:'leadership_council', unit:'ALL', dept:'President – Operations & Administration', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
+  // Presidents & LC Members (Leadership Council)
+  { id:'USR-000066', fname:'Dr. Kaushik', lname:'Murali', email:'kaushik@sankaraeye.com', empId:'000066', role:'president_med', unit:'ALL', dept:'President – Medical Administration, Quality', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
+  { id:'USR-000193', fname:'Mr. Bharath', lname:'Balasubramaniam', email:'bharath@sankaraeye.com', empId:'000193', role:'president_ops', unit:'ALL', dept:'President – Operations & Administration', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
   { id:'USR-000508', fname:'Ms. Srini', lname:'Karthikeyan', email:'srini@sankaraeye.com', empId:'000508', role:'leadership_council', unit:'ALL', dept:'Chief People Officer', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
   { id:'USR-004955', fname:'Mr. Sankaran G.', lname:'Sreenivasan', email:'sankaran@sankaraeye.com', empId:'004955', role:'leadership_council', unit:'ALL', dept:'Chief Financial Services', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
 
@@ -3593,8 +3960,14 @@ const DEFAULT_USERS = [
   { id:'USR-004328', fname:'C', lname:'Gnanasekaran', email:'gnanasekaran@sankaraeye.com', empId:'004328', role:'ec_member', unit:'ALL', dept:'Head - Business Services', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
   { id:'USR-005781', fname:'Narendra B', lname:'Marathe', email:'narendramarathe@sankaraeye.com', empId:'005781', role:'ec_member', unit:'ALL', dept:'Head - Marketing', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
 
+  // Office of the President / MHQ Operations
+  { id:'USR-010911', fname:'Mr. Sudarshan', lname:'Bhat', email:'sudarshan@sankaraeye.com', empId:'010911', role:'mhq_ops', unit:'ALL', dept:'Operations — MHQ', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
+  { id:'USR-010171', fname:'Mr. Arsh', lname:'Mishra', email:'arsh.mishra@sankaraeye.com', empId:'010171', role:'mhq_ops', unit:'ALL', dept:'Operations — MHQ', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
+  { id:'USR-010170', fname:'Mr. Kishore', lname:'Thota', email:'kishorethota@sankaraeye.com', empId:'010170', role:'mhq_ops', unit:'ALL', dept:'Operations — MHQ', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026' },
+
   // System Administration & Compliance
-  { id:'USR-000999', fname:'Admin', lname:'IT', email:'admin.it@sankaraeye.com', empId:'000999', role:'superadmin', unit:'ALL', dept:'IT Infrastructure & Security', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
+  { id:'USR-010177', fname:'Prabhanjan', lname:'', email:'prabhanjan@sankaraeye.com', empId:'010177', role:'superadmin', unit:'ALL', dept:'Systems & Business Excellence', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
+  { id:'USR-000999', fname:'Saravanan', lname:'', email:'saravanan@sankaraeye.com', empId:'010178', role:'superadmin', unit:'ALL', dept:'IT Infrastructure & Security', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'01 Jan 2026', isRoot:true },
   { id:'USR-000777', fname:'Internal', lname:'Auditor', email:'compliance@sankaraeye.com', empId:'000777', role:'auditor', unit:'ALL', dept:'Internal Audit & NABH Compliance', status:'Active', sso:'Microsoft Entra ID', has2FA:true, pwd:'Welcome@123', created:'18 Jan 2026' },
 
   // Official Verified Hospital Unit Heads (Unit-Level Leaders across 14 units)
@@ -3743,7 +4116,8 @@ function computePercentAchievedVal(actualVal, budgetVal) {
 function renderPctAchievedBadge(actualVal, budgetVal, compact) {
   const pct = computePercentAchievedVal(actualVal, budgetVal);
   if (pct === null) return '<span class="text-slate-400 text-[10px]">&mdash;</span>';
-  const cls = pct > 90 ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : pct >= 70 ? 'text-amber-700 bg-amber-50 border border-amber-200/70' : 'text-rose-700 bg-rose-50 border border-rose-200/70';
+  const r = typeof getCriteriaRules === 'function' ? getCriteriaRules() : { budgetOnTrackMin: 90, budgetWatchlistMin: 70 };
+  const cls = pct > r.budgetOnTrackMin ? 'text-emerald-700 bg-emerald-50 border border-emerald-200/70' : pct >= r.budgetWatchlistMin ? 'text-amber-700 bg-amber-50 border border-amber-200/70' : 'text-rose-700 bg-rose-50 border border-rose-200/70';
   const pad = compact ? 'px-1 py-0.5 text-[9.5px]' : 'px-1.5 py-0.5 text-[10px]';
   return `<span class="${cls} ${pad} rounded font-extrabold whitespace-nowrap">${pct.toFixed(1)}%</span>`;
 }
@@ -3943,6 +4317,8 @@ let state = {
   bpFeedback: {},
   dataCorrectionRequests: [],
   bharathTodos: [],
+  notifications: [],
+  pwdResetRequests: [],
   moneyUnit: (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('sankara_money_unit_v9')) || (typeof localStorage !== 'undefined' && localStorage.getItem('sankara_money_unit_v9')) || 'LAKHS',
   config: null
 };
@@ -4071,6 +4447,8 @@ function loadState() {
 
     const preSavedBharathTodos = safeStorageJson(ls, 'sankara_bharath_todos_v9', null);
     state.bharathTodos = Array.isArray(preSavedBharathTodos) ? preSavedBharathTodos : getDefaultBharathTodos();
+    state.notifications = safeStorageJson(ls, 'sankara_notifications_v9', []);
+    state.pwdResetRequests = safeStorageJson(ls, 'sankara_pwd_resets_v9', []);
 
     safeStorageSet(ls, STORAGE_KEY_VER, 'true');
     saveState();
@@ -4081,6 +4459,8 @@ function loadState() {
     state.auditLogs = safeStorageJson(ls, 'sankara_audits_v9', null) || JSON.parse(JSON.stringify(DEFAULT_AUDIT_LOGS));
     const savedBharathTodos = safeStorageJson(ls, 'sankara_bharath_todos_v9', null);
     state.bharathTodos = Array.isArray(savedBharathTodos) ? savedBharathTodos : getDefaultBharathTodos();
+    state.notifications = safeStorageJson(ls, 'sankara_notifications_v9', []);
+    state.pwdResetRequests = safeStorageJson(ls, 'sankara_pwd_resets_v9', []);
   }
   normalizeUnitsListStatus(state.units);
 
@@ -4099,6 +4479,8 @@ function loadState() {
   state.dataCorrectionRequests = safeStorageJson(ls, 'sankara_data_flags_v9', []);
   if (!Array.isArray(state.dataCorrectionRequests)) state.dataCorrectionRequests = [];
   if (!Array.isArray(state.bharathTodos)) state.bharathTodos = getDefaultBharathTodos();
+  if (!Array.isArray(state.notifications)) state.notifications = [];
+  if (!Array.isArray(state.pwdResetRequests)) state.pwdResetRequests = [];
   state.dataCorrectionRequests.forEach(f => {
     if (!f) return;
     f.status = typeof normalizeTicketStatus === 'function' ? normalizeTicketStatus(f.status) : f.status;
@@ -4178,6 +4560,8 @@ function persistStateToLocalStorage() {
   safeStorageSet(ls, 'sankara_bp_feedback_v9', JSON.stringify(state.bpFeedback || {}));
   safeStorageSet(ls, 'sankara_data_flags_v9', JSON.stringify(state.dataCorrectionRequests || []));
   safeStorageSet(ls, 'sankara_bharath_todos_v9', JSON.stringify(state.bharathTodos || []));
+  safeStorageSet(ls, 'sankara_notifications_v9', JSON.stringify(state.notifications || []));
+  safeStorageSet(ls, 'sankara_pwd_resets_v9', JSON.stringify(state.pwdResetRequests || []));
   if (state.config) safeStorageSet(ls, 'sankara_config_v9', JSON.stringify(state.config));
   safeStorageSet(ls, 'sankara_audits_v9', JSON.stringify(buildCompactAuditLogsForStorage(state.auditLogs)));
   if (!safeStorageSet(ls, 'sankara_reports_v9', JSON.stringify(state.reports || {}))) {
@@ -4233,6 +4617,8 @@ function buildSharedStatePayload() {
     bpFeedback: state.bpFeedback || {},
     dataCorrectionRequests: state.dataCorrectionRequests || [],
     bharathTodos: state.bharathTodos || [],
+    notifications: state.notifications || [],
+    pwdResetRequests: state.pwdResetRequests || [],
     config: state.config || null
   };
 }
@@ -4272,6 +4658,8 @@ function captureSyncBaselines() {
     bpFeedback: JSON.stringify(state.bpFeedback || {}),
     dataCorrectionRequests: JSON.stringify(state.dataCorrectionRequests || []),
     bharathTodos: JSON.stringify(state.bharathTodos || []),
+    notifications: JSON.stringify(state.notifications || []),
+    pwdResetRequests: JSON.stringify(state.pwdResetRequests || []),
     config: JSON.stringify(state.config || null)
   };
   const nextRepMap = new Map();
@@ -4303,6 +4691,8 @@ function buildServerDeltaPatch() {
     ['bpFeedback', state.bpFeedback || {}],
     ['dataCorrectionRequests', state.dataCorrectionRequests || []],
     ['bharathTodos', state.bharathTodos || []],
+    ['notifications', state.notifications || []],
+    ['pwdResetRequests', state.pwdResetRequests || []],
     ['config', state.config || null]
   ];
   scalarDomains.forEach(([dom, val]) => {
@@ -4406,6 +4796,12 @@ function refreshLiveViewsAfterServerSync(changedDomains, changedReportKeys) {
     updateBharathPlannerNavCount(state.currentUser);
     if (state.tab === 'bharath_planner' && typeof renderBharathPlanner === 'function') renderBharathPlanner();
   }
+  if ((doms.has('notifications') || doms.has('config') || doms.has('users')) && typeof updateNotificationBellBadge === 'function') {
+    updateNotificationBellBadge();
+  }
+  if (state.tab === 'superadmin' && doms.has('pwdResetRequests') && typeof renderPwdResetQueue === 'function') {
+    renderPwdResetQueue();
+  }
   if (state.tab === 'discussions' && (doms.has('dataCorrectionRequests') || doms.has('reports') || doms.has('units')) && !isEditingIn('sec-discussions') && typeof renderDiscussionsSpace === 'function') {
     renderDiscussionsSpace();
   }
@@ -4497,6 +4893,14 @@ function applySharedServerData(payloadData) {
       if (JSON.stringify(state.bharathTodos || []) !== JSON.stringify(payloadData.bharathTodos)) changedDomains.add('bharathTodos');
       state.bharathTodos = payloadData.bharathTodos;
     }
+    if (Array.isArray(payloadData.notifications)) {
+      if (JSON.stringify(state.notifications || []) !== JSON.stringify(payloadData.notifications)) changedDomains.add('notifications');
+      state.notifications = payloadData.notifications;
+    }
+    if (Array.isArray(payloadData.pwdResetRequests)) {
+      if (JSON.stringify(state.pwdResetRequests || []) !== JSON.stringify(payloadData.pwdResetRequests)) changedDomains.add('pwdResetRequests');
+      state.pwdResetRequests = payloadData.pwdResetRequests;
+    }
     if (payloadData.config && typeof payloadData.config === 'object') {
       const mergedCfg = { ...JSON.parse(JSON.stringify(DEFAULT_CONFIG)), ...payloadData.config };
       const stripSyncMeta = (c) => {
@@ -4527,6 +4931,9 @@ function applySharedServerData(payloadData) {
     persistStateToLocalStorage();
     captureSyncBaselines();
     refreshLiveViewsAfterServerSync(changedDomains, changedReportKeys);
+    if (changedDomains.has('users') && state.currentUser && typeof syncLivePermissionsAfterIamChange === 'function') {
+      syncLivePermissionsAfterIamChange();
+    }
   } finally {
     isApplyingServerUpdate = false;
   }
@@ -4552,8 +4959,15 @@ function pushStateToServer(mode = 'sync') {
           reqBody = { mode: 'sync', clientId: SYNC_CLIENT_ID, actor, patch };
         }
       }
-      // Snapshot before awaiting network so concurrent local edits remain tracked on next delta
-      captureSyncBaselines();
+      const sentDomainSnap = {
+        units: JSON.stringify(state.units || []),
+        users: JSON.stringify(state.users || []),
+        directives: JSON.stringify(state.directives || []),
+        bpFeedback: JSON.stringify(state.bpFeedback || {}),
+        dataCorrectionRequests: JSON.stringify(state.dataCorrectionRequests || []),
+        bharathTodos: JSON.stringify(state.bharathTodos || []),
+        config: JSON.stringify(state.config || null)
+      };
       const resp = await fetch(getAppApiUrl('api/state'), {
         method: 'POST',
         credentials: 'include',
@@ -4561,7 +4975,16 @@ function pushStateToServer(mode = 'sync') {
         body: JSON.stringify(reqBody)
       });
       if (!resp.ok) return;
-      const json = await resp.json();
+      if (reqBody && reqBody.mode === 'sync') {
+        lastSyncedDomainJson = sentDomainSnap;
+        const nextRepMap = new Map();
+        const reps = state.reports || {};
+        Object.keys(reps).forEach(k => nextRepMap.set(k, JSON.stringify(reps[k])));
+        lastSyncedReportJson = nextRepMap;
+      } else {
+        captureSyncBaselines();
+      }
+      const json = await parseApiJsonResponse(resp);
       if (json && json.seededExisting && json.data) {
         serverDbVersion = Number(json.version) || serverDbVersion;
         applySharedServerData(json.data);
@@ -4615,7 +5038,7 @@ async function loadStaticDbFallback() {
   try {
     const resp = await fetch('./sankara-db.json', { cache: 'no-store' });
     if (!resp.ok) return;
-    const json = await resp.json();
+    const json = await parseApiJsonResponse(resp);
     if (!json || typeof json !== 'object' || !json.data) return;
     const dbVer = Number(json.version) || 1;
     serverDbVersion = dbVer;
@@ -4669,7 +5092,7 @@ async function pullStateFromServer(isInitial = false) {
       if (isInitial) await loadStaticDbFallback();
       return;
     }
-    const json = await resp.json();
+    const json = await parseApiJsonResponse(resp);
     if (!json || typeof json !== 'object') {
       if (isInitial) await loadStaticDbFallback();
       return;
@@ -4891,21 +5314,44 @@ const CORE_STATUS_KPI_DEFS = [
   { group: 'fin', key: 'dbcs' }
 ];
 
-/** Classify a single ratio % (>90%: On Track, 70-90%: Watchlist, <70%: Critical). */
+const DEFAULT_CRITERIA_RULES = {
+  budgetOnTrackMin: 90,
+  budgetWatchlistMin: 70,
+  yoyOnTrackMin: 0,
+  yoyWatchlistMin: -5
+};
+
+function getCriteriaRules() {
+  const custom = (state.config && state.config.criteriaRules) ? state.config.criteriaRules : {};
+  const bOn = Number(custom.budgetOnTrackMin);
+  const bWatch = Number(custom.budgetWatchlistMin);
+  const yOn = Number(custom.yoyOnTrackMin);
+  const yWatch = Number(custom.yoyWatchlistMin);
+  return {
+    budgetOnTrackMin: Number.isFinite(bOn) ? bOn : DEFAULT_CRITERIA_RULES.budgetOnTrackMin,
+    budgetWatchlistMin: Number.isFinite(bWatch) ? bWatch : DEFAULT_CRITERIA_RULES.budgetWatchlistMin,
+    yoyOnTrackMin: Number.isFinite(yOn) ? yOn : DEFAULT_CRITERIA_RULES.yoyOnTrackMin,
+    yoyWatchlistMin: Number.isFinite(yWatch) ? yWatch : DEFAULT_CRITERIA_RULES.yoyWatchlistMin
+  };
+}
+
+/** Classify a single ratio % using Super Admin configurable rules (default >90% On Track, 70-90% Watchlist, <70% Critical). */
 function computeRatioStatusTier(ratioPct) {
   if (ratioPct === null || ratioPct === undefined || isNaN(Number(ratioPct))) return 'Pending';
+  const r = getCriteriaRules();
   const p = Number(ratioPct);
-  if (p > 90) return 'On Track';
-  if (p >= 70) return 'Watchlist';
+  if (p > r.budgetOnTrackMin) return 'On Track';
+  if (p >= r.budgetWatchlistMin) return 'Watchlist';
   return 'Critical';
 }
 
-/** Classify a YoY growth % (>0%: On Track, 0% down to -5%: Watchlist, <-5%: Critical). */
+/** Classify a YoY growth % using Super Admin configurable rules (default >0% On Track, 0% down to -5% Watchlist, <-5% Critical). */
 function computeYoyStatusTier(yoyPct) {
   if (yoyPct === null || yoyPct === undefined || isNaN(Number(yoyPct))) return 'Pending';
+  const r = getCriteriaRules();
   const g = Number(yoyPct);
-  if (g > 0) return 'On Track';
-  if (g >= -5) return 'Watchlist';
+  if (g > r.yoyOnTrackMin) return 'On Track';
+  if (g >= r.yoyWatchlistMin) return 'Watchlist';
   return 'Critical';
 }
 
@@ -4925,9 +5371,30 @@ function getYoyTierTextClass(yoyPct, darkBg = false) {
  */
 function classifyKpiCountsStatus(on, risk, crit, total, avgCap) {
   if (!total || total <= 0) return 'NoRef';
-  if (avgCap < 70 || crit >= 3 || crit >= total / 2 || (crit >= 2 && avgCap < 88)) return 'Critical';
-  if (crit >= 1 || on <= total / 2 || avgCap < 90) return 'Watchlist';
+  const r = getCriteriaRules();
+  if (avgCap < r.budgetWatchlistMin || crit >= 3 || crit >= total / 2 || (crit >= 2 && avgCap < Math.max(r.budgetWatchlistMin, r.budgetOnTrackMin - 2))) return 'Critical';
+  if (crit >= 1 || on <= total / 2 || avgCap < r.budgetOnTrackMin) return 'Watchlist';
   return 'On Track';
+}
+
+function applyCriteriaRuleLabelsToDom() {
+  const r = getCriteriaRules();
+  const pill = document.getElementById('focus-criteria-rule-pill');
+  if (pill) {
+    pill.innerHTML = `Budget Ach.: <strong class="text-emerald-700">&gt;${r.budgetOnTrackMin}% On Track</strong> &bull; <strong class="text-amber-700">${r.budgetWatchlistMin}&ndash;${r.budgetOnTrackMin}% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;${r.budgetWatchlistMin}% Critical</strong> <span class="text-slate-300 mx-1">|</span> YoY Growth: <strong class="text-emerald-700">&gt;${r.yoyOnTrackMin}%</strong> &bull; <strong class="text-amber-700">${r.yoyOnTrackMin}% to ${r.yoyWatchlistMin}%</strong> &bull; <strong class="text-rose-700">&lt;${r.yoyWatchlistMin}%</strong>`;
+  }
+  const fcPill = document.getElementById('fc-criteria-rule-pill');
+  if (fcPill) {
+    fcPill.innerHTML = `Budget Ach.: <strong class="text-emerald-700">&gt;${r.budgetOnTrackMin}% On Track</strong> &bull; <strong class="text-amber-700">${r.budgetWatchlistMin}&ndash;${r.budgetOnTrackMin}% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;${r.budgetWatchlistMin}% Critical</strong> <span class="text-slate-300 mx-1">|</span> YoY: <strong class="text-emerald-700">&gt;${r.yoyOnTrackMin}% On Track</strong> &bull; <strong class="text-amber-700">${r.yoyOnTrackMin}% to ${r.yoyWatchlistMin}% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;${r.yoyWatchlistMin}% Critical</strong>`;
+  }
+  const threshAll = document.getElementById('focus-thresh-all');
+  if (threshAll) {
+    threshAll.innerHTML = `Watchlist &amp; Critical (&le;${r.budgetOnTrackMin}%)`;
+  }
+  const threshPri = document.getElementById('focus-thresh-priority');
+  if (threshPri) {
+    threshPri.innerHTML = `Critical Only (&lt;${r.budgetWatchlistMin}%)`;
+  }
 }
 
 /**
@@ -6216,6 +6683,10 @@ function enterAppWithUser(user, ssoProvider, opts) {
   if (b6yTab) b6yTab.classList.toggle('hidden', !canAccessRestrictedAdmin);
   const mobTrackerBtn = document.getElementById('mobile-btn-planner');
   if (mobTrackerBtn) mobTrackerBtn.classList.toggle('hidden', !canUserAccessTab(user, 'planner'));
+  const mobDiscBtn = document.getElementById('mobile-btn-discussions');
+  if (mobDiscBtn) mobDiscBtn.classList.toggle('hidden', !canUserAccessTab(user, 'discussions'));
+  const bpShareBtn = document.getElementById('bp-share-from-unit-btn');
+  if (bpShareBtn) bpShareBtn.classList.toggle('hidden', !canUserAccessTab(user, 'entry'));
   if (typeof updateBharathPlannerNavCount === 'function') updateBharathPlannerNavCount(user);
   if (typeof updateFocusAreasGapBadge === 'function') updateFocusAreasGapBadge();
   if (typeof updateLiveSyncUiStatus === 'function') updateLiveSyncUiStatus();
@@ -6299,8 +6770,8 @@ function handleLandingBackdropClick(e) {
 
 function getSuperAdminContactEmails() {
   const cfg = state.config || DEFAULT_CONFIG;
-  const activeSaUser = (state.users || []).find(u => u && u.role === 'superadmin' && u.status === 'Active' && u.email && u.email !== 'admin.it@sankaraeye.com');
-  const primary = (cfg.superAdminEmail || (activeSaUser && activeSaUser.email) || 'otp@sankaraeye.com').trim();
+  const rawPrimary = (cfg.superAdminEmail || '').trim();
+  const primary = (!rawPrimary || rawPrimary === 'otp@sankaraeye.com') ? 'is.support@sankaraeye.com' : rawPrimary;
   const cc = (cfg.superAdminCcEmail !== undefined ? cfg.superAdminCcEmail : 'saurabhrai@sankaraeye.com').trim();
   return { primary, cc };
 }
@@ -6355,9 +6826,671 @@ Regards`);
 
   if (statusEl) {
     statusEl.className = 'text-[10.5px] font-bold text-teal-800';
-    statusEl.textContent = 'Click the email address above to contact Super Admin for password reset.';
+    statusEl.textContent = `Click ${primary} above or click "Log Reset Ticket & Email IT Support" below.`;
     statusEl.classList.remove('hidden');
   }
+}
+
+function submitForgotPwdRequest() {
+  const entered = (document.getElementById('login-email')?.value || '').trim();
+  const statusEl = document.getElementById('forgot-pwd-status');
+  const { primary, cc } = getSuperAdminContactEmails();
+  const targetLabel = entered || prompt('Enter your Sankara Email or Employee ID for password reset:') || '';
+  if (!targetLabel.trim()) return;
+  const cleanTarget = targetLabel.trim();
+  if (!Array.isArray(state.pwdResetRequests)) state.pwdResetRequests = [];
+  const reqId = 'PWD-' + Math.floor(10000 + Math.random() * 90000);
+  state.pwdResetRequests.unshift({
+    id: reqId,
+    userIdentifier: cleanTarget,
+    routedTo: primary,
+    cc: cc || '',
+    requestedAt: new Date().toISOString(),
+    status: 'Open'
+  });
+  if (state.pwdResetRequests.length > 200) state.pwdResetRequests.length = 200;
+  saveState(true);
+  logAuditEvent({
+    action: 'PASSWORD_RESET_TICKET_LOGGED',
+    category: 'AUTH_SSO',
+    details: `In-app password reset ticket ${reqId} logged for "${cleanTarget}" and routed to ${primary}${cc ? ' (CC: ' + cc + ')' : ''}.`,
+    target: cleanTarget,
+    severity: 'WARNING'
+  });
+  if (statusEl) {
+    statusEl.className = 'text-[10.5px] font-bold text-emerald-700';
+    statusEl.textContent = `Reset ticket ${reqId} logged for IT Support (${primary}) & Super Admin.`;
+    statusEl.classList.remove('hidden');
+  }
+  const subj = encodeURIComponent(`[${reqId}] Password Reset Request - ${cleanTarget}`);
+  const body = encodeURIComponent(`Dear IT Support & Super Admin,\n\nPlease reset the Sankara Operational Excellence login password for:\nUser / Email / Emp ID: ${cleanTarget}\nTicket ID: ${reqId}\n\nRegards`);
+  const mailHref = `mailto:${encodeURIComponent(primary)}?${cc ? `cc=${encodeURIComponent(cc)}&` : ''}subject=${subj}&body=${body}`;
+  try { window.location.href = mailHref; } catch (e) {}
+}
+
+async function parseApiJsonResponse(resp) {
+  const txt = await resp.text();
+  if (!txt || !txt.trim()) {
+    return { ok: false, error: `Server returned HTTP ${resp.status} with an empty response. (Static hosts like Netlify/GitHub Pages do not run Node.js SMTP; use the Node server or a serverless function.)` };
+  }
+  try {
+    return JSON.parse(txt);
+  } catch (e) {
+    return { ok: false, error: `Unexpected server response (HTTP ${resp.status}). Static hosting cannot run Node.js SMTP directly.` };
+  }
+}
+
+async function sendForgotPwdOtpSmtp() {
+  const entered = (document.getElementById('login-email')?.value || '').trim();
+  const statusEl = document.getElementById('forgot-pwd-status');
+  const otpBox = document.getElementById('forgot-otp-box');
+  if (!entered) {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-amber-700';
+      statusEl.textContent = 'Enter your Sankara Email or Employee ID above first.';
+      statusEl.classList.remove('hidden');
+    }
+    return;
+  }
+  if (!isHttpServerRuntime()) {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-amber-700';
+      statusEl.textContent = 'SMTP OTP requires the Node server runtime. Use "Log Reset Ticket & Email IT Support" below.';
+      statusEl.classList.remove('hidden');
+    }
+    return;
+  }
+  try {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-teal-800';
+      statusEl.textContent = 'Sending 6-digit OTP via SMTP...';
+      statusEl.classList.remove('hidden');
+    }
+    const resp = await fetch(getAppApiUrl('api/auth/forgot-password'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: entered })
+    });
+    const json = await parseApiJsonResponse(resp);
+    if (!resp.ok || !json.ok) {
+      if (statusEl) {
+        statusEl.className = 'text-[10.5px] font-bold text-rose-700';
+        statusEl.textContent = json.error || 'Could not send OTP via SMTP. Use IT Support ticket below.';
+        statusEl.classList.remove('hidden');
+      }
+      return;
+    }
+    if (otpBox) otpBox.classList.remove('hidden');
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-emerald-700';
+      statusEl.textContent = `OTP sent to ${json.emailMasked} (valid ${json.expiresInMin || 15} mins).`;
+      statusEl.classList.remove('hidden');
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-rose-700';
+      statusEl.textContent = 'SMTP request failed: ' + err.message;
+      statusEl.classList.remove('hidden');
+    }
+  }
+}
+
+async function verifyForgotPwdOtpSmtp() {
+  const entered = (document.getElementById('login-email')?.value || '').trim();
+  const otp = (document.getElementById('forgot-otp-code')?.value || '').trim();
+  const newPassword = document.getElementById('forgot-otp-newpwd')?.value || '';
+  const statusEl = document.getElementById('forgot-pwd-status');
+  if (!entered || !otp || newPassword.length < 6) {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-amber-700';
+      statusEl.textContent = 'Enter the 6-digit OTP and a new password (min 6 characters).';
+      statusEl.classList.remove('hidden');
+    }
+    return;
+  }
+  try {
+    const resp = await fetch(getAppApiUrl('api/auth/reset-password'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: entered, otp, newPassword })
+    });
+    const json = await parseApiJsonResponse(resp);
+    if (!resp.ok || !json.ok) {
+      if (statusEl) {
+        statusEl.className = 'text-[10.5px] font-bold text-rose-700';
+        statusEl.textContent = json.error || 'OTP verification failed.';
+        statusEl.classList.remove('hidden');
+      }
+      return;
+    }
+    const localU = (state.users || []).find(u => u && ((u.email || '').toLowerCase() === entered.toLowerCase() || (u.empId || '').toLowerCase() === entered.toLowerCase()));
+    if (localU) { localU.pwd = newPassword; persistStateToLocalStorage(); }
+    document.getElementById('forgot-otp-box')?.classList.add('hidden');
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-emerald-700';
+      statusEl.textContent = json.message || 'Password updated! You can now log in.';
+      statusEl.classList.remove('hidden');
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.className = 'text-[10.5px] font-bold text-rose-700';
+      statusEl.textContent = 'Reset failed: ' + err.message;
+      statusEl.classList.remove('hidden');
+    }
+  }
+}
+
+function openChangePasswordModal() {
+  if (!state.currentUser) return;
+  ['chg-pwd-current', 'chg-pwd-new', 'chg-pwd-confirm'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  const st = document.getElementById('chg-pwd-status');
+  if (st) { st.textContent = ''; st.classList.add('hidden'); }
+  openModal('change-password-modal');
+}
+
+async function submitChangePassword() {
+  const u = state.currentUser;
+  if (!u) return;
+  const cur = document.getElementById('chg-pwd-current')?.value || '';
+  const nw = document.getElementById('chg-pwd-new')?.value || '';
+  const cf = document.getElementById('chg-pwd-confirm')?.value || '';
+  const st = document.getElementById('chg-pwd-status');
+  const showSt = (cls, msg) => {
+    if (!st) return;
+    st.className = 'text-[11px] font-bold ' + cls;
+    st.textContent = msg;
+    st.classList.remove('hidden');
+  };
+  if (!cur || nw.length < 6) {
+    showSt('text-rose-700', 'Enter current password and a new password (min 6 characters).');
+    return;
+  }
+  if (nw !== cf) {
+    showSt('text-rose-700', 'New password and confirmation do not match.');
+    return;
+  }
+  if (isHttpServerRuntime()) {
+    try {
+      const resp = await fetch(getAppApiUrl('api/auth/change-password'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: u.id, email: u.email, currentPassword: cur, newPassword: nw })
+      });
+      const json = await parseApiJsonResponse(resp);
+      if (!resp.ok || !json.ok) {
+        showSt('text-rose-700', json.error || 'Could not change password.');
+        return;
+      }
+      u.pwd = nw;
+      const target = (state.users || []).find(x => x && x.id === u.id);
+      if (target) target.pwd = nw;
+      persistStateToLocalStorage();
+      closeModal('change-password-modal');
+      showToast(json.emailSent ? 'Password changed & confirmation email sent via SMTP!' : 'Password changed successfully!');
+      return;
+    } catch (err) {
+      showSt('text-rose-700', 'Server error: ' + err.message);
+      return;
+    }
+  }
+  const target = (state.users || []).find(x => x && x.id === u.id);
+  if (!target || cur !== (target.pwd || 'Welcome@123')) {
+    showSt('text-rose-700', 'Current password is incorrect.');
+    return;
+  }
+  target.pwd = nw;
+  u.pwd = nw;
+  saveState(true);
+  closeModal('change-password-modal');
+  showToast('Password changed successfully!');
+}
+
+function applySmtpPreset(kind) {
+  const hostEl = document.getElementById('sa-smtp-host');
+  const portEl = document.getElementById('sa-smtp-port');
+  const secEl = document.getElementById('sa-smtp-secure');
+  const userEl = document.getElementById('sa-smtp-user');
+  const fromEl = document.getElementById('sa-smtp-from');
+  if (kind === 'zoho_in') {
+    if (hostEl) hostEl.value = 'smtp.zoho.in';
+    if (portEl) portEl.value = '465';
+    if (secEl) secEl.value = 'true';
+    if (userEl && !userEl.value) userEl.value = 'is.support@sankaraeye.com';
+    if (fromEl && !fromEl.value) fromEl.value = 'Sankara IT Support <is.support@sankaraeye.com>';
+  } else if (kind === 'zoho_com') {
+    if (hostEl) hostEl.value = 'smtp.zoho.com';
+    if (portEl) portEl.value = '465';
+    if (secEl) secEl.value = 'true';
+    if (userEl && !userEl.value) userEl.value = 'is.support@sankaraeye.com';
+    if (fromEl && !fromEl.value) fromEl.value = 'Sankara IT Support <is.support@sankaraeye.com>';
+  } else if (kind === 'm365') {
+    if (hostEl) hostEl.value = 'smtp.office365.com';
+    if (portEl) portEl.value = '587';
+    if (secEl) secEl.value = 'false';
+  }
+  showToast('SMTP preset applied! Enter your password and click Save SMTP Settings.');
+}
+
+function saveSmtpConfig() {
+  if (!isSuperAdminUser(state.currentUser)) {
+    showToast('Permission Denied: Only Super Admin can configure SMTP.');
+    return;
+  }
+  if (!state.config) state.config = { ...DEFAULT_CONFIG };
+  state.config.smtp = {
+    host: (document.getElementById('sa-smtp-host')?.value || '').trim(),
+    port: Number(document.getElementById('sa-smtp-port')?.value || 587),
+    secure: document.getElementById('sa-smtp-secure')?.value === 'true',
+    user: (document.getElementById('sa-smtp-user')?.value || '').trim(),
+    pass: document.getElementById('sa-smtp-pass')?.value || '',
+    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'is.support@sankaraeye.com'
+  };
+  saveState(true);
+  const st = document.getElementById('sa-smtp-status');
+  if (st) {
+    st.className = 'text-xs font-bold text-emerald-700';
+    st.textContent = 'SMTP settings saved! Click "Send Test Email" to verify connectivity.';
+    st.classList.remove('hidden');
+  }
+  showToast('SMTP Email settings saved!');
+}
+
+async function testSmtpConfig() {
+  if (!isSuperAdminUser(state.currentUser)) return;
+  const st = document.getElementById('sa-smtp-status');
+  const smtp = {
+    host: (document.getElementById('sa-smtp-host')?.value || '').trim(),
+    port: Number(document.getElementById('sa-smtp-port')?.value || 587),
+    secure: document.getElementById('sa-smtp-secure')?.value === 'true',
+    user: (document.getElementById('sa-smtp-user')?.value || '').trim(),
+    pass: document.getElementById('sa-smtp-pass')?.value || '',
+    from: (document.getElementById('sa-smtp-from')?.value || '').trim() || 'is.support@sankaraeye.com'
+  };
+  const to = prompt('Enter recipient email address for SMTP test:', state.currentUser?.email || 'is.support@sankaraeye.com');
+  if (!to) return;
+  if (st) {
+    st.className = 'text-xs font-bold text-teal-700';
+    st.textContent = `Testing SMTP connection to ${smtp.host}:${smtp.port}...`;
+    st.classList.remove('hidden');
+  }
+  try {
+    const resp = await fetch(getAppApiUrl('api/smtp/test'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, smtp })
+    });
+    const json = await parseApiJsonResponse(resp);
+    if (!resp.ok || !json.ok) {
+      if (st) {
+        st.className = 'text-xs font-bold text-rose-700';
+        st.textContent = 'SMTP Test Failed: ' + (json.error || 'Unknown error');
+      }
+      return;
+    }
+    if (st) {
+      st.className = 'text-xs font-bold text-emerald-700';
+      st.textContent = `Test email sent successfully to ${json.to} via ${json.host}:${json.port}!`;
+    }
+  } catch (err) {
+    if (st) {
+      st.className = 'text-xs font-bold text-rose-700';
+      st.textContent = 'SMTP Test Error: ' + err.message;
+    }
+  }
+}
+
+function getNotificationPolicy() {
+  const cfg = state.config || DEFAULT_CONFIG;
+  const pol = cfg.notificationPolicy || DEFAULT_CONFIG.notificationPolicy || {};
+  return {
+    enabled: pol.enabled !== false,
+    allowPresident: pol.allowPresident !== false,
+    allowLeadership: !!pol.allowLeadership,
+    allowSelective: pol.allowSelective !== false
+  };
+}
+
+function canUserSendNotifications(u) {
+  if (!u) return false;
+  const pol = getNotificationPolicy();
+  if (!pol.enabled) return false;
+  if (isSuperAdminUser(u)) return true;
+  if (u.role === 'president' && pol.allowPresident) return true;
+  if ((u.role === 'leadership' || u.role === 'executive') && pol.allowLeadership) return true;
+  return !!u.canSendNotifications;
+}
+
+function getNotificationsForUser(u) {
+  const list = Array.isArray(state.notifications) ? state.notifications : [];
+  if (!u) return [];
+  const pol = getNotificationPolicy();
+  if (!pol.enabled && !isSuperAdminUser(u)) return [];
+  return list.filter(n => {
+    if (!n) return false;
+    if (n.targetMode === 'ALL') return true;
+    if (n.targetMode === 'ROLES') return Array.isArray(n.targetRoles) && n.targetRoles.includes(u.role);
+    if (n.targetMode === 'USERS') return Array.isArray(n.targetUserIds) && n.targetUserIds.includes(u.id);
+    return false;
+  });
+}
+
+function updateNotificationBellBadge() {
+  const u = state.currentUser;
+  const badge = document.getElementById('nav-notify-badge');
+  const mobBadge = document.getElementById('mobile-notify-badge');
+  const btn = document.getElementById('nav-notify-btn');
+  const pol = getNotificationPolicy();
+  if (btn) btn.classList.toggle('hidden', !u || (!pol.enabled && !isSuperAdminUser(u)));
+  if (!u) return;
+  const mine = getNotificationsForUser(u);
+  const unread = mine.filter(n => !Array.isArray(n.readBy) || !n.readBy.includes(u.id)).length;
+  [badge, mobBadge].forEach(el => {
+    if (!el) return;
+    el.textContent = unread > 99 ? '99+' : String(unread);
+    el.classList.toggle('hidden', unread === 0);
+  });
+  const inboxPill = document.getElementById('notif-inbox-unread-pill');
+  if (inboxPill) inboxPill.textContent = String(unread);
+}
+
+function openNotificationsModal(initialTab) {
+  if (!state.currentUser) return;
+  const canSend = canUserSendNotifications(state.currentUser);
+  const composeBtn = document.getElementById('notif-tab-compose');
+  if (composeBtn) composeBtn.classList.toggle('hidden', !canSend);
+  const targetSel = document.getElementById('notif-target-mode');
+  if (targetSel) {
+    const pol = getNotificationPolicy();
+    const usersOpt = targetSel.querySelector('option[value="USERS"]');
+    if (usersOpt) usersOpt.disabled = !pol.allowSelective && !isSuperAdminUser(state.currentUser);
+  }
+  switchNotificationsModalTab(initialTab === 'compose' && canSend ? 'compose' : 'inbox');
+  openModal('notifications-modal');
+}
+
+function switchNotificationsModalTab(tab) {
+  const isCompose = tab === 'compose' && canUserSendNotifications(state.currentUser);
+  const inboxPane = document.getElementById('notif-pane-inbox');
+  const composePane = document.getElementById('notif-pane-compose');
+  const inboxBtn = document.getElementById('notif-tab-inbox');
+  const composeBtn = document.getElementById('notif-tab-compose');
+  const markAllBtn = document.getElementById('notif-mark-all-btn');
+  if (inboxPane) inboxPane.classList.toggle('hidden', isCompose);
+  if (composePane) composePane.classList.toggle('hidden', !isCompose);
+  if (markAllBtn) markAllBtn.classList.toggle('hidden', isCompose);
+  if (inboxBtn) {
+    inboxBtn.className = !isCompose
+      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#0F4C5C] text-white transition'
+      : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+  }
+  if (composeBtn) {
+    composeBtn.className = isCompose
+      ? 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-[#D96B0C] text-white transition'
+      : 'px-3 py-1.5 rounded-xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-orange-50 hover:text-orange-700 transition';
+  }
+  if (isCompose) {
+    onNotifTargetModeChange();
+    renderNotifSelectiveUsersList();
+  } else {
+    renderNotificationsInbox();
+  }
+}
+
+function renderNotificationsInbox() {
+  const box = document.getElementById('notif-pane-inbox');
+  if (!box || !state.currentUser) return;
+  const uid = state.currentUser.id;
+  const mine = getNotificationsForUser(state.currentUser);
+  if (mine.length === 0) {
+    box.innerHTML = `<div class="rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center text-xs text-slate-500 font-semibold">No notifications or reminders in your inbox yet.</div>`;
+    updateNotificationBellBadge();
+    return;
+  }
+  box.innerHTML = mine.map(n => {
+    const isRead = Array.isArray(n.readBy) && n.readBy.includes(uid);
+    const isUrgent = n.priority === 'URGENT';
+    const dt = n.createdAt ? new Date(n.createdAt).toLocaleString() : '';
+    const scopeLbl = n.targetMode === 'ALL' ? 'All Users' : n.targetMode === 'ROLES' ? `Roles: ${(n.targetRoles || []).join(', ')}` : `Selective (${(n.targetUserIds || []).length} users)`;
+    return `
+      <div class="rounded-2xl border ${isRead ? 'border-slate-200 bg-white' : isUrgent ? 'border-rose-300 bg-rose-50/50' : 'border-teal-300 bg-teal-50/40'} p-3.5 space-y-1.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${!isRead ? '<span class="w-2 h-2 rounded-full bg-rose-600 inline-block"></span>' : ''}
+            <span class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${isUrgent ? 'bg-rose-100 text-rose-800' : 'bg-teal-100 text-teal-800'}">${isUrgent ? 'Urgent' : 'Reminder'}</span>
+            <span class="text-[10px] font-bold text-slate-500">${escSlideHtml(scopeLbl)}</span>
+          </div>
+          <span class="text-[10px] text-slate-400 font-semibold shrink-0">${escSlideHtml(dt)}</span>
+        </div>
+        <div class="text-xs font-extrabold text-slate-900">${escSlideHtml(n.subject || '')}</div>
+        <div class="text-[11.5px] text-slate-700 whitespace-pre-line leading-relaxed">${escSlideHtml(n.message || '')}</div>
+        <div class="flex items-center justify-between pt-1 text-[10.5px] text-slate-500">
+          <span>From: <strong class="text-slate-700">${escSlideHtml(n.senderName || 'Governance')}</strong> (${escSlideHtml(n.senderRoleLabel || '')})</span>
+          ${!isRead ? `<button type="button" onclick="markNotificationRead('${escSlideHtml(n.id)}')" class="font-bold text-teal-700 hover:underline">Mark read</button>` : '<span class="text-slate-400 font-semibold">Read</span>'}
+        </div>
+      </div>
+    `;
+  }).join('');
+  updateNotificationBellBadge();
+}
+
+function markNotificationRead(id) {
+  if (!state.currentUser || !Array.isArray(state.notifications)) return;
+  const item = state.notifications.find(n => n && n.id === id);
+  if (!item) return;
+  if (!Array.isArray(item.readBy)) item.readBy = [];
+  if (!item.readBy.includes(state.currentUser.id)) {
+    item.readBy.push(state.currentUser.id);
+    saveState(true);
+  }
+  renderNotificationsInbox();
+}
+
+function markAllNotificationsRead() {
+  if (!state.currentUser || !Array.isArray(state.notifications)) return;
+  const uid = state.currentUser.id;
+  let changed = false;
+  getNotificationsForUser(state.currentUser).forEach(n => {
+    if (!Array.isArray(n.readBy)) n.readBy = [];
+    if (!n.readBy.includes(uid)) {
+      n.readBy.push(uid);
+      changed = true;
+    }
+  });
+  if (changed) saveState(true);
+  renderNotificationsInbox();
+}
+
+function onNotifTargetModeChange() {
+  const mode = document.getElementById('notif-target-mode')?.value || 'ALL';
+  const rolesBox = document.getElementById('notif-roles-picker');
+  const usersBox = document.getElementById('notif-users-picker');
+  if (rolesBox) rolesBox.classList.toggle('hidden', mode !== 'ROLES');
+  if (usersBox) usersBox.classList.toggle('hidden', mode !== 'USERS');
+}
+
+function renderNotifSelectiveUsersList() {
+  const listEl = document.getElementById('notif-users-list');
+  if (!listEl) return;
+  const q = (document.getElementById('notif-user-search')?.value || '').trim().toLowerCase();
+  const prevChecked = new Set([...document.querySelectorAll('.notif-user-cb:checked')].map(el => el.value));
+  const users = (state.users || []).filter(u => u && u.status !== 'Inactive' && (!q ||
+    (u.name || '').toLowerCase().includes(q) ||
+    (u.email || '').toLowerCase().includes(q) ||
+    (u.unit || '').toLowerCase().includes(q) ||
+    (u.role || '').toLowerCase().includes(q)));
+  listEl.innerHTML = users.map(u => `
+    <label class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] cursor-pointer hover:border-teal-300">
+      <input type="checkbox" class="notif-user-cb w-3.5 h-3.5 text-teal-600 rounded" value="${escSlideHtml(u.id)}" ${prevChecked.has(u.id) ? 'checked' : ''} onchange="updateNotifSelectedUsersCount()">
+      <span class="truncate"><strong class="text-slate-800">${escSlideHtml(u.name || u.email)}</strong> <span class="text-slate-400">(${escSlideHtml(u.unit || u.role || '')})</span></span>
+    </label>
+  `).join('');
+  updateNotifSelectedUsersCount();
+}
+
+function updateNotifSelectedUsersCount() {
+  const cnt = document.querySelectorAll('.notif-user-cb:checked').length;
+  const el = document.getElementById('notif-selected-users-count');
+  if (el) el.textContent = String(cnt);
+}
+
+function toggleAllNotifUsers(checked) {
+  document.querySelectorAll('.notif-user-cb').forEach(cb => { cb.checked = !!checked; });
+  updateNotifSelectedUsersCount();
+}
+
+function applyNotifTemplate(kind) {
+  const subj = document.getElementById('notif-subject');
+  const msg = document.getElementById('notif-message');
+  const m = state.month || 'Current Month';
+  if (kind === 'DATA_SUBMIT') {
+    if (subj) subj.value = `Reminder: Please Submit Monthly KPI & Action Plan Data (${m})`;
+    if (msg) msg.value = `Dear Unit Heads & Teams,\n\nKindly complete and submit your Monthly KPI actuals, What Went Well / What Went Wrong commentary, and Action Plans for ${m} at the earliest.\n\nRegards,\n${state.currentUser?.name || 'Governance Office'}`;
+  } else if (kind === 'ACTION_PLAN') {
+    if (subj) subj.value = `Action Plan Closure & Status Update Required (${m})`;
+    if (msg) msg.value = `Dear Team,\n\nPlease review your open Action Plans in the Tasks & Action Tracker and update their current progress / submit completed plans for review.\n\nRegards,\n${state.currentUser?.name || 'Governance Office'}`;
+  } else if (kind === 'REVIEW_MEET') {
+    if (subj) subj.value = `Monthly Performance Review Deck Readiness (${m})`;
+    if (msg) msg.value = `Dear Unit Heads,\n\nPlease verify your 6-Slide Unit Review deck and ensure all figures and setbacks are updated ahead of the monthly governance review.\n\nRegards,\n${state.currentUser?.name || 'Governance Office'}`;
+  }
+}
+
+function sendPlatformNotification() {
+  if (!canUserSendNotifications(state.currentUser)) {
+    showToast('Permission Denied: Super Admin policy restricts sending notifications.');
+    return;
+  }
+  const mode = document.getElementById('notif-target-mode')?.value || 'ALL';
+  const priority = document.getElementById('notif-priority')?.value || 'NORMAL';
+  const subject = (document.getElementById('notif-subject')?.value || '').trim();
+  const message = (document.getElementById('notif-message')?.value || '').trim();
+  if (!subject || !message) {
+    alert('Please enter both Subject and Message.');
+    return;
+  }
+  const targetRoles = [...document.querySelectorAll('.notif-role-cb:checked')].map(el => el.value);
+  const targetUserIds = [...document.querySelectorAll('.notif-user-cb:checked')].map(el => el.value);
+  if (mode === 'ROLES' && targetRoles.length === 0) {
+    alert('Select at least one target role.');
+    return;
+  }
+  if (mode === 'USERS' && targetUserIds.length === 0) {
+    alert('Select at least one recipient user.');
+    return;
+  }
+
+  if (!Array.isArray(state.notifications)) state.notifications = [];
+  const notif = {
+    id: 'NTF-' + Date.now().toString(36).toUpperCase(),
+    subject,
+    message,
+    priority,
+    targetMode: mode,
+    targetRoles: mode === 'ROLES' ? targetRoles : [],
+    targetUserIds: mode === 'USERS' ? targetUserIds : [],
+    senderId: state.currentUser.id,
+    senderName: state.currentUser.name || state.currentUser.email,
+    senderRoleLabel: state.currentUser.roleLabel || state.currentUser.role || 'Admin',
+    createdAt: new Date().toISOString(),
+    readBy: [state.currentUser.id]
+  };
+  state.notifications.unshift(notif);
+  if (state.notifications.length > 250) state.notifications.length = 250;
+  saveState(true);
+  updateNotificationBellBadge();
+
+  logAuditEvent({
+    action: 'PLATFORM_NOTIFICATION_SENT',
+    category: 'GOVERNANCE_ALERT',
+    details: `Notification "${subject}" sent (${mode}${mode === 'ROLES' ? ': ' + targetRoles.join(',') : mode === 'USERS' ? ': ' + targetUserIds.length + ' users' : ''}).`,
+    target: mode,
+    severity: priority === 'URGENT' ? 'WARNING' : 'INFO'
+  });
+
+  if (document.getElementById('notif-also-email')?.checked) {
+    const recipients = (state.users || []).filter(u => {
+      if (!u || u.status === 'Inactive' || !u.email) return false;
+      if (mode === 'ALL') return true;
+      if (mode === 'ROLES') return targetRoles.includes(u.role);
+      if (mode === 'USERS') return targetUserIds.includes(u.id);
+      return false;
+    }).map(u => u.email);
+    if (recipients.length > 0) {
+      const mailHref = `mailto:?bcc=${encodeURIComponent(recipients.join(','))}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+      try { window.location.href = mailHref; } catch (e) {}
+    }
+  }
+
+  document.getElementById('notif-subject').value = '';
+  document.getElementById('notif-message').value = '';
+  showToast('Notification dispatched to selected recipients!');
+  switchNotificationsModalTab('inbox');
+}
+
+function saveNotificationGovernanceConfig() {
+  if (!isSuperAdminUser(state.currentUser)) {
+    showToast('Permission Denied: Only Super Admin can update Notification Governance.');
+    return;
+  }
+  if (!state.config) state.config = { ...DEFAULT_CONFIG };
+  state.config.notificationPolicy = {
+    enabled: !!document.getElementById('sa-notif-enabled')?.checked,
+    allowPresident: !!document.getElementById('sa-notif-allow-president')?.checked,
+    allowLeadership: !!document.getElementById('sa-notif-allow-leadership')?.checked,
+    allowSelective: !!document.getElementById('sa-notif-allow-selective')?.checked
+  };
+  saveState(true);
+  updateNotificationBellBadge();
+  logAuditEvent({
+    action: 'NOTIFICATION_POLICY_UPDATED',
+    category: 'SYSTEM_CONFIG',
+    details: `Super Admin updated Notification Governance (enabled=${state.config.notificationPolicy.enabled}, president=${state.config.notificationPolicy.allowPresident}, leadership=${state.config.notificationPolicy.allowLeadership}, selective=${state.config.notificationPolicy.allowSelective}).`,
+    target: 'Notification Governance',
+    severity: 'INFO'
+  });
+  showToast('Notification Governance Policy saved!');
+}
+
+function renderPwdResetQueue() {
+  const listEl = document.getElementById('sa-pwd-reset-list');
+  const cntEl = document.getElementById('sa-pwd-reset-count');
+  if (!listEl) return;
+  const reqs = Array.isArray(state.pwdResetRequests) ? state.pwdResetRequests : [];
+  const openCnt = reqs.filter(r => r && r.status !== 'Resolved').length;
+  if (cntEl) cntEl.textContent = `${openCnt} Open`;
+  if (reqs.length === 0) {
+    listEl.innerHTML = `<div class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-center text-slate-500 font-semibold">No password reset tickets logged yet.</div>`;
+    return;
+  }
+  listEl.innerHTML = reqs.slice(0, 30).map(r => {
+    const isResolved = r.status === 'Resolved';
+    const dt = r.requestedAt ? new Date(r.requestedAt).toLocaleString() : '';
+    return `
+      <div class="rounded-xl border ${isResolved ? 'border-slate-200 bg-slate-50/70' : 'border-amber-200 bg-amber-50/40'} p-2.5 flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="font-extrabold text-slate-900 truncate">${escSlideHtml(r.id)} &bull; ${escSlideHtml(r.userIdentifier)}</div>
+          <div class="text-[10.5px] text-slate-500">To: ${escSlideHtml(r.routedTo)} &bull; ${escSlideHtml(dt)}</div>
+        </div>
+        ${isResolved
+          ? '<span class="text-[10px] font-extrabold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full shrink-0">Resolved</span>'
+          : `<button type="button" onclick="resolvePwdResetRequest('${escSlideHtml(r.id)}')" class="text-[10.5px] font-extrabold bg-teal-700 hover:bg-teal-800 text-white px-2.5 py-1 rounded-lg shrink-0">Mark Resolved</button>`}
+      </div>
+    `;
+  }).join('');
+}
+
+function resolvePwdResetRequest(id) {
+  if (!isSuperAdminUser(state.currentUser)) return;
+  const req = (state.pwdResetRequests || []).find(r => r && r.id === id);
+  if (!req) return;
+  req.status = 'Resolved';
+  req.resolvedAt = new Date().toISOString();
+  req.resolvedBy = state.currentUser.name || state.currentUser.email;
+  saveState(true);
+  renderPwdResetQueue();
+  showToast(`Ticket ${id} marked Resolved.`);
 }
 
 function logout(revoked = false) {
@@ -6451,8 +7584,8 @@ function triggerADSync() {
 function getVisibleDirectivesForUser(user) {
   if (!user) return state.directives;
 
-  // Founders, LC Members, O/o the President, Super Admin & Auditor have full governance visibility
-  if (['founder', 'leadership_council', 'president_ops', 'president_med', 'president_ops_lead', 'president', 'superadmin', 'auditor'].includes(user.role)) {
+  // Founders, LC Members, O/o the President, MHQ Ops (network), Super Admin & Auditor have full governance visibility
+  if (['founder', 'leadership_council', 'president_ops', 'president_med', 'president_ops_lead', 'president', 'superadmin', 'auditor'].includes(user.role) || (user.role === 'mhq_ops' && getUserAssignedUnitCodes(user) === null)) {
     return state.directives;
   }
 
@@ -6735,7 +7868,7 @@ function savePresidentDirective() {
     undoData: { type: 'directive_remove_created', directiveId: newDirective.id }
   });
 
-  saveState();
+  saveState(true);
   closeModal('assign-directive-modal');
   renderPlannerBoard();
   updatePlannerNavCount();
@@ -6936,6 +8069,19 @@ function updateDirectiveStatusFromModal() {
 
 function syncDirectiveStatusToReport(d, mappedActionSt) {
   if (!d || !d.actionPlanKey || !d.unit) return;
+  if (d.originMonth) {
+    const origRep = getSingleMonthReport(d.unit, d.originMonth);
+    if (origRep && Array.isArray(origRep.nextActions)) {
+      const normOrigTitle = normalizeActionItemText(d.title);
+      const origMatch = origRep.nextActions.find(a => a && ((a.id && a.id === d.actionPlanKey) || normalizeActionItemText(a.item) === normOrigTitle));
+      if (origMatch) {
+        origMatch.status = mappedActionSt;
+        origMatch.isDelayed = !!d.isDelayed;
+        if (d.remarks) origMatch.remarks = d.remarks;
+        origRep.userEdited = true;
+      }
+    }
+  }
   let syncMonth = typeof getEditableEntryMonthKey === 'function' ? getEditableEntryMonthKey(state.month) : state.month;
   const oSeq = parseMonthKeyToSeq(d.originMonth);
   const sSeq = parseMonthKeyToSeq(syncMonth);
@@ -7315,8 +8461,9 @@ function renderPlannerBoard() {
 function isSuperAdminUser(user) {
   if (!user) return false;
   if (user.role === 'superadmin') return true;
-  if (user.empId === '010672') return true;
-  if (user.email && user.email.toLowerCase() === 'saurabhrai@sankaraeye.com') return true;
+  if (user.empId === '010672' || user.empId === '010177' || user.empId === '010178') return true;
+  const emailLower = String(user.email || '').toLowerCase();
+  if (emailLower === 'saurabhrai@sankaraeye.com' || emailLower === 'prabhanjan@sankaraeye.com' || emailLower === 'saravanan@sankaraeye.com') return true;
   if (user.fname && user.fname.toLowerCase().includes('saurabh')) return true;
   return false;
 }
@@ -7373,6 +8520,14 @@ function canUserExportQualitative(user) {
   if (!target) return false;
   if (isSuperAdminUser(target)) return true;
   return Boolean(target.canExportQualitative);
+}
+
+function canUserMultiUnitForecast(user) {
+  const target = user || state.currentUser;
+  if (!target) return false;
+  if (isSuperAdminUser(target)) return true;
+  if (typeof target.canMultiUnitForecast === 'boolean') return target.canMultiUnitForecast;
+  return isMultiOrAllUnitUser(target);
 }
 
 function canUserAccessTab(user, tab) {
@@ -7440,6 +8595,8 @@ function syncLivePermissionsAfterIamChange() {
       document.getElementById('tab-' + t)?.classList.toggle('hidden', !canUserAccessTab(u, t));
     });
     document.getElementById('mobile-btn-planner')?.classList.toggle('hidden', !canUserAccessTab(u, 'planner'));
+    document.getElementById('mobile-btn-discussions')?.classList.toggle('hidden', !canUserAccessTab(u, 'discussions'));
+    document.getElementById('bp-share-from-unit-btn')?.classList.toggle('hidden', !canUserAccessTab(u, 'entry'));
     document.getElementById('tab-users')?.classList.toggle('hidden', !canAdmin);
     document.getElementById('tab-audit')?.classList.toggle('hidden', !canAdmin);
     document.getElementById('tab-backend6y')?.classList.toggle('hidden', !canAdmin);
@@ -7473,6 +8630,8 @@ function syncLivePermissionsAfterIamChange() {
 function switchTab(tab) {
   if ((tab === 'audit' || tab === 'backend6y' || tab === 'users' || tab === 'admin') && !isSuperAdminUser(state.currentUser)) {
     showToast('Access Restricted: Only Super Admin has access.');
+    const fallback = getDefaultLandingTabForUser(state.currentUser);
+    if (fallback && fallback !== tab && canUserAccessTab(state.currentUser, fallback)) switchTab(fallback);
     return;
   }
   if (tab === 'users' && typeof window !== 'undefined' && window.parent !== window && document.documentElement.classList.contains('is-embedded-iframe')) {
@@ -7481,8 +8640,13 @@ function switchTab(tab) {
     return;
   }
   if (!canUserAccessTab(state.currentUser, tab)) {
-    showToast('Access Restricted: This module is not enabled for your account. Contact Super Admin.');
+    const fallback = getDefaultLandingTabForUser(state.currentUser);
+    if (fallback && fallback !== tab && canUserAccessTab(state.currentUser, fallback)) switchTab(fallback);
+    else showToast('Access Restricted: Contact Super Admin to enable a screen for your account.');
     return;
+  }
+  if (serverSyncReady && !staticDbFallbackMode && ['planner', 'review', 'entry', 'bharath_planner', 'users', 'discussions'].includes(tab)) {
+    pullStateFromServer(false);
   }
   const canForecast = canUserAccessTab(state.currentUser, 'forecast');
   document.querySelectorAll('.fc-access-btn').forEach(btn => btn.classList.toggle('hidden', !canForecast));
@@ -7915,6 +9079,11 @@ function handleUserModalRoleChange() {
     if (isSA) eqEl.checked = true;
     eqEl.disabled = isSA;
   }
+  const mfEl = document.getElementById('um-multi-fc');
+  if (mfEl) {
+    if (isSA) mfEl.checked = true;
+    mfEl.disabled = isSA;
+  }
 }
 
 function openCreateUserModal() {
@@ -7939,6 +9108,8 @@ function openCreateUserModal() {
   if (vgEl) { vgEl.checked = true; vgEl.disabled = false; }
   const eqEl = document.getElementById('um-export-qual');
   if (eqEl) { eqEl.checked = false; eqEl.disabled = false; }
+  const mfEl = document.getElementById('um-multi-fc');
+  if (mfEl) { mfEl.checked = false; mfEl.disabled = false; }
   const incOrgEl = document.getElementById('um-include-org');
   if (incOrgEl) incOrgEl.checked = false;
   document.getElementById('um-err').classList.add('hidden');
@@ -7984,6 +9155,11 @@ function openEditUserModal(userId) {
     eqEl.checked = canUserExportQualitative(u);
     eqEl.disabled = isSA;
   }
+  const mfEl = document.getElementById('um-multi-fc');
+  if (mfEl) {
+    mfEl.checked = canUserMultiUnitForecast(u);
+    mfEl.disabled = isSA;
+  }
   const incOrgEl = document.getElementById('um-include-org');
   if (incOrgEl) incOrgEl.checked = !u.excludeFromOrgChart;
   document.getElementById('um-err').classList.add('hidden');
@@ -8006,6 +9182,7 @@ function saveUserFromModal() {
   const has2FA = document.getElementById('um-2fa').checked;
   const canViewGraphs = role === 'superadmin' ? true : (document.getElementById('um-view-graphs')?.checked !== false);
   const canExportQualitative = role === 'superadmin' ? true : !!(document.getElementById('um-export-qual')?.checked);
+  const canMultiUnitForecast = role === 'superadmin' ? true : !!(document.getElementById('um-multi-fc')?.checked);
   const excludeFromOrgChart = !(document.getElementById('um-include-org')?.checked);
   const allowedTabs = {};
   GRANULAR_MODULE_TABS.forEach(t => {
@@ -8067,7 +9244,7 @@ function saveUserFromModal() {
     const oldSnap = cloneAuditSnapshot(old);
     state.users[idx] = {
       ...old, fname, lname, email, empId, role, unit, assignedUnits, dept, status, sso, pwd, has2FA,
-      allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart, hasExecPlanner, hasActionTracker
+      allowedTabs, canViewGraphs, canExportQualitative, canMultiUnitForecast, excludeFromOrgChart, hasExecPlanner, hasActionTracker
     };
 
     logAuditEvent({
@@ -8086,7 +9263,7 @@ function saveUserFromModal() {
     const createdDate = new Date().toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
     const newUser = {
       id: newId, fname, lname, email, empId, role, unit, assignedUnits, dept, status, sso, pwd, has2FA,
-      allowedTabs, canViewGraphs, canExportQualitative, excludeFromOrgChart, hasExecPlanner, hasActionTracker, created: createdDate
+      allowedTabs, canViewGraphs, canExportQualitative, canMultiUnitForecast, excludeFromOrgChart, hasExecPlanner, hasActionTracker, created: createdDate
     };
     state.users.push(newUser);
 
@@ -9331,7 +10508,8 @@ function build9KpiCardsHtml(t, activeKey, clickHandlerName, scopeFallbackLabel) 
     if (!hasBud || budV <= 0) return '';
     const pct = computePercentAchievedVal(actV, budV);
     if (pct == null) return '';
-    const tierCls = pct > 90 ? 'text-emerald-700' : pct >= 70 ? 'text-amber-700' : 'text-rose-700';
+    const cr = getCriteriaRules();
+    const tierCls = pct > cr.budgetOnTrackMin ? 'text-emerald-700' : pct >= cr.budgetWatchlistMin ? 'text-amber-700' : 'text-rose-700';
     return `<span class="font-bold ${tierCls}">Ach: ${pct.toFixed(1)}%</span>`;
   };
   const fmtIntBudAchLines = (actV, budV, hasBud, emptyNote) => {
@@ -9531,12 +10709,13 @@ function renderNetwork() {
     else if (stLabel === 'Watchlist') riskCnt++;
     else if (stLabel === 'Critical') critCnt++;
 
+    const crRules = getCriteriaRules();
     const statusTooltip = networkCompareMode === 'PY' && stBD.pyCounts.total > 0
-      ? `9 Core KPIs vs PY: ${stBD.pyCounts.on}/${stBD.pyCounts.total} On Track (>90%), ${stBD.pyCounts.risk} Watchlist, ${stBD.pyCounts.crit} Critical (Avg ${stBD.pyCounts.avgPct}%)`
+      ? `9 Core KPIs vs PY: ${stBD.pyCounts.on}/${stBD.pyCounts.total} On Track (>${crRules.yoyOnTrackMin}%), ${stBD.pyCounts.risk} Watchlist, ${stBD.pyCounts.crit} Critical (Avg ${stBD.pyCounts.avgPct}%)`
       : networkCompareMode === 'BOTH' && (stBD.budgetCounts.total > 0 || stBD.pyCounts.total > 0)
         ? `9 Core KPIs (Budget & PY): Bud ${stBD.budgetCounts.on}/${stBD.budgetCounts.total} On Track (Avg ${stBD.budgetCounts.avgPct}%) • PY ${stBD.pyCounts.on}/${stBD.pyCounts.total} On Track (Avg ${stBD.pyCounts.avgPct}%)`
         : stBD.budgetCounts.total > 0
-          ? `9 Core KPIs vs Budget: ${stBD.budgetCounts.on}/${stBD.budgetCounts.total} On Track (>90%), ${stBD.budgetCounts.risk} Watchlist, ${stBD.budgetCounts.crit} Critical (Overall Avg ${stBD.budgetCounts.avgPct}%)`
+          ? `9 Core KPIs vs Budget: ${stBD.budgetCounts.on}/${stBD.budgetCounts.total} On Track (>${crRules.budgetOnTrackMin}%), ${stBD.budgetCounts.risk} Watchlist, ${stBD.budgetCounts.crit} Critical (Overall Avg ${stBD.budgetCounts.avgPct}%)`
           : 'Based on 9 Core KPIs';
     const badge = stLabel === 'On Track' || stLabel === 'Entered' ? 'badge-on' : stLabel === 'Watchlist' ? 'badge-risk' : stLabel === 'Pending' ? 'bg-slate-100 text-slate-600 border border-slate-200' : 'badge-crit';
     const rawSubTitle = String(r.submittedDate || 'Entered');
@@ -9909,7 +11088,7 @@ function renderNetworkKpiAnalyticsPanel() {
         <div class="bg-white border border-slate-200 rounded-lg px-3 py-1.5">
           <div class="text-[9.5px] font-bold uppercase text-slate-400">Units Subtotal (${activeUnits.length})</div>
           <div class="font-extrabold text-slate-900 tabular-nums">Act: ${fmtCell(hospCurActual)}</div>
-          <div class="text-[10px] text-slate-500 font-bold tabular-nums">Bud: ${fmtCell(hospCurBudget)} ${hospCurBudget > 0 && hospCurActual !== null ? `&bull; <span class="${((hospCurActual / hospCurBudget) * 100) > 90 ? 'text-emerald-700' : ((hospCurActual / hospCurBudget) * 100) >= 70 ? 'text-amber-700' : 'text-rose-700'}">${((hospCurActual / hospCurBudget) * 100).toFixed(1)}%</span>` : ''}</div>
+          <div class="text-[10px] text-slate-500 font-bold tabular-nums">Bud: ${fmtCell(hospCurBudget)} ${hospCurBudget > 0 && hospCurActual !== null ? `&bull; <span class="${((hospCurActual / hospCurBudget) * 100) > getCriteriaRules().budgetOnTrackMin ? 'text-emerald-700' : ((hospCurActual / hospCurBudget) * 100) >= getCriteriaRules().budgetWatchlistMin ? 'text-amber-700' : 'text-rose-700'}">${((hospCurActual / hospCurBudget) * 100).toFixed(1)}%</span>` : ''}</div>
         </div>
         <div class="bg-white border border-teal-300 rounded-lg px-3 py-1.5">
           <div class="text-[9.5px] font-bold uppercase text-teal-700">Alumni Surgeries</div>
@@ -9919,7 +11098,7 @@ function renderNetworkKpiAnalyticsPanel() {
         <div class="bg-[#0F4C5C] text-white rounded-lg px-3 py-1.5">
           <div class="text-[9.5px] font-bold uppercase text-teal-200">All-Hospitals Total</div>
           <div class="font-black tabular-nums">Act: ${fmtCell(netCurActual)}</div>
-          <div class="text-[10px] text-orange-300 font-bold tabular-nums">Bud: ${fmtCell(netCurBudget)} ${netCurBudget > 0 && netCurActual !== null ? `&bull; <span class="${((netCurActual / netCurBudget) * 100) > 90 ? 'text-emerald-300' : ((netCurActual / netCurBudget) * 100) >= 70 ? 'text-amber-300' : 'text-rose-300'}">${((netCurActual / netCurBudget) * 100).toFixed(1)}%</span>` : ''}</div>
+          <div class="text-[10px] text-orange-300 font-bold tabular-nums">Bud: ${fmtCell(netCurBudget)} ${netCurBudget > 0 && netCurActual !== null ? `&bull; <span class="${((netCurActual / netCurBudget) * 100) > getCriteriaRules().budgetOnTrackMin ? 'text-emerald-300' : ((netCurActual / netCurBudget) * 100) >= getCriteriaRules().budgetWatchlistMin ? 'text-amber-300' : 'text-rose-300'}">${((netCurActual / netCurBudget) * 100).toFixed(1)}%</span>` : ''}</div>
         </div>
       </div>
     </div>` : ''}
@@ -10872,7 +12051,8 @@ function renderKpiDashboard() {
           let footSubHtml = '';
           if (kpiUnitCompareMode === 'BUDGET' || kpiUnitCompareMode === 'BOTH') {
             const achPct = computePercentAchievedVal(val, bVal);
-            const achCls = achPct == null ? 'text-slate-400' : achPct > 90 ? 'text-emerald-300' : achPct >= 70 ? 'text-amber-300' : 'text-rose-300';
+            const cr = getCriteriaRules();
+            const achCls = achPct == null ? 'text-slate-400' : achPct > cr.budgetOnTrackMin ? 'text-emerald-300' : achPct >= cr.budgetWatchlistMin ? 'text-amber-300' : 'text-rose-300';
             footSubHtml += `<div class="text-[10px] text-slate-300">Bud: ${formatKpiDashPlain(m.kind, bVal)}</div>` +
               (achPct != null ? `<div class="text-[10px] font-extrabold ${achCls}">${achPct.toFixed(1)}% Ach.</div>` : '');
           }
@@ -11108,7 +12288,7 @@ function renderUnitDecisionStudio(u, ctx, activeMetric, showGraphs) {
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h4 class="text-xs font-extrabold uppercase tracking-wide text-slate-800">1. 9-Core KPI Health Scorecard</h4>
-              <p class="text-[11px] text-slate-500">${isPyMode ? `Actual % of Prior Year (${formatFYLabel(prevFy)})` : `% Achieved vs ${formatFYLabel(activeFy)} Budget`} &bull; Thresholds: &gt;90% / 70&ndash;90% / &lt;70%</p>
+              <p class="text-[11px] text-slate-500">${isPyMode ? `Actual % of Prior Year (${formatFYLabel(prevFy)})` : `% Achieved vs ${formatFYLabel(activeFy)} Budget`} &bull; Thresholds: &gt;${getCriteriaRules().budgetOnTrackMin}% / ${getCriteriaRules().budgetWatchlistMin}&ndash;${getCriteriaRules().budgetOnTrackMin}% / &lt;${getCriteriaRules().budgetWatchlistMin}%</p>
             </div>
             <div class="flex items-center gap-1 text-[10px] font-extrabold">
               <span class="badge-on px-2 py-0.5 rounded-full">${hOn} On Track</span>
@@ -11234,13 +12414,13 @@ function renderUnitDecisionStudio(u, ctx, activeMetric, showGraphs) {
           </div>
           <div class="flex items-center gap-2 text-[10px] font-bold">
             ${isPyMode ? `
-              <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">&gt;0% On Track</span>
-              <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">0% to &minus;5% Watchlist</span>
-              <span class="bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">&lt;&minus;5% Critical</span>
+              <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">&gt;${getCriteriaRules().yoyOnTrackMin}% On Track</span>
+              <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">${getCriteriaRules().yoyOnTrackMin}% to ${getCriteriaRules().yoyWatchlistMin}% Watchlist</span>
+              <span class="bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">&lt;${getCriteriaRules().yoyWatchlistMin}% Critical</span>
             ` : `
-              <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">&gt;90% On Track</span>
-              <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">70&ndash;90% Watchlist</span>
-              <span class="bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">&lt;70% Critical</span>
+              <span class="bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">&gt;${getCriteriaRules().budgetOnTrackMin}% On Track</span>
+              <span class="bg-amber-50 text-amber-800 border border-amber-200 px-2 py-0.5 rounded-full">${getCriteriaRules().budgetWatchlistMin}&ndash;${getCriteriaRules().budgetOnTrackMin}% Watchlist</span>
+              <span class="bg-rose-50 text-rose-800 border border-rose-200 px-2 py-0.5 rounded-full">&lt;${getCriteriaRules().budgetWatchlistMin}% Critical</span>
             `}
           </div>
         </div>
@@ -11670,14 +12850,15 @@ function classifySetbackReport(rep) {
   };
 }
 
-function buildChronologicalKpiHistory(scopedUnits) {
+function buildChronologicalKpiHistory(scopedUnits, includeAlumni) {
   const FY_MONS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
   const timeline = [];
+  const aggOpts = (includeAlumni === undefined) ? undefined : { includeAlumni: !!includeAlumni };
   YEARS.forEach((fy, yi) => {
     const fyMons = getMonthsForFY(fy);
     fyMons.forEach((mObj, mIdx) => {
-      const vals = aggregateUnitsMonthKpis(scopedUnits, mObj.value, yi, false);
-      const budVals = aggregateUnitsMonthKpis(scopedUnits, mObj.value, yi, true);
+      const vals = aggregateUnitsMonthKpis(scopedUnits, mObj.value, yi, false, aggOpts);
+      const budVals = aggregateUnitsMonthKpis(scopedUnits, mObj.value, yi, true, aggOpts);
       const hasAny = KPI_DASHBOARD_METRICS.some(k => vals[k.key] !== null && vals[k.key] > 0);
       // Aggregate setback signals from scoped units for this closed month
       let oneOffWeightSum = 0, oneOffCnt = 0, recWeightSum = 0, recCnt = 0, staffWeightSum = 0, staffCnt = 0;
@@ -11721,9 +12902,9 @@ function getNextFyLabel(fyStr, addYears) {
   return `FY${y1}-${y2}`;
 }
 
-function computeAllKpiProjections(scopedUnits, modelType = 'ETS', cutoffMonthKey = 'LATEST') {
+function computeAllKpiProjections(scopedUnits, modelType = 'ETS', cutoffMonthKey = 'LATEST', opts = {}) {
   const FY_MONS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
-  const fullTimeline = buildChronologicalKpiHistory(scopedUnits);
+  const fullTimeline = buildChronologicalKpiHistory(scopedUnits, opts ? opts.includeAlumni : undefined);
   const allClosedRows = fullTimeline.filter(r => r.hasData);
 
   let validRows = allClosedRows;
@@ -11959,13 +13140,104 @@ function getForecastHorizonLabel(hor, lastClosed) {
   return `Next FY (${lastClosed ? getNextFyLabel(lastClosed.fy, 1) : '12M'})`;
 }
 
+let fcIncludeAlumni = true;
+let fcSelectedUnitCodes = null;
+
+function toggleForecastAlumniInclude() {
+  fcIncludeAlumni = !fcIncludeAlumni;
+  renderForecastDashboard();
+}
+
+function toggleFcMultiUnitPopover(forceState) {
+  const pop = document.getElementById('fc-multi-unit-popover');
+  if (!pop) return;
+  const shouldOpen = forceState === undefined ? pop.classList.contains('hidden') : !!forceState;
+  if (shouldOpen) {
+    const activeUnits = state.currentUser ? getVisibleUnitsForUser(state.currentUser) : getActiveUnits();
+    const listEl = document.getElementById('fc-multi-unit-list');
+    const selectedSet = Array.isArray(fcSelectedUnitCodes) && fcSelectedUnitCodes.length > 0
+      ? new Set(fcSelectedUnitCodes)
+      : (state.kpiUnitScope && state.kpiUnitScope !== 'ALL' ? new Set([state.kpiUnitScope]) : new Set(activeUnits.map(u => u.code)));
+    if (listEl) {
+      listEl.innerHTML = activeUnits.map(u => `
+        <label class="flex items-center gap-2 px-2 py-1 rounded-lg hover:bg-slate-50 cursor-pointer">
+          <input type="checkbox" class="fc-mu-chk rounded text-indigo-600" value="${escSlideHtml(u.code)}" ${selectedSet.has(u.code) ? 'checked' : ''}>
+          <span class="font-bold text-slate-800">${escSlideHtml(u.code)}</span>
+          <span class="text-slate-500 truncate">${escSlideHtml(u.city)}</span>
+        </label>`).join('');
+    }
+  }
+  pop.classList.toggle('hidden', !shouldOpen);
+}
+
+function selectAllFcMultiUnits(checked) {
+  document.querySelectorAll('.fc-mu-chk').forEach(el => { el.checked = !!checked; });
+}
+
+function applyFcMultiUnitSelection() {
+  const activeUnits = state.currentUser ? getVisibleUnitsForUser(state.currentUser) : getActiveUnits();
+  const picked = [...document.querySelectorAll('.fc-mu-chk:checked')].map(el => el.value);
+  if (picked.length === 0 || picked.length >= activeUnits.length) {
+    fcSelectedUnitCodes = null;
+    state.kpiUnitScope = 'ALL';
+  } else if (picked.length === 1) {
+    fcSelectedUnitCodes = picked;
+    state.kpiUnitScope = picked[0];
+  } else {
+    fcSelectedUnitCodes = picked;
+    state.kpiUnitScope = 'ALL';
+  }
+  toggleFcMultiUnitPopover(false);
+  renderForecastDashboard();
+}
+
 function renderForecastDashboard() {
   const activeUnits = state.currentUser ? getVisibleUnitsForUser(state.currentUser) : getActiveUnits();
   const isRestrictedUh = !!(state.currentUser && !isMultiOrAllUnitUser(state.currentUser));
-  const scopeCode = isRestrictedUh ? (activeUnits[0] ? activeUnits[0].code : state.currentUser.unit) : (state.kpiUnitScope || 'ALL');
-  const selectedUnitObj = scopeCode !== 'ALL' ? (activeUnits.find(u => u.code === scopeCode) || activeUnits[0]) : null;
-  const scopedUnits = selectedUnitObj ? [selectedUnitObj] : activeUnits;
-  const scopeTitle = selectedUnitObj ? `${selectedUnitObj.name} (${selectedUnitObj.city})` : `Consolidated (${activeUnits.length} Active Units)`;
+  const allowMultiFc = canUserMultiUnitForecast(state.currentUser) && !isRestrictedUh && activeUnits.length > 1;
+  document.getElementById('fc-multi-unit-wrap')?.classList.toggle('hidden', !allowMultiFc);
+
+  let scopedUnits = activeUnits;
+  let scopeTitle = `Consolidated (${activeUnits.length} Active Units)`;
+  if (isRestrictedUh) {
+    const u0 = activeUnits[0];
+    scopedUnits = u0 ? [u0] : [];
+    scopeTitle = u0 ? `${u0.name} (${u0.city})` : (state.currentUser.unit || '');
+  } else if (allowMultiFc && Array.isArray(fcSelectedUnitCodes) && fcSelectedUnitCodes.length > 0 && fcSelectedUnitCodes.length < activeUnits.length) {
+    const picked = activeUnits.filter(u => fcSelectedUnitCodes.includes(u.code));
+    if (picked.length === 1) {
+      scopedUnits = picked;
+      scopeTitle = `${picked[0].name} (${picked[0].city})`;
+    } else if (picked.length > 1) {
+      scopedUnits = picked;
+      scopeTitle = `Selected ${picked.length} Units (${picked.map(u => u.code).join(', ')})`;
+    }
+  } else {
+    const scopeCode = state.kpiUnitScope || 'ALL';
+    const selectedUnitObj = scopeCode !== 'ALL' ? (activeUnits.find(u => u.code === scopeCode) || activeUnits[0]) : null;
+    if (selectedUnitObj) {
+      scopedUnits = [selectedUnitObj];
+      scopeTitle = `${selectedUnitObj.name} (${selectedUnitObj.city})`;
+    }
+  }
+
+  const muLbl = document.getElementById('fc-multi-unit-lbl');
+  if (muLbl) {
+    muLbl.textContent = scopedUnits.length >= activeUnits.length
+      ? `Units: All (${activeUnits.length})`
+      : `Units: ${scopedUnits.map(u => u.code).join(', ')}`;
+  }
+
+  const allUnitsSelected = scopedUnits.length >= getActiveUnits().length && (!state.currentUser || getUserAssignedUnitCodes(state.currentUser) === null);
+  const showAlumniBtn = allUnitsSelected;
+  const alBtn = document.getElementById('fc-alumni-toggle-btn');
+  if (alBtn) {
+    alBtn.classList.toggle('hidden', !showAlumniBtn);
+    alBtn.className = (showAlumniBtn ? 'inline-flex ' : 'hidden ') + 'px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition items-center gap-1.5 ' +
+      (fcIncludeAlumni ? 'bg-teal-600 text-white border-teal-600 hover:bg-teal-700' : 'bg-slate-100 text-slate-600 border-slate-300 hover:bg-slate-200');
+    alBtn.innerHTML = `<i class="fa-solid fa-people-group"></i><span>Alumni Surgeries: ${fcIncludeAlumni ? 'Included' : 'Excluded'}</span>`;
+  }
+
   const scenario = document.getElementById('fc-scenario-select')?.value || 'BASE';
   const modelType = document.getElementById('fc-model-select')?.value || 'ETS';
   const baseSel = document.getElementById('fc-base-month');
@@ -11973,7 +13245,7 @@ function renderForecastDashboard() {
   const showGraphs = canUserViewGraphs(state.currentUser);
   document.getElementById('fc-chart-card')?.classList.toggle('hidden', !showGraphs);
 
-  const { forecasts, lastClosed, allClosedRows, trainedCount, totalTimelineCount, setbackStats } = computeAllKpiProjections(scopedUnits, modelType, cutoffKey);
+  const { forecasts, lastClosed, allClosedRows, trainedCount, totalTimelineCount, setbackStats } = computeAllKpiProjections(scopedUnits, modelType, cutoffKey, { includeAlumni: allUnitsSelected && fcIncludeAlumni });
   if (baseSel && allClosedRows.length) {
     const prevCutoff = baseSel.value || 'LATEST';
     baseSel.innerHTML = `<option value="LATEST">Baseline: Latest Closed (${escSlideHtml(allClosedRows[allClosedRows.length - 1].monthKey)})</option>` +
@@ -12031,7 +13303,7 @@ function renderForecastDashboard() {
     const fyMons = getMonthsForFY(step.targetFy);
     const mObj = fyMons[step.monthIndex];
     if (!mObj) return null;
-    const bAgg = aggregateUnitsMonthKpis(scopedUnits, mObj.value, fyIdx, true);
+    const bAgg = aggregateUnitsMonthKpis(scopedUnits, mObj.value, fyIdx, true, { includeAlumni: allUnitsSelected && fcIncludeAlumni });
     const bv = bAgg ? bAgg[activeMetric.key] : null;
     return (bv != null && !isNaN(Number(bv)) && Number(bv) > 0) ? roundForecastWhole(activeMetric.key, bv) : null;
   };
@@ -12394,15 +13666,15 @@ function renderFocusAreasDashboard() {
           <span class="w-2 h-2 rounded-full bg-rose-400"></span>
         </div>
         <div class="text-2xl font-black text-slate-800">${totalFocusParams}</div>
-        <div class="text-[11px] text-slate-600">${selectedEval ? `${escSlideHtml(selectedEval.unit.name)} • Status: ${escSlideHtml(selectedEval.stLabel)}` : `${critUnitsCount} Critical • ${watchUnitsCount} Watchlist • ${onTrackUnitsCount} On Track (&gt;90% all KPIs)`}</div>
+        <div class="text-[11px] text-slate-600">${selectedEval ? `${escSlideHtml(selectedEval.unit.name)} • Status: ${escSlideHtml(selectedEval.stLabel)}` : `${critUnitsCount} Critical • ${watchUnitsCount} Watchlist • ${onTrackUnitsCount} On Track (&gt;${getCriteriaRules().budgetOnTrackMin}% all KPIs)`}</div>
       </div>
       <div class="rounded-2xl border border-amber-200/70 bg-[#FDF9F3] p-4 space-y-1">
         <div class="flex items-center justify-between text-[11px] font-bold text-amber-800/90">
-          <span>vs Budget Gaps (${focusThresholdMode === 'PRIORITY' ? '&lt;70%' : '&le;90%'})</span>
+          <span>vs Budget Gaps (${focusThresholdMode === 'PRIORITY' ? `&lt;${getCriteriaRules().budgetWatchlistMin}%` : `&le;${getCriteriaRules().budgetOnTrackMin}%`})</span>
           <span class="w-2 h-2 rounded-full bg-amber-400"></span>
         </div>
         <div class="text-2xl font-black text-slate-800">${totalBudGaps}</div>
-        <div class="text-[11px] text-slate-600">${focusThresholdMode === 'PRIORITY' ? 'Critical (&lt;70% Budget Achievement)' : 'Watchlist (70–90%) + Critical (&lt;70%)'}</div>
+        <div class="text-[11px] text-slate-600">${focusThresholdMode === 'PRIORITY' ? `Critical (&lt;${getCriteriaRules().budgetWatchlistMin}% Budget Achievement)` : `Watchlist (${getCriteriaRules().budgetWatchlistMin}–${getCriteriaRules().budgetOnTrackMin}%) + Critical (&lt;${getCriteriaRules().budgetWatchlistMin}%)`}</div>
       </div>
       <div class="rounded-2xl border border-teal-200/70 bg-[#F4F9F8] p-4 space-y-1">
         <div class="flex items-center justify-between text-[11px] font-bold text-teal-800/90">
@@ -12513,7 +13785,7 @@ function renderFocusAreasDashboard() {
                 ` : `
                   <div class="rounded-xl bg-white/80 border border-emerald-200/70 p-3 text-xs text-emerald-800 font-semibold flex items-center gap-2">
                     <i class="fa-solid fa-circle-check text-emerald-600"></i>
-                    <span>All evaluated KPIs are &gt;90% (On Track) for ${escSlideHtml(periodDisp)}.</span>
+                    <span>All evaluated KPIs are &gt;${getCriteriaRules().budgetOnTrackMin}% (On Track) for ${escSlideHtml(periodDisp)}.</span>
                   </div>
                 `)}
               </div>
@@ -12552,7 +13824,7 @@ function renderFocusAreasDashboard() {
                 ? `<span class="text-[10px] font-extrabold ${it.budTier === 'Critical' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border px-2 py-0.5 rounded-full">vs Budget: ${it.budTier}</span>`
                 : (it.isPyLag
                   ? `<span class="text-[10px] font-extrabold ${it.pyTier === 'Critical' ? 'bg-rose-50 text-rose-800 border-rose-200' : 'bg-amber-50 text-amber-800 border-amber-200'} border px-2 py-0.5 rounded-full">vs PY: ${it.pyTier}</span>`
-                  : '<span class="text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">On Track (&gt;90%)</span>'));
+                  : `<span class="text-[10px] font-extrabold bg-emerald-50 text-emerald-800 border border-emerald-200 px-2 py-0.5 rounded-full">On Track (&gt;${getCriteriaRules().budgetOnTrackMin}%)</span>`));
             const taskSummary = [
               `Unit: ${u.name} (${periodDisp})`,
               `Actual: ${formatKpiDashPlain(m.kind, it.act)}`,
@@ -12639,14 +13911,14 @@ function renderFocusAreasDashboard() {
     ` : `
       <div class="rounded-2xl border border-emerald-200 bg-[#F4FAF6] p-6 text-center space-y-1.5">
         <div class="text-emerald-700 text-lg"><i class="fa-solid fa-circle-check"></i></div>
-        <div class="text-sm font-black text-emerald-950">All evaluated KPIs for ${escSlideHtml(u.name)} are On Track (&gt;90%)</div>
-        <p class="text-xs text-emerald-800/80">No parameters fall under Watchlist (70–90%) or Critical (&lt;70%) for ${focusBasisMode === 'BUDGET' ? 'vs Budget' : focusBasisMode === 'PY' ? 'vs PY' : 'vs Budget & PY'}.</p>
+        <div class="text-sm font-black text-emerald-950">All evaluated KPIs for ${escSlideHtml(u.name)} are On Track (&gt;${getCriteriaRules().budgetOnTrackMin}%)</div>
+        <p class="text-xs text-emerald-800/80">No parameters fall under Watchlist (${getCriteriaRules().budgetWatchlistMin}–${getCriteriaRules().budgetOnTrackMin}%) or Critical (&lt;${getCriteriaRules().budgetWatchlistMin}%) for ${focusBasisMode === 'BUDGET' ? 'vs Budget' : focusBasisMode === 'PY' ? 'vs PY' : 'vs Budget & PY'}.</p>
       </div>
     `}
 
     ${selectedEval.healthyItems.length > 0 ? `
       <div class="rounded-2xl border border-emerald-200/70 bg-[#F5FAF7] p-4 space-y-2">
-        <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">On Track Parameters (&gt;90% Benchmark) &mdash; ${selectedEval.healthyItems.length}</div>
+        <div class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-800">On Track Parameters (&gt;${getCriteriaRules().budgetOnTrackMin}% Benchmark) &mdash; ${selectedEval.healthyItems.length}</div>
         <div class="flex flex-wrap gap-2">
           ${selectedEval.healthyItems.map(it => {
             const tags = [];
@@ -15820,6 +17092,8 @@ function renderOrgChart() {
 // ==================== SUPER ADMIN STUDIO: FULL PLATFORM CONTROL ====================
 function applyPlatformConfig() {
   const cfg = state.config || DEFAULT_CONFIG;
+  if (typeof applyCriteriaRuleLabelsToDom === 'function') applyCriteriaRuleLabelsToDom();
+  if (typeof updateNotificationBellBadge === 'function') updateNotificationBellBadge();
   if (cfg.loginHeadline === 'Clinical and operational excellence across every unit.' || cfg.loginHeadline === 'Operational excellence across every unit.') {
     cfg.loginHeadline = DEFAULT_CONFIG.loginHeadline;
   }
@@ -15914,6 +17188,70 @@ function applyPlatformConfig() {
   }
 }
 
+function previewCriteriaRulesLabels() {
+  const bOn = Number(document.getElementById('sa-rule-bud-on')?.value ?? 90);
+  const bW = Number(document.getElementById('sa-rule-bud-watch')?.value ?? 70);
+  const yOn = Number(document.getElementById('sa-rule-yoy-on')?.value ?? 0);
+  const yW = Number(document.getElementById('sa-rule-yoy-watch')?.value ?? -5);
+  const bPrev = document.getElementById('sa-rule-bud-preview');
+  const yPrev = document.getElementById('sa-rule-yoy-preview');
+  if (bPrev) bPrev.innerHTML = `&gt;${bOn}% On Track &bull; ${bW}&ndash;${bOn}% Watchlist &bull; &lt;${bW}% Critical`;
+  if (yPrev) yPrev.innerHTML = `&gt; ${yOn}% On Track &bull; ${yOn}% to ${yW}% Watchlist &bull; &lt; ${yW}% Critical`;
+}
+
+function saveCriteriaRulesConfig() {
+  if (!isSuperAdminUser(state.currentUser)) {
+    showToast('Permission Denied: Only Super Admin can update Criteria Rules.');
+    return;
+  }
+  const bOn = Number(document.getElementById('sa-rule-bud-on')?.value);
+  const bW = Number(document.getElementById('sa-rule-bud-watch')?.value);
+  const yOn = Number(document.getElementById('sa-rule-yoy-on')?.value);
+  const yW = Number(document.getElementById('sa-rule-yoy-watch')?.value);
+  if ([bOn, bW, yOn, yW].some(n => isNaN(n)) || bW >= bOn || yW >= yOn) {
+    alert('Invalid thresholds: Watchlist minimum must be strictly less than On Track minimum.');
+    return;
+  }
+  if (!state.config) state.config = { ...DEFAULT_CONFIG };
+  state.config.criteriaRules = {
+    budgetOnTrackMin: bOn,
+    budgetWatchlistMin: bW,
+    yoyOnTrackMin: yOn,
+    yoyWatchlistMin: yW
+  };
+  saveState(true);
+  previewCriteriaRulesLabels();
+  if (typeof applyCriteriaRuleLabelsToDom === 'function') applyCriteriaRuleLabelsToDom();
+  if (typeof renderNetwork === 'function' && state.tab === 'network') renderNetwork();
+  if (typeof renderFocusAreasDashboard === 'function' && state.tab === 'focus') renderFocusAreasDashboard();
+  if (typeof renderKpiDashboard === 'function' && state.tab === 'kpi') renderKpiDashboard();
+  if (typeof renderReview === 'function' && state.tab === 'review') renderReview();
+  if (typeof updateFocusAreasGapBadge === 'function') updateFocusAreasGapBadge();
+  logAuditEvent({
+    action: 'CRITERIA_RULES_UPDATED',
+    category: 'SYSTEM_CONFIG',
+    details: `Super Admin updated Criteria Rules — Budget: >${bOn}% On Track / ${bW}-${bOn}% Watchlist / <${bW}% Critical; YoY: >${yOn}% On Track / ${yOn} to ${yW}% Watchlist / <${yW}% Critical.`,
+    target: 'Global Criteria Thresholds',
+    severity: 'WARNING'
+  });
+  showToast('Criteria & Status Threshold Rules saved globally!');
+}
+
+function resetCriteriaRulesConfig() {
+  if (!isSuperAdminUser(state.currentUser)) return;
+  if (!state.config) state.config = { ...DEFAULT_CONFIG };
+  state.config.criteriaRules = { ...DEFAULT_CRITERIA_RULES };
+  saveState(true);
+  renderSuperAdminStudio();
+  if (typeof applyCriteriaRuleLabelsToDom === 'function') applyCriteriaRuleLabelsToDom();
+  if (typeof renderNetwork === 'function' && state.tab === 'network') renderNetwork();
+  if (typeof renderFocusAreasDashboard === 'function' && state.tab === 'focus') renderFocusAreasDashboard();
+  if (typeof renderKpiDashboard === 'function' && state.tab === 'kpi') renderKpiDashboard();
+  if (typeof renderReview === 'function' && state.tab === 'review') renderReview();
+  if (typeof updateFocusAreasGapBadge === 'function') updateFocusAreasGapBadge();
+  showToast('Criteria Rules reset to defaults (>90% / 70-90% / <70% & >0% / 0 to -5% / <-5%).');
+}
+
 function renderSuperAdminStudio() {
   const cfg = state.config || DEFAULT_CONFIG;
   if (document.getElementById('sa-cfg-title')) {
@@ -15925,11 +17263,25 @@ function renderSuperAdminStudio() {
     document.getElementById('sa-cfg-card-sub').value = cfg.loginCardSubtitle || '';
     document.getElementById('sa-cfg-domain').value = cfg.adDomain || '';
     if (document.getElementById('sa-cfg-support-email')) {
-      document.getElementById('sa-cfg-support-email').value = cfg.superAdminEmail || 'otp@sankaraeye.com';
+      const rawSup = (cfg.superAdminEmail || '').trim();
+      document.getElementById('sa-cfg-support-email').value = (!rawSup || rawSup === 'otp@sankaraeye.com') ? 'is.support@sankaraeye.com' : rawSup;
     }
     if (document.getElementById('sa-cfg-support-cc')) {
       document.getElementById('sa-cfg-support-cc').value = cfg.superAdminCcEmail !== undefined ? cfg.superAdminCcEmail : 'saurabhrai@sankaraeye.com';
     }
+    const nPol = getNotificationPolicy();
+    if (document.getElementById('sa-notif-enabled')) document.getElementById('sa-notif-enabled').checked = nPol.enabled;
+    if (document.getElementById('sa-notif-allow-president')) document.getElementById('sa-notif-allow-president').checked = nPol.allowPresident;
+    if (document.getElementById('sa-notif-allow-leadership')) document.getElementById('sa-notif-allow-leadership').checked = nPol.allowLeadership;
+    if (document.getElementById('sa-notif-allow-selective')) document.getElementById('sa-notif-allow-selective').checked = nPol.allowSelective;
+    if (typeof renderPwdResetQueue === 'function') renderPwdResetQueue();
+    const smtpCfg = cfg.smtp || DEFAULT_CONFIG.smtp || {};
+    if (document.getElementById('sa-smtp-host')) document.getElementById('sa-smtp-host').value = smtpCfg.host || '';
+    if (document.getElementById('sa-smtp-port')) document.getElementById('sa-smtp-port').value = smtpCfg.port || 587;
+    if (document.getElementById('sa-smtp-secure')) document.getElementById('sa-smtp-secure').value = smtpCfg.secure ? 'true' : 'false';
+    if (document.getElementById('sa-smtp-user')) document.getElementById('sa-smtp-user').value = smtpCfg.user || 'is.support@sankaraeye.com';
+    if (document.getElementById('sa-smtp-pass')) document.getElementById('sa-smtp-pass').value = smtpCfg.pass || '';
+    if (document.getElementById('sa-smtp-from')) document.getElementById('sa-smtp-from').value = smtpCfg.from || 'Sankara IT Support <is.support@sankaraeye.com>';
   }
 
   const dPrev = document.getElementById('sa-preview-dark-logo');
@@ -15941,6 +17293,17 @@ function renderSuperAdminStudio() {
   if (dSel && !String(cfg.darkLogo).startsWith('data:')) dSel.value = cfg.darkLogo;
   const lSel = document.getElementById('sa-light-logo-select');
   if (lSel && !String(cfg.lightLogo).startsWith('data:')) lSel.value = cfg.lightLogo;
+
+  const rRules = getCriteriaRules();
+  const bOnEl = document.getElementById('sa-rule-bud-on');
+  const bWEl = document.getElementById('sa-rule-bud-watch');
+  const yOnEl = document.getElementById('sa-rule-yoy-on');
+  const yWEl = document.getElementById('sa-rule-yoy-watch');
+  if (bOnEl) bOnEl.value = rRules.budgetOnTrackMin;
+  if (bWEl) bWEl.value = rRules.budgetWatchlistMin;
+  if (yOnEl) yOnEl.value = rRules.yoyOnTrackMin;
+  if (yWEl) yWEl.value = rRules.yoyWatchlistMin;
+  if (typeof previewCriteriaRulesLabels === 'function') previewCriteriaRulesLabels();
 
   // Render Months List
   const mList = document.getElementById('sa-months-list');
@@ -19114,10 +20477,11 @@ function renderDiscussionsSpace() {
     const isEditingMain = editingFlagMainKey === `disc|${f.id}`;
     const mainEditedBadge = f.commentEdited ? `<span class="text-[9.5px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded ml-1">Edited</span>` : '';
     const liveCurrentVal = getLiveFlagCurrentVal(f);
-    const canEditThisUnitEntry = canEditEntry && (!isUnitHead || canUserAccessUnitCode(user, f.unitCode)) && f.metricKey !== 'GENERAL';
+    const canEditThisUnitEntry = canEditEntry && canUserAccessTab(user, 'entry') && (!isUnitHead || canUserAccessUnitCode(user, f.unitCode)) && f.metricKey !== 'GENERAL';
+    const canOpenReview = canUserAccessTab(user, 'review');
     const metricClickFn = canBackend && f.metricKey !== 'GENERAL'
       ? `switchTab('backend6y');setTimeout(()=>jumpToFixCorrectionFlag('${escSlideHtml(f.id)}'),50);`
-      : (canEditThisUnitEntry ? `jumpToEntryFromFlag('${escSlideHtml(f.id)}')` : `jumpToReviewFromFlag('${escSlideHtml(f.id)}')`);
+      : (canEditThisUnitEntry ? `jumpToEntryFromFlag('${escSlideHtml(f.id)}')` : (canOpenReview ? `jumpToReviewFromFlag('${escSlideHtml(f.id)}')` : ''));
 
     return `
       <div id="disc-card-${escSlideHtml(f.id)}" class="slide-card ${borderCls} p-5 space-y-3 transition-shadow">
@@ -19149,7 +20513,7 @@ function renderDiscussionsSpace() {
           </div>
 
           <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-            <button type="button" onclick="jumpToReviewFromFlag('${escSlideHtml(f.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Open in Review</button>
+            ${canOpenReview ? `<button type="button" onclick="jumpToReviewFromFlag('${escSlideHtml(f.id)}')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Open in Review</button>` : ''}
             ${canMarkReview && isActionable && !isReview ? `
               <button type="button" onclick="markFlagForReview('${escSlideHtml(f.id)}')" class="bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-800 text-[11px] font-extrabold px-2.5 py-1.5 rounded-xl transition">&#10003; Mark for Review</button>
             ` : ''}

@@ -306,6 +306,7 @@ export const api = {
     allowedTabs?: Record<string, boolean>;
     canViewGraphs?: boolean;
     canExportQualitative?: boolean;
+    canMultiUnitForecast?: boolean;
     excludeFromOrgChart?: boolean;
   }): Promise<User> => {
     const userEmail = (userData.email || userData.orgEmail || '').trim().toLowerCase();
@@ -364,6 +365,7 @@ export const api = {
     allowedTabs?: Record<string, boolean>;
     canViewGraphs?: boolean;
     canExportQualitative?: boolean;
+    canMultiUnitForecast?: boolean;
     excludeFromOrgChart?: boolean;
   }): Promise<User> => {
     try {

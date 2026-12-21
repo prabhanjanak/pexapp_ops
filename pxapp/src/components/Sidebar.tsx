@@ -1,5 +1,5 @@
 import React from 'react';
-import { User, HospitalUnit } from '../types';
+import { User, HospitalUnit, isExecutiveLeadershipRole } from '../types';
 import {
   LayoutDashboard,
   CheckCircle2,
@@ -74,7 +74,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       ];
     }
 
-    const isPresident = currentUser.role === 'President' ||
+    const isPresident = isExecutiveLeadershipRole(currentUser.role) ||
       (currentUser.name || '').toLowerCase().includes('president') ||
       (currentUser.email || '').toLowerCase().includes('president');
 

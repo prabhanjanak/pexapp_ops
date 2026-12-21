@@ -1,6 +1,6 @@
 {
   "version": 2369,
-  "updatedAt": "2026-12-19T12:11:50.439Z",
+  "updatedAt": "2026-12-21T19:39:08.604Z",
   "data": {
     "units": [
       {
@@ -193,7 +193,7 @@
         "lname": "Murali",
         "email": "kaushik@sankaraeye.com",
         "empId": "000066",
-        "role": "leadership_council",
+        "role": "president_med",
         "unit": "ALL",
         "dept": "President – Medical Administration, Quality",
         "status": "Active",
@@ -208,7 +208,7 @@
         "lname": "Balasubramaniam",
         "email": "bharath@sankaraeye.com",
         "empId": "000193",
-        "role": "leadership_council",
+        "role": "president_ops",
         "unit": "ALL",
         "dept": "President – Operations & Administration",
         "status": "Active",
