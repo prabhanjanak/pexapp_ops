@@ -1,0 +1,863 @@
+    <section id="sec-planner" class="hidden space-y-6">
+      <!-- Directive & Planner KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+        <button type="button" onclick="clickPlannerKpiCard('ALL')" class="slide-card p-4 text-left cursor-pointer hover:border-orange-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Assigned Tasks</span><i class="fa-solid fa-list-check text-orange-500"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900" id="dir-kpi-total">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">View All Tasks &rarr;</div>
+        </button>
+
+        <button type="button" onclick="clickPlannerKpiCard('In Progress')" class="slide-card p-4 text-left cursor-pointer hover:border-blue-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>In Progress (Executing)</span><i class="fa-solid fa-person-running text-blue-600"></i>
+          </div>
+          <div class="text-2xl font-black text-blue-600" id="dir-kpi-prog">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Focus In Progress &rarr;</div>
+        </button>
+
+        <button type="button" onclick="clickPlannerKpiCard('Submitted for Review')" class="slide-card p-4 text-left cursor-pointer hover:border-purple-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Submitted for Review</span><i class="fa-solid fa-file-shield text-purple-600"></i>
+          </div>
+          <div class="text-2xl font-black text-purple-600" id="dir-kpi-review">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Open Review Queue &rarr;</div>
+        </button>
+
+        <button type="button" onclick="clickPlannerKpiCard('Closed')" class="slide-card p-4 text-left cursor-pointer hover:border-emerald-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Completed &amp; Cleared</span><i class="fa-solid fa-circle-check text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-black text-emerald-600" id="dir-kpi-closed">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">View Closed Tasks &rarr;</div>
+        </button>
+
+        <button type="button" onclick="syncMicrosoftPlanner()" class="slide-card p-4 text-left cursor-pointer hover:border-blue-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Task Sync</span><i class="fa-solid fa-rotate text-blue-500"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900" id="dir-kpi-sync">100%</div>
+          <div class="text-[11px] text-emerald-600 font-bold mt-0.5">Trigger Sync Now &rarr;</div>
+        </button>
+      </div>
+
+      <!-- Main Directives Hub Card -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Tasks &amp; Action Tracker</span>
+              <span class="bg-blue-100 text-blue-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                <i class="fa-solid fa-diagram-project"></i> Live Task Board
+              </span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Coordinated Governance Cascade: Founders &rarr; LC Members &rarr; Office of the President &amp; EC Members &rarr; Unit Heads. Only LC Members, Office of the President (or EC Members for EC-assigned tasks) can verify and close completed tasks.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2 py-1">
+              <select id="dir-export-status" class="bg-transparent text-xs font-bold text-slate-700 focus:outline-none px-1.5 py-1">
+                <option value="ALL">All Statuses</option>
+                <option value="Not Started">Not Started</option>
+                <option value="In Progress">In Progress</option>
+                <option value="Submitted for Review">Submitted for Review</option>
+                <option value="Closed">Closed</option>
+              </select>
+              <button type="button" onclick="exportDirectivesByStatus()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow-xs">
+                <i class="fa-solid fa-file-excel"></i><span>Export Tasks</span>
+              </button>
+            </div>
+            <button id="planner-qual-export-btn" type="button" onclick="openQualitativeExportModal()" class="hidden bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-xs" title="Export What Went Well, What Went Wrong &amp; Action Plans with Month/Range/YTD/Unit filters">
+              <i class="fa-solid fa-clipboard-list"></i><span>Export Qualitative &amp; Actions</span>
+            </button>
+            <button onclick="syncMicrosoftPlanner()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+              <i class="fa-solid fa-arrows-rotate text-blue-600" id="planner-sync-icon"></i><span>Refresh Tasks</span>
+            </button>
+            <button id="btn-assign-directive" onclick="openAssignDirectiveModal()" class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-sm">
+              + Assign Task
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-5">
+          <div class="sm:col-span-2 relative">
+            <input type="text" id="dir-search" oninput="renderPlannerBoard()" placeholder="Search tasks by title, assignee, task ID or unit..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 pl-9 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+          </div>
+          <div>
+            <select id="dir-unit-filter" onchange="renderPlannerBoard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Hospital Units (14 Units)</option>
+            </select>
+          </div>
+          <div>
+            <select id="dir-bucket-filter" onchange="renderPlannerBoard()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Task Categories</option>
+              <option value="Clinical Excellence & OT">Clinical Excellence &amp; OT</option>
+              <option value="Community Outreach & GoV">Community Outreach &amp; GoV</option>
+              <option value="Financial & Revenue">Financial &amp; Revenue</option>
+              <option value="NABH Quality & Infrastructure">NABH Quality &amp; Infra</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Microsoft Planner Visual Kanban Board -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="planner-kanban-board">
+          <!-- Column 1: Not Started -->
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-200">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                <span class="text-xs font-extrabold text-slate-800">Not Started</span>
+              </div>
+              <span class="text-[11px] font-black bg-white px-2 py-0.5 rounded-lg border border-slate-200 text-slate-600" id="col-count-notstarted">0</span>
+            </div>
+            <div class="space-y-2.5 flex-grow overflow-y-auto max-h-[640px] pr-1" id="kanban-notstarted"></div>
+          </div>
+
+          <!-- Column 2: In Progress -->
+          <div class="bg-blue-50/40 border border-blue-200 rounded-2xl p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-blue-200">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                <span class="text-xs font-extrabold text-slate-800">In Progress (Executing)</span>
+              </div>
+              <span class="text-[11px] font-black bg-white px-2 py-0.5 rounded-lg border border-blue-200 text-blue-700" id="col-count-inprogress">0</span>
+            </div>
+            <div class="space-y-2.5 flex-grow overflow-y-auto max-h-[640px] pr-1" id="kanban-inprogress"></div>
+          </div>
+
+          <!-- Column 3: Submitted for Review -->
+          <div class="bg-purple-50/40 border border-purple-200 rounded-2xl p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-purple-200">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
+                <span class="text-xs font-extrabold text-slate-800">Submitted for Review</span>
+              </div>
+              <span class="text-[11px] font-black bg-white px-2 py-0.5 rounded-lg border border-purple-200 text-purple-700" id="col-count-review">0</span>
+            </div>
+            <div class="space-y-2.5 flex-grow overflow-y-auto max-h-[640px] pr-1" id="kanban-review"></div>
+          </div>
+
+          <!-- Column 4: Closed & Verified -->
+          <div class="bg-emerald-50/40 border border-emerald-200 rounded-2xl p-3.5 flex flex-col">
+            <div class="flex items-center justify-between mb-3 pb-2 border-b border-emerald-200">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                <span class="text-xs font-extrabold text-slate-800">Closed &amp; Verified</span>
+              </div>
+              <span class="text-[11px] font-black bg-white px-2 py-0.5 rounded-lg border border-emerald-200 text-emerald-700" id="col-count-closed">0</span>
+            </div>
+            <div class="space-y-2.5 flex-grow overflow-y-auto max-h-[640px] pr-1" id="kanban-closed"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION E: ACTIVE DIRECTORY & IAM ================= -->
+    <section id="sec-users" class="hidden space-y-6">
+      <!-- Active Directory Status Card -->
+      <div class="bg-gradient-to-r from-slate-900 to-sank-navy text-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-2xl text-blue-400 shrink-0">
+            <i class="fa-brands fa-microsoft"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h3 class="text-base font-extrabold text-white">Active Directory &bull; Azure AD Domain Services</h3>
+              <span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">SYNCHRONIZED</span>
+            </div>
+            <p class="text-xs text-slate-300 mt-0.5">Directory Tenant: <strong class="text-white">sankaraeye.com</strong> &bull; Client App: <code>sef-entra-id-app-9982</code> &bull; Last Synced: <span id="ad-sync-time">13 Nov 2026, 12:15 PM</span></p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="openADConfigModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 border border-slate-700">
+            <i class="fa-solid fa-gear"></i><span>AD Settings</span>
+          </button>
+          <button onclick="triggerADSync()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-arrows-rotate"></i><span>Sync Active Directory</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- IAM KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" onclick="clickIamKpiCard('ALL')" class="slide-card p-4 text-left cursor-pointer hover:border-blue-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Total AD Accounts</span><i class="fa-solid fa-users text-blue-600"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900" id="iam-total-users">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Show All Accounts &rarr;</div>
+        </button>
+
+        <button type="button" onclick="clickIamKpiCard('Active')" class="slide-card p-4 text-left cursor-pointer hover:border-emerald-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Active &amp; Verified</span><i class="fa-solid fa-user-check text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-black text-emerald-600" id="iam-active-users">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Filter Active Users &rarr;</div>
+        </button>
+
+        <button type="button" onclick="clickIamKpiCard('INACTIVE')" class="slide-card p-4 text-left cursor-pointer hover:border-rose-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Suspended / Inactive</span><i class="fa-solid fa-user-slash text-rose-600"></i>
+          </div>
+          <div class="text-2xl font-black text-rose-600" id="iam-suspended-users">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">View Revoked / Inactive &rarr;</div>
+        </button>
+
+        <button type="button" onclick="openADConfigModal()" class="slide-card p-4 text-left cursor-pointer hover:border-orange-300 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>AD SSO Enabled</span><i class="fa-solid fa-shield-halved text-orange-600"></i>
+          </div>
+          <div class="text-2xl font-black text-orange-600" id="iam-sso-users">100%</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Open Entra ID Gateway &rarr;</div>
+        </button>
+      </div>
+
+      <!-- IAM Directory Card -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Sankara Identity &amp; Access Governance (IAM)</span>
+              <span class="bg-orange-100 text-orange-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">RBAC + AD SSO</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Assign stakeholder roles, unit scopes, Executive To-Do Planner &amp; Action Tracker access, profile updates, and audited deletions across Sankara employees.</p>
+          </div>
+
+          <div class="flex items-center gap-2.5">
+            <button onclick="openCreateUserModal()" class="bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+              <i class="fa-solid fa-user-plus"></i><span>Create New User</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters & Search Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+          <div class="sm:col-span-2 relative">
+            <input type="text" id="iam-search" oninput="renderUsersTable()" placeholder="Search users by name, email, employee ID or department..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 pl-9 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+          </div>
+          <div>
+            <select id="iam-role-filter" onchange="renderUsersTable()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Roles</option>
+              <option value="custom">Custom Role (SA Scoped)</option>
+              <option value="founder">Founder &amp; Co-Founder</option>
+              <option value="president_ops">President Operations</option>
+              <option value="president_med">President Med. Adm &amp; Qlty</option>
+              <option value="president">O/o the President</option>
+              <option value="ec_member">EC Member (MHQ)</option>
+              <option value="leadership_council">LC Member (Leadership Council)</option>
+              <option value="mhq_ops">MHQ Operations Team</option>
+              <option value="unit_head">Unit Head (Unit Leader)</option>
+              <option value="superadmin">Super Admin</option>
+              <option value="auditor">Internal Auditor</option>
+            </select>
+          </div>
+          <div>
+            <select id="iam-status-filter" onchange="renderUsersTable()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Statuses</option>
+              <option value="Active">Active Only</option>
+              <option value="INACTIVE">Suspended / Inactive</option>
+              <option value="Suspended">Suspended Only</option>
+              <option value="Deactivated">Deactivated Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Users Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3 rounded-tl-lg">User / Identity</th>
+                <th class="p-3">Assign Stakeholder Role</th>
+                <th class="p-3">Assigned Hospital Unit</th>
+                <th class="p-3">Department</th>
+                <th class="p-3">Modules, Graphs &amp; Planners</th>
+                <th class="p-3">Active Directory</th>
+                <th class="p-3 text-center">Status</th>
+                <th class="p-3 text-right rounded-tr-lg">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="iam-users-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION F: AUDIT TRAILS & LOGS ================= -->
+    <section id="sec-audit" class="hidden space-y-6">
+      <!-- Audit KPI Cards (Interactive Navigation & Filter Triggers) -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <button type="button" id="aud-card-ALL" onclick="clickAuditKpiCard('ALL')" class="slide-card p-4 text-left cursor-pointer hover:border-blue-400 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Total Audit Records</span><i class="fa-solid fa-list-check text-blue-600"></i>
+          </div>
+          <div class="text-2xl font-black text-slate-900" id="aud-total-records">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">View All Audit Logs &rarr;</div>
+        </button>
+
+        <button type="button" id="aud-card-DIRECTIVES" onclick="clickAuditKpiCard('DIRECTIVES')" class="slide-card p-4 text-left cursor-pointer hover:border-orange-400 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Tasks &amp; Actions</span><i class="fa-solid fa-list-check text-orange-600"></i>
+          </div>
+          <div class="text-2xl font-black text-orange-600" id="aud-directives-count">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Filter Task Actions &rarr;</div>
+        </button>
+
+        <button type="button" id="aud-card-AUTH" onclick="clickAuditKpiCard('AUTH')" class="slide-card p-4 text-left cursor-pointer hover:border-emerald-400 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Active Directory Auth</span><i class="fa-solid fa-key text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-black text-emerald-600" id="aud-auth-events">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Filter SSO &amp; AD Logs &rarr;</div>
+        </button>
+
+        <button type="button" id="aud-card-ALERTS" onclick="clickAuditKpiCard('ALERTS')" class="slide-card p-4 text-left cursor-pointer hover:border-amber-400 hover:shadow-md transition">
+          <div class="flex items-center justify-between text-xs text-slate-500 font-bold mb-1">
+            <span>Security Alerts</span><i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+          </div>
+          <div class="text-2xl font-black text-amber-600" id="aud-security-alerts">0</div>
+          <div class="text-[11px] text-slate-500 font-medium mt-0.5">Inspect Warnings &amp; Alerts &rarr;</div>
+        </button>
+      </div>
+
+      <!-- Audit Trails Table Card -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <span>Security &amp; Administrative Audit Trails</span>
+              <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full"><i class="fa-solid fa-lock mr-1"></i>Immutable</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Complete historical traceability for all IAM operations, SSO authentications, unit expansions, and monthly report submissions.</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openAuditExportModal()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs">
+              Export Filtered Logs...
+            </button>
+            <button onclick="exportAuditTrailCSV()" title="Export currently filtered view to CSV" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl transition">
+              Export CSV
+            </button>
+            <button onclick="exportAuditTrailJSON()" title="Export currently filtered view to JSON" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl transition">
+              Export JSON
+            </button>
+            <button onclick="openAddAuditNoteModal()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-sm">
+              + Log Audit Note
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 mb-4">
+          <div class="sm:col-span-2 relative">
+            <input type="text" id="aud-search" oninput="renderAuditTable()" placeholder="Search by actor, target user, IP address, event ID or action..." class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 pl-9 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-orange-400">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-xs"></i>
+          </div>
+          <div>
+            <select id="aud-cat-filter" onchange="renderAuditTable()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Event Categories</option>
+              <option value="PLANNER_TASK">Tasks &amp; Action Tracker</option>
+              <option value="USER_MGMT">User Management (IAM)</option>
+              <option value="AUTH_SSO">Active Directory &amp; SSO</option>
+              <option value="SECURITY">Security &amp; Credentials</option>
+              <option value="DATA_REPORT">Monthly Reports &amp; Best Practices</option>
+              <option value="UNIT_MGMT">Unit Directory</option>
+              <option value="UNIT_MANAGEMENT">Unit Modifications</option>
+              <option value="SYSTEM_CONFIG">Super Admin System Config</option>
+              <option value="MODERATION">Moderation</option>
+            </select>
+          </div>
+          <div>
+            <select id="aud-sev-filter" onchange="renderAuditTable()" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-orange-400">
+              <option value="ALL">All Severities</option>
+              <option value="ALERTS">Security Alerts (Warning + Critical)</option>
+              <option value="INFO">INFO Only</option>
+              <option value="SUCCESS">SUCCESS Only</option>
+              <option value="WARNING">WARNING Only</option>
+              <option value="CRITICAL">CRITICAL Only</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Active Quick-Link Context Bar -->
+        <div id="aud-active-banner" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
+
+        <!-- Audit Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3 rounded-tl-lg">Event ID &amp; Time</th>
+                <th class="p-3">Action Type</th>
+                <th class="p-3">Actor / Performed By</th>
+                <th class="p-3">Target Scope</th>
+                <th class="p-3">Audit Details &amp; Change Summary</th>
+                <th class="p-3">Client IP</th>
+                <th class="p-3 text-center rounded-tr-lg">Severity</th>
+              </tr>
+            </thead>
+            <tbody id="aud-table-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION G: SUPER ADMIN CONTROL CENTER ================= -->
+    <section id="sec-admin" class="hidden space-y-6">
+      
+      <!-- Top Control Center Banner -->
+      <div class="bg-sank-navy text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Master Governance &amp; Configuration</span>
+          <h2 class="text-xl font-black mt-1.5 tracking-tight">Super Admin Control Center</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Full authority to update Logos (Dark/Light Backgrounds), Platform Titles, Review Months, Planner Buckets, Units, Users &amp; Data at any time.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportFullBackup()" class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition">Export Full Backup (JSON)</button>
+          <label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl transition cursor-pointer">
+            Restore Backup
+            <input type="file" accept=".json" onchange="importFullBackup(event)" class="hidden">
+          </label>
+          <button onclick="resetToOfficialRoster()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition">Sync Official Roster</button>
+        </div>
+      </div>
+
+      <!-- 1. BRANDING, LOGOS & PLATFORM COPY STUDIO -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-orange-500">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">1. Brand Logos &amp; Application Copy Manager</h3>
+            <p class="text-xs text-slate-500">Assign distinct logos for Dark vs. Light backgrounds, upload custom PNG/SVG images, and edit application headings live.</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="resetBrandingDefaults()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">Reset Defaults</button>
+            <button onclick="saveBrandingConfig()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-xs">Save &amp; Apply Globally</button>
+          </div>
+        </div>
+
+        <!-- Dual Logo Previews & Selectors -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
+          
+          <!-- Dark Background Logo Card -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900">Dark Background Logo</span>
+              <span class="text-[10px] font-bold bg-slate-900 text-white px-2 py-0.5 rounded-full">Navbar &bull; Banner &bull; Cover Slide</span>
+            </div>
+            <div class="bg-sank-navy rounded-xl p-4 flex items-center justify-center h-24 border border-slate-800">
+              <img id="sa-preview-dark-logo" src="sankara_logo_white_text.png" alt="Dark Background Preview" class="max-h-16 w-auto object-contain">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="sa-dark-logo-select" onchange="previewPresetLogo('dark', this.value)" class="bg-white border border-slate-300 rounded-xl p-2 text-xs font-bold">
+                <option value="sankara_logo_white_text.png">Official Color + White Text (Default)</option>
+                <option value="sankara_logo_official.png">Official Color + Dark Text</option>
+                <option value="sankara_logo_white.png">Monochrome Grey</option>
+                <option value="sankara_logo_orange.png">Eye Emblem Only</option>
+              </select>
+              <label class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl p-2 text-center cursor-pointer transition">
+                Upload Custom Logo
+                <input type="file" accept="image/*" onchange="uploadCustomLogo('dark', event)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+          <!-- Light Background Logo Card -->
+          <div class="border border-slate-200 rounded-2xl p-4 bg-slate-50 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900">Light Background Logo</span>
+              <span class="text-[10px] font-bold bg-white border border-slate-300 text-slate-800 px-2 py-0.5 rounded-full">Login Page &bull; White PPTX Slides</span>
+            </div>
+            <div class="bg-white rounded-xl p-4 flex items-center justify-center h-24 border border-slate-200">
+              <img id="sa-preview-light-logo" src="sankara_logo_official.png" alt="Light Background Preview" class="max-h-16 w-auto object-contain">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <select id="sa-light-logo-select" onchange="previewPresetLogo('light', this.value)" class="bg-white border border-slate-300 rounded-xl p-2 text-xs font-bold">
+                <option value="sankara_logo_official.png">Official Color + Dark Text (Default)</option>
+                <option value="sankara_logo_white_text.png">Official Color + White Text</option>
+                <option value="sankara_logo_white.png">Monochrome Grey</option>
+                <option value="sankara_logo_orange.png">Eye Emblem Only</option>
+              </select>
+              <label class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold rounded-xl p-2 text-center cursor-pointer transition">
+                Upload Custom Logo
+                <input type="file" accept="image/*" onchange="uploadCustomLogo('light', event)" class="hidden">
+              </label>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Application Copy Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Navbar Header Title</label>
+            <input id="sa-cfg-title" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Navbar Header Subtitle</label>
+            <input id="sa-cfg-subtitle" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-semibold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Login Page Headline</label>
+            <input id="sa-cfg-headline" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Login Top Badge Text</label>
+            <input id="sa-cfg-badge" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-semibold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Login Card Title</label>
+            <input id="sa-cfg-card-title" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Login Card Subtitle &amp; AD Domain</label>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="sa-cfg-card-sub" placeholder="Hospital Subtitle" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-semibold">
+              <input id="sa-cfg-domain" placeholder="sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Password Reset / IT Support Email</label>
+            <input id="sa-cfg-support-email" type="email" placeholder="is.support@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 uppercase tracking-wider mb-1">Super Admin Support CC Email</label>
+            <input id="sa-cfg-support-cc" type="email" placeholder="saurabhrai@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. REVIEW PERIODS & PLANNER BUCKETS MANAGER -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-blue-600">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">2. Review Periods (Monthly Cycles)</h3>
+          <p class="text-xs text-slate-500 mb-4">Add upcoming fiscal review months so units can enter new monthly figures anytime.</p>
+          <div class="flex gap-2 mb-4">
+            <input id="sa-new-month-val" placeholder="Short Key (e.g. Nov 2026)" class="w-1/3 bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+            <input id="sa-new-month-lbl" placeholder="Display Label (e.g. November 2026 (FY26-27))" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-semibold">
+            <button onclick="addReviewMonth()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition">Add</button>
+          </div>
+          <div id="sa-months-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-indigo-600">
+          <h3 class="text-base font-extrabold text-slate-900 mb-1">3. Task Tracker Categories</h3>
+          <p class="text-xs text-slate-500 mb-4">Manage strategic task categories available in Tasks &amp; Action Tracker.</p>
+          <div class="flex gap-2 mb-4">
+            <input id="sa-new-bucket" placeholder="New Bucket Name (e.g. Digital & AI Initiatives)" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+            <button onclick="addPlannerBucket()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition">Add</button>
+          </div>
+          <div id="sa-buckets-list" class="space-y-1.5 max-h-44 overflow-y-auto"></div>
+        </div>
+      </div>
+
+      <!-- 3. HOSPITAL UNIT DIRECTORY (FULL SUPER ADMIN CRUD) -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">4. Hospital Unit Directory (Core 14 &amp; Expansion Units)</h3>
+            <p class="text-xs text-slate-500">Edit any hospital unit, assign unit heads, mark units Active or Inactive, or dynamically add Unit #15+.</p>
+          </div>
+          <button onclick="openAddUnitModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-sm">
+            + Add New Unit (Unit #<span id="admin-next-num">15</span>)
+          </button>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3">#</th>
+                <th class="p-3">Code</th>
+                <th class="p-3">Hospital Name</th>
+                <th class="p-3">City</th>
+                <th class="p-3">Unit Head</th>
+                <th class="p-3">Type</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="admin-unit-table" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 5. CRITERIA & THRESHOLD RULES (SUPER ADMIN CONTROLLED) -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-teal-600">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">5. Criteria &amp; Status Threshold Rules</h3>
+            <p class="text-xs text-slate-500">Configure global <strong>On Track / Watchlist / Critical</strong> thresholds for Budget Achievement (%) and YoY Growth (%).</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="resetCriteriaRulesConfig()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-3 py-2 rounded-xl transition">Reset Defaults</button>
+            <button type="button" onclick="saveCriteriaRulesConfig()" class="bg-teal-700 hover:bg-teal-800 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-xs">Save Criteria Rules</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900 uppercase tracking-wider">For Budget Achievement (%)</span>
+              <span id="sa-rule-bud-preview" class="text-[10.5px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full">&gt;90% On Track &bull; 70&ndash;90% Watchlist &bull; &lt;70% Critical</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-700 uppercase mb-1">On Track (&gt; %)</label>
+                <input id="sa-rule-bud-on" type="number" step="0.1" value="90" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-700 uppercase mb-1">Watchlist (&ge; % to On Track)</label>
+                <input id="sa-rule-bud-watch" type="number" step="0.1" value="70" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+            </div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-black text-slate-900 uppercase tracking-wider">For YoY Growth (%)</span>
+              <span id="sa-rule-yoy-preview" class="text-[10.5px] font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded-full">&gt; 0% On Track &bull; 0% to -5% Watchlist &bull; &lt; -5% Critical</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-emerald-700 uppercase mb-1">On Track (&gt; %)</label>
+                <input id="sa-rule-yoy-on" type="number" step="0.1" value="0" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-amber-700 uppercase mb-1">Watchlist (&ge; % to On Track)</label>
+                <input id="sa-rule-yoy-watch" type="number" step="0.1" value="-5" oninput="previewCriteriaRulesLabels()" class="w-full bg-white border border-slate-300 rounded-xl p-2.5 text-xs font-extrabold text-slate-900">
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. NOTIFICATIONS GOVERNANCE & PASSWORD RESET REQUESTS (SUPER ADMIN CONTROLLED) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-orange-500 space-y-4">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">5. Notification &amp; Reminder Governance</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Control which roles can send data-submission reminders &amp; network/selective alerts.</p>
+            </div>
+            <button type="button" onclick="openNotificationsModal('compose')" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0">
+              <i class="fa-solid fa-paper-plane mr-1"></i>Send Alert
+            </button>
+          </div>
+          <div class="space-y-2.5 text-xs">
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-bold text-slate-800">Enable Platform Notifications &amp; Reminders</span>
+              <input id="sa-notif-enabled" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow President / Office of the President to Notify Users</span>
+              <input id="sa-notif-allow-president" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow Leadership / Executive Council to Notify Users</span>
+              <input id="sa-notif-allow-leadership" type="checkbox" class="w-4 h-4 text-teal-600 rounded">
+            </label>
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer">
+              <span class="font-semibold text-slate-700">Allow Selective User Targeting (Individual Reminders)</span>
+              <input id="sa-notif-allow-selective" type="checkbox" checked class="w-4 h-4 text-teal-600 rounded">
+            </label>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="saveNotificationGovernanceConfig()" class="bg-[#0F4C5C] hover:bg-[#0b3a46] text-white text-xs font-extrabold px-4 py-2 rounded-xl transition">Save Notification Policy</button>
+          </div>
+        </div>
+
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-teal-600 space-y-3">
+          <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">6. Password Reset Requests (<span class="font-mono text-teal-700">is.support@sankaraeye.com</span>)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">In-app reset tickets logged from the Forgot Password panel.</p>
+            </div>
+            <span id="sa-pwd-reset-count" class="text-[11px] font-extrabold bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-full">0 Open</span>
+          </div>
+          <div id="sa-pwd-reset-list" class="max-h-60 overflow-y-auto space-y-2 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- 7. EMAIL SMTP INTEGRATION (FORGOT PASSWORD OTP, CHANGE PASSWORD & NOTIFICATIONS) -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-indigo-600 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">7. Email SMTP Integration (Zoho Mail / Password Reset OTP &amp; Alerts)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Pre-configured for Zoho Mail (<code class="bg-slate-100 px-1 rounded">is.support@sankaraeye.com</code>). If Zoho 2FA is enabled, use a Zoho <strong>App-Specific Password</strong>.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" onclick="applySmtpPreset('zoho_in')" class="bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Zoho India (.in)</button>
+            <button type="button" onclick="applySmtpPreset('zoho_com')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Zoho Global (.com)</button>
+            <button type="button" onclick="applySmtpPreset('m365')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 text-[11px] font-bold px-2.5 py-1.5 rounded-xl transition">Microsoft 365</button>
+            <button type="button" onclick="testSmtpConfig()" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-extrabold px-3.5 py-2 rounded-xl transition">
+              <i class="fa-solid fa-paper-plane mr-1"></i>Send Test Email
+            </button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Host *</label>
+            <input id="sa-smtp-host" type="text" placeholder="smtp.zoho.in" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">Port &amp; Security</label>
+            <div class="flex gap-2">
+              <input id="sa-smtp-port" type="number" value="587" class="w-24 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+              <select id="sa-smtp-secure" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-bold">
+                <option value="false">STARTTLS (Port 587)</option>
+                <option value="true">SSL / TLS (Port 465)</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">From Email / Display</label>
+            <input id="sa-smtp-from" type="text" placeholder="Sankara IT Support <is.support@sankaraeye.com>" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-semibold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Username</label>
+            <input id="sa-smtp-user" type="text" placeholder="is.support@sankaraeye.com" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono font-bold">
+          </div>
+          <div>
+            <label class="block text-[10.5px] font-bold uppercase text-slate-600 mb-1">SMTP Password / App Password</label>
+            <input id="sa-smtp-pass" type="password" placeholder="Enter SMTP password" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 font-mono">
+          </div>
+          <div class="flex items-end">
+            <button type="button" onclick="saveSmtpConfig()" class="w-full bg-[#0F4C5C] hover:bg-[#0b3a46] text-white text-xs font-extrabold py-2.5 px-4 rounded-xl transition">Save SMTP Settings</button>
+          </div>
+        </div>
+        <div id="sa-smtp-status" class="hidden text-xs font-bold"></div>
+      </div>
+
+    </section>
+
+    <!-- ================= SECTION G: BEST PRACTICE EXCHANGE ================= -->
+    <section id="sec-practices" class="hidden space-y-6">
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-emerald-500">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Peer Innovation</span>
+              <span class="text-xs text-slate-400 font-semibold">14 Hospital Units Nationwide</span>
+            </div>
+            <h2 class="text-xl font-black text-slate-900 tracking-tight">Network Best Practice Exchange</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Peer-validated clinical and operational breakthroughs shared across units via <strong>Share to Network</strong> in <strong>What Went Well</strong>.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="bg-slate-100 border border-slate-200 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl">
+              <strong id="bp-count" class="text-emerald-700">0</strong> Shared Breakthroughs
+            </span>
+            <button id="bp-share-from-unit-btn" onclick="switchTab('entry')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow-xs">
+              + Share from My Unit
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter & Sort Bar -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 p-3.5 bg-slate-50 border border-slate-200 rounded-2xl mb-6">
+          <div class="sm:col-span-2 lg:col-span-4">
+            <input id="bp-search" oninput="renderBestPractices()" placeholder="Search keyword, unit, or leader..." class="w-full bg-white border border-slate-300 rounded-xl px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-400">
+          </div>
+          <div class="lg:col-span-2">
+            <select id="bp-fy-filter" onchange="onBpFyFilterChange()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+              <option value="ALL">All FYs</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <select id="bp-month-filter" onchange="onBpMonthFilterChange()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+              <option value="ALL">All Months</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <select id="bp-unit-filter" onchange="renderBestPractices()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold">
+              <option value="ALL">All Units</option>
+            </select>
+          </div>
+          <div class="lg:col-span-2">
+            <select id="bp-sort-filter" onchange="renderBestPractices()" class="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-emerald-800">
+              <option value="LIKES">Most Liked</option>
+              <option value="ADOPTED">Most Adopted</option>
+              <option value="RECENT">Latest</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Best Practices Grid -->
+        <div id="bp-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION H: ORGANIZATION & GOVERNANCE MATRIX ================= -->
+    <section id="sec-org" class="hidden space-y-6">
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-blue-600">
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span class="bg-blue-100 text-blue-800 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Institutional Architecture</span>
+              <span class="text-xs text-slate-400 font-semibold">Sankara Eye Foundation, India</span>
+            </div>
+            <h2 class="text-xl font-black text-slate-900 tracking-tight">Organization &amp; Governance Matrix</h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Vertical Governance Organogram: Unit Heads &rarr; Executive Council (MHQ) &rarr; Office of the President &rarr; Leadership Council &rarr; Founders.
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="switchTab('users')" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition shadow-xs">
+              + Manage / Add Members in IAM
+            </button>
+          </div>
+        </div>
+
+        <!-- Dynamic Hierarchy Grid Populated from state.users -->
+        <div class="space-y-4 mb-8">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider">Vertical Organization &amp; Governance Hierarchy</h3>
+            <span class="text-xs text-slate-500 font-semibold">Dynamically reflects all users created in the system</span>
+          </div>
+          
+          <div class="space-y-3" id="org-hierarchy-grid">
+            <!-- Dynamically populated by renderOrgChart() -->
+          </div>
+        </div>
+
+        <!-- Institutional Policy & Security Boundaries -->
+        <div>
+          <h3 class="text-xs font-black text-slate-800 uppercase tracking-wider mb-3">Institutional Policy &amp; Security Boundaries</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black text-xs mb-2.5">1</div>
+              <h4 class="text-xs font-black text-slate-900 uppercase">Multi-Stakeholder Reflection</h4>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                When a task is assigned in the Tasks &amp; Action Tracker, it automatically reflects in real-time across the <strong>Assigned Assignee</strong>, <strong>EC Members</strong>, <strong>O/o the President</strong>, <strong>Founders</strong>, and <strong>Leadership Council Members</strong>.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-rose-50/60 border border-rose-200">
+              <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-black text-xs mb-2.5">2</div>
+              <h4 class="text-xs font-black text-rose-900 uppercase">Strict Unit Privacy Firewall</h4>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                <strong>Unit Heads cannot view other units&#39; tasks, gap mitigations, or internal setbacks.</strong> Each unit head&#39;s view is firewalled exclusively to their own facility to prevent comparison friction and ensure confidentiality of clinical action plans.
+              </p>
+            </div>
+
+            <div class="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-200">
+              <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs mb-2.5">3</div>
+              <h4 class="text-xs font-black text-emerald-900 uppercase">Best Practices Bridge</h4>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Breakthroughs recorded in <strong>What Went Well</strong> can be voluntarily broadcast across the entire network via the <strong>Share as Network-Wide Best Practice</strong> tick option, enabling peer adoption without exposing operational vulnerabilities.
+              </p>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ================= SECTION I: BACKEND 5-YEAR DATA UPLOAD (SUPER ADMIN ONLY) ================= -->

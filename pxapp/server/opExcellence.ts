@@ -2097,10 +2097,14 @@ opExcellenceRouter.use((req, res, next) => {
   next();
 });
 
-// Static assets under /op-excellence (index.html with no-store)
+// Static assets under /op-excellence (index.html with no-store; versioned/vendor assets cached aggressively)
 opExcellenceRouter.get(['/', '/index.html'], (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(OP_EX_DIR, 'index.html'));
 });
 
+opExcellenceRouter.use('/vendor', express.static(path.join(OP_EX_DIR, 'vendor'), { maxAge: '7d', immutable: true }));
+opExcellenceRouter.use('/styles', express.static(path.join(OP_EX_DIR, 'styles'), { maxAge: '1d' }));
+opExcellenceRouter.use('/partials', express.static(path.join(OP_EX_DIR, 'partials'), { maxAge: '1d' }));
+opExcellenceRouter.use('/modules', express.static(path.join(OP_EX_DIR, 'modules'), { maxAge: '1d' }));
 opExcellenceRouter.use(express.static(OP_EX_DIR, { maxAge: 0 }));

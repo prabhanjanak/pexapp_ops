@@ -1,0 +1,373 @@
+    <section id="sec-backend6y" class="hidden space-y-6">
+      <!-- Clean Header Banner -->
+      <div class="bg-sank-navy text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-indigo-500/25 text-indigo-200 border border-indigo-400/40 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Super Admin &bull; Excel &amp; CSV Sync</span>
+          <h2 class="text-xl font-black mt-1.5 tracking-tight">Bulk Data Upload &amp; Historical Baseline Center</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Simple Excel workflow: upload <strong>this month&#39;s 14-unit sheet</strong> for regular monthly updates, or update all 5 rolling years (<code>FY22-23</code> to <code>FY26-27</code>, auto-advances to <code>FY27-28</code> in Apr 2027) in one file.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5">
+            <span class="text-[10px] text-slate-400 font-bold uppercase mr-2">Dataset:</span>
+            <select id="b6y-data-mode" onchange="syncB6YDataModeSelectors(this.value)" class="bg-transparent text-xs font-extrabold text-teal-300 focus:outline-none cursor-pointer">
+              <option value="ACTUAL" class="text-slate-900">Actuals</option>
+              <option value="BUDGET" class="text-slate-900">Budget (Target)</option>
+            </select>
+          </div>
+          <div class="flex items-center bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-1.5">
+            <span class="text-[10px] text-slate-400 font-bold uppercase mr-2">Target Month:</span>
+            <select id="b6y-upload-month" onchange="syncB6YMonthSelectors(this.value)" class="bg-transparent text-xs font-extrabold text-orange-300 focus:outline-none cursor-pointer"></select>
+          </div>
+          <button onclick="downloadSimpleMonthlyExcel()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-file-excel"></i> Download Monthly Sheet
+          </button>
+          <button onclick="downloadAllMonthsMasterExcel()" class="bg-teal-600 hover:bg-teal-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5" title="Download 1 unified safe Master Excel (.xlsx) with ALL Actuals + Budgets across all units, 12 months, and 5 rolling years">
+            <i class="fa-solid fa-layer-group"></i> Master Backup (Actuals + Budget)
+          </button>
+          <button onclick="downloadSingleSheetTemplateExcel()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5" title="Download 1 simple single-sheet Excel (Unit x Month x Actual/Budget, 10 editable KPIs only) for fast monthly updates &amp; Google Sheet sync">
+            <i class="fa-solid fa-file-lines"></i> Single-Sheet Sync File
+          </button>
+          <button id="b6y-export-qual-btn" onclick="openQualitativeExportModal()" class="bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5" title="Export What Went Well, What Went Wrong (Setbacks), and Previous/Next Action Plans with Month/Range/YTD/Unit filters">
+            <i class="fa-solid fa-clipboard-list"></i> Export Qualitative &amp; Actions
+          </button>
+          <button onclick="download6YearTemplateCSV()" class="bg-white text-slate-900 hover:bg-slate-100 text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-table"></i> 5-Year Template
+          </button>
+          <button type="button" onclick="clearAllReportsStartFresh()" title="Clear all uploaded &amp; sample metric data to start with a blank slate" class="bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shadow-xs flex items-center gap-1.5">
+            <i class="fa-solid fa-trash-can"></i> Clear All Data
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. Drag & Drop / Excel Auto-Detect Upload -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-indigo-600">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">1. Bulk Upload (All Months, Multi-Sheet .xlsx / .csv / Copy-Paste)</h3>
+            <p class="text-xs text-slate-500">Drop a multi-sheet or single-sheet Excel/CSV covering <strong>all 12 months &amp; 5 rolling years at once</strong>. Leave blank or <code>-</code> for years before a new unit started.</p>
+          </div>
+        </div>
+
+        <!-- Drag & Drop Zone + Paste -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <label id="b6y-dropzone"
+            ondragover="event.preventDefault();this.classList.add('border-indigo-500','bg-indigo-50/70')"
+            ondragleave="this.classList.remove('border-indigo-500','bg-indigo-50/70')"
+            ondrop="handle6YearDrop(event)"
+            class="lg:col-span-5 border-2 border-dashed border-slate-300 hover:border-indigo-500 bg-slate-50 hover:bg-indigo-50/40 rounded-2xl p-6 flex flex-col items-center justify-center text-center cursor-pointer transition">
+            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center text-xl mb-2.5">
+              <i class="fa-solid fa-cloud-arrow-up"></i>
+            </div>
+            <div class="text-sm font-extrabold text-slate-900">Click or Drag &amp; Drop Excel / CSV File</div>
+            <div class="text-[11px] text-slate-500 mt-1">Supports <strong>.xlsx, .xls, .csv</strong> (auto-previews immediately)</div>
+            <input type="file" accept=".xlsx,.xls,.csv,.txt,.json" onchange="handle6YearFileUpload(event)" class="hidden">
+          </label>
+
+          <div class="lg:col-span-7 flex flex-col justify-between bg-slate-50 border border-slate-200 rounded-2xl p-4">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-xs font-extrabold text-slate-700">Or Copy from Excel &amp; Paste Here (`Ctrl+V`)</span>
+              <span class="text-[10px] font-bold text-indigo-600">Auto-previews on paste</span>
+            </div>
+            <textarea id="b6y-paste-input" rows="4" oninput="autoParse6YearPaste(this.value)" placeholder="Highlight your Excel rows (14 units for Monthly Upload, or 5-Year rows) and press Ctrl+V here..." class="w-full flex-1 bg-white border border-slate-300 rounded-xl p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400"></textarea>
+            <div class="flex items-center justify-between gap-2 mt-2">
+              <span class="text-[10px] text-slate-500">Accepts Unit Code (e.g. <code>CBE</code>) or Unit Name (e.g. <code>SEH-COIMBATORE</code>).</span>
+              <button type="button" onclick="parseAnyBulkData(document.getElementById('b6y-paste-input').value, 'Pasted Excel Data')" class="text-[11px] font-bold text-indigo-700 hover:underline">Re-scan Text</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Preview Panel -->
+        <div id="b6y-preview-wrap" class="hidden mt-5 pt-4 border-t border-slate-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border border-emerald-200 rounded-xl p-3">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs"><i class="fa-solid fa-check"></i></span>
+              <div class="text-xs font-extrabold text-emerald-950" id="b6y-preview-summary">0 rows ready</div>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" onclick="clear6YearPreview()" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold px-3 py-1.5 rounded-xl">Cancel</button>
+              <button type="button" onclick="commit6YearUpload()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-1.5 rounded-xl shadow-xs">Confirm &amp; Update All Dashboards</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto max-h-60 border border-slate-200 rounded-xl">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead id="b6y-preview-thead">
+                <tr class="bg-slate-100 text-slate-600 uppercase text-[10px]">
+                  <th class="p-2">Unit</th>
+                  <th class="p-2">Month</th>
+                  <th class="p-2">Type</th>
+                  <th class="p-2">Metric</th>
+                  <th class="p-2 text-right">FY22-23</th>
+                  <th class="p-2 text-right">FY23-24</th>
+                  <th class="p-2 text-right">FY24-25</th>
+                  <th class="p-2 text-right">FY25-26</th>
+                  <th class="p-2 text-right text-orange-700">FY26-27 (Current)</th>
+                </tr>
+              </thead>
+              <tbody id="b6y-preview-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Live Linked Spreadsheet & Auto-Sync -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-teal-600">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900 flex flex-wrap items-center gap-2">
+              <span>2. Live Spreadsheet Link &amp; Automatic Sync</span>
+              <span id="b6y-live-sync-pill" class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600">Not Linked</span>
+              <span id="b6y-lock-badge" class="hidden text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 items-center gap-1"><i class="fa-solid fa-lock"></i> Locked by Super Admin</span>
+            </h3>
+            <p class="text-xs text-slate-500">Link a local / OneDrive Excel workbook or a Google Sheet CSV URL &mdash; any edits saved there automatically sync across dashboards.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label title="When enabled, each Live Sync replaces cached/sample values so the dashboard matches ONLY what is currently in your linked spreadsheet." class="inline-flex items-center gap-2 bg-indigo-50 border border-indigo-200 rounded-xl px-3 py-1.5 text-xs font-extrabold text-indigo-900 cursor-pointer select-none">
+              <input id="b6y-live-mirror-toggle" type="checkbox" checked onchange="toggleLiveSheetMirrorMode(this.checked)" class="rounded text-indigo-600">
+              <span>Exact Mirror (Clear Stale Cache)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-xl px-3 py-1.5 text-xs font-extrabold text-teal-900 cursor-pointer select-none">
+              <input id="b6y-autosync-toggle" type="checkbox" onchange="toggleLiveSheetAutoSync(this.checked)" class="rounded text-teal-600">
+              <span>Auto-Sync Every 20s</span>
+            </label>
+            <button id="b6y-lock-sheet-btn" type="button" onclick="toggleLinkedSheetLock()" class="hidden inline-flex items-center gap-1.5 border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 rounded-xl px-3 py-1.5 text-xs font-extrabold transition">
+              <i class="fa-solid fa-lock-open"></i><span>Lock Sheet Link</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="text-xs font-extrabold text-slate-900"><i class="fa-solid fa-folder-open text-teal-700 mr-1.5"></i>Local / OneDrive Synced Excel File (.xlsx / .csv)</div>
+              <span id="b6y-local-file-lbl" class="text-[10.5px] font-bold text-slate-500 truncate max-w-[180px]">No file linked</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Pick your master Excel file once. Whenever you press Ctrl+S in Excel, click Sync Now or keep Auto-Sync enabled.</p>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="b6y-link-file-btn" type="button" onclick="linkLocalSpreadsheetFile()" class="bg-[#0F4C5C] hover:bg-[#0B3B48] text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition disabled:opacity-45 disabled:cursor-not-allowed">Link Excel File</button>
+              <button type="button" onclick="syncLinkedSpreadsheetNow(true)" class="bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold px-3.5 py-2 rounded-xl transition"><i class="fa-solid fa-arrows-rotate mr-1"></i>Sync Now</button>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="text-xs font-extrabold text-slate-900"><i class="fa-solid fa-link text-indigo-700 mr-1.5"></i>Google Sheets / Published Spreadsheet URL</div>
+            <p class="text-[11px] text-slate-500">Paste a Google Sheet link (<code>Anyone with link can view</code> or published CSV URL). All tabs/rows update cleanly on sync.</p>
+            <div class="flex items-center gap-2">
+              <input id="b6y-cloud-url" type="url" placeholder="https://docs.google.com/spreadsheets/d/... or .csv / .xlsx URL" class="flex-1 bg-white border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-300 read-only:bg-slate-100 read-only:text-slate-500">
+              <button id="b6y-save-url-btn" type="button" onclick="saveAndSyncCloudSheetUrl()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl transition shrink-0 disabled:opacity-45 disabled:cursor-not-allowed">Save &amp; Sync</button>
+            </div>
+          </div>
+        </div>
+        <div id="b6y-live-sync-status" class="text-[11px] font-semibold text-slate-500 mt-3"></div>
+      </div>
+
+      <!-- 3. Normal Monthly & Historical Direct Editor -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">3. Direct Unit Editor (Normal Monthly Mode)</h3>
+            <p class="text-xs text-slate-500">Past 4 years stay safely locked for regular monthly entry. Unlock historical columns only if revising prior years. <span class="font-bold text-amber-700">Financial inputs are in fixed Actual ₹ format.</span></p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="inline-flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] font-bold text-slate-700 cursor-pointer select-none">
+              <input id="b6y-unlock-history" type="checkbox" onchange="renderBackend6YearGrid()" class="rounded text-orange-500">
+              <span>Unlock Past 4 Years</span>
+            </label>
+            <select id="b6y-grid-mode" onchange="syncB6YDataModeSelectors(this.value)" class="bg-teal-50 border border-teal-300 text-teal-900 rounded-xl px-3 py-2 text-xs font-extrabold">
+              <option value="ACTUAL">Mode: Actuals</option>
+              <option value="BUDGET">Mode: Budget Targets</option>
+            </select>
+            <select id="b6y-unit" onchange="renderBackend6YearGrid()" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold"></select>
+            <select id="b6y-month" onchange="syncB6YMonthSelectors(this.value)" class="bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold"></select>
+            <button type="button" onclick="saveBackend6YearGrid()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2 rounded-xl transition shadow-sm">Save Unit Data</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="b6y-grid-thead">
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-2.5">Metric (Volume &amp; Financial)</th>
+                <th class="p-2.5 text-right">FY22-23</th>
+                <th class="p-2.5 text-right">FY23-24</th>
+                <th class="p-2.5 text-right">FY24-25</th>
+                <th class="p-2.5 text-right">FY25-26</th>
+                <th class="p-2.5 text-right text-orange-700 bg-orange-50">FY26-27 (This Month)</th>
+              </tr>
+            </thead>
+            <tbody id="b6y-grid-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION J: DATA DISCUSSIONS ================= -->
+    <section id="sec-discussions" class="hidden space-y-6">
+      <div class="bg-sank-navy text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+        <div>
+          <span class="bg-teal-500/20 text-teal-200 border border-teal-400/40 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">Leadership &bull; EC &bull; Unit Heads</span>
+          <h2 class="text-xl font-black mt-1.5 tracking-tight">Data Discussions</h2>
+          <p class="text-xs text-slate-300 mt-0.5">Collaborate on flagged unit metrics, corrections, and review verifications across Units &amp; Leadership.</p>
+        </div>
+        <button id="btn-new-discussion" type="button" onclick="openDataFlagModal('GENERAL', true)" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow flex items-center gap-2 shrink-0">
+          <i class="fa-solid fa-plus"></i>
+          <span>New Discussion / Flag</span>
+        </button>
+      </div>
+
+      <!-- Filter Strip -->
+      <div class="slide-card p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="setDiscussionStatusFilter('ALL')" id="disc-flt-ALL" class="px-3 py-1.5 rounded-xl text-xs font-extrabold bg-sank-navy text-white transition">All Topics (<span id="disc-cnt-all">0</span>)</button>
+          <button type="button" onclick="setDiscussionStatusFilter('Open')" id="disc-flt-Open" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Open (<span id="disc-cnt-open">0</span>)</button>
+          <button type="button" onclick="setDiscussionStatusFilter('Pending')" id="disc-flt-Pending" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">Pending (<span id="disc-cnt-pending">0</span>)</button>
+          <button type="button" onclick="setDiscussionStatusFilter('Marked for Review')" id="disc-flt-review" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-purple-50 text-purple-800 border border-purple-200 hover:bg-purple-100 transition">Marked for Review (<span id="disc-cnt-review">0</span>)</button>
+          <button type="button" onclick="setDiscussionStatusFilter('Closed')" id="disc-flt-Closed" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">Closed (<span id="disc-cnt-closed">0</span>)</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="disc-unit-filter" onchange="renderDiscussionsSpace()" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-slate-700"></select>
+          <input id="disc-search" type="text" oninput="renderDiscussionsSpace()" placeholder="Search metric, unit, or comment..." class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-medium w-56 focus:outline-none focus:ring-2 focus:ring-teal-200">
+        </div>
+      </div>
+
+      <!-- Discussion Threads Container -->
+      <div id="disc-threads-list" class="space-y-4"></div>
+    </section>
+
+    <!-- ================= SECTION K: BHARATH BALASUBRAMANIAM EXECUTIVE PLANNER & DAILY REMINDERS ================= -->
+    <section id="sec-bharath_planner" class="hidden space-y-5">
+      <div id="bharath-planner-root" class="space-y-5"></div>
+
+      <!-- Bharath Task / Subtasks Modal -->
+      <div id="bharath-task-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('bharath-task-modal')">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden">
+          <div class="bg-sank-navy text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+            <div>
+              <h3 id="btask-modal-title" class="text-sm sm:text-base font-black">New To-Do / Executive Action</h3>
+              <p class="text-[11px] text-slate-300">Timeline, Subtasks &amp; Reminder schedule &mdash; Sankara Operational Excellence</p>
+            </div>
+            <button type="button" onclick="closeModal('bharath-task-modal')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <form onsubmit="saveBharathTaskForm(event)" class="p-5 overflow-y-auto space-y-4">
+            <input type="hidden" id="btask-id">
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Task Title *</label>
+              <input id="btask-title" type="text" required placeholder="e.g. Monthly Unit Review Follow-up with Coimbatore &amp; Bangalore" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Planner Bucket</label>
+                <select id="btask-bucket" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white">
+                  <option value="Today's Focus">Today's Focus</option>
+                  <option value="Hospital Reviews">Hospital Reviews</option>
+                  <option value="Leadership &amp; Strategy">Leadership &amp; Strategy</option>
+                  <option value="Admin &amp; Finance">Admin &amp; Finance</option>
+                  <option value="Personal / Follow-ups">Personal / Follow-ups</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Status</label>
+                <select id="btask-status" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white">
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Waiting / Blocked">Waiting / Blocked</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Priority</label>
+                <select id="btask-priority" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white">
+                  <option value="Urgent">Urgent</option>
+                  <option value="High">High</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Low">Low</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Start Date</label>
+                <input id="btask-start" type="date" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Due Date *</label>
+                <input id="btask-due" type="date" required class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Reminder Time</label>
+                <input id="btask-time" type="time" value="09:30" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800">
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Repeat</label>
+                <select id="btask-repeat" class="w-full border border-slate-300 rounded-xl px-2.5 py-2 text-xs font-bold text-slate-800 bg-white">
+                  <option value="None">One-Time</option>
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Monthly">Monthly</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Hospital Unit Link</label>
+                <select id="btask-unit" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white"></select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Reminder Channel Tag</label>
+                <select id="btask-channel" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-bold text-slate-800 bg-white">
+                  <option value="All">All (WhatsApp / Telegram / Email)</option>
+                  <option value="WhatsApp">WhatsApp Priority</option>
+                  <option value="Telegram">Telegram Priority</option>
+                  <option value="Email">Email Priority</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-extrabold uppercase text-slate-500 mb-1">Notes / Action Details</label>
+              <textarea id="btask-notes" rows="2" placeholder="Key context, owner follow-up notes, agenda points..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-medium text-slate-800"></textarea>
+            </div>
+            <div class="border border-slate-200 rounded-2xl p-3 bg-slate-50/70 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-extrabold uppercase text-slate-700"><i class="fa-solid fa-list-ul text-teal-600 mr-1"></i> Subtasks Checklist</span>
+                <button type="button" onclick="addBharathModalSubtaskRow()" class="text-[11px] font-bold text-teal-700 hover:underline">+ Add Subtask</button>
+              </div>
+              <div id="btask-subtasks-list" class="space-y-2"></div>
+            </div>
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+              <button type="button" onclick="closeModal('bharath-task-modal')" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Cancel</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-[#0F4C5C] hover:bg-[#0b3a46] text-xs font-extrabold text-white shadow">Save Task</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Daily Reminder & Multi-Channel Message Digest Modal (WhatsApp / Telegram / Email) -->
+      <div id="bharath-digest-modal" class="modal-backdrop" onclick="if(event.target===this) closeModal('bharath-digest-modal')">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col border border-slate-200 overflow-hidden">
+          <div class="bg-sank-navy text-white px-5 py-3.5 flex items-center justify-between gap-3 shrink-0">
+            <div>
+              <h3 class="text-sm sm:text-base font-black">Daily Pending Action Plan &amp; Reminder Message</h3>
+              <p class="text-[11px] text-slate-300">Ready-to-send Sankara Operational Excellence digest via WhatsApp, Telegram, or Email</p>
+            </div>
+            <button type="button" onclick="closeModal('bharath-digest-modal')" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+          <div class="p-5 overflow-y-auto space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="inline-flex items-center bg-slate-100 rounded-xl p-1 text-xs font-bold gap-1">
+                <button type="button" id="bdigest-tab-whatsapp" onclick="switchBharathDigestChannel('whatsapp')" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white transition"><i class="fa-brands fa-whatsapp mr-1"></i>WhatsApp</button>
+                <button type="button" id="bdigest-tab-telegram" onclick="switchBharathDigestChannel('telegram')" class="px-3 py-1.5 rounded-lg text-slate-700 hover:bg-white transition"><i class="fa-brands fa-telegram mr-1"></i>Telegram</button>
+                <button type="button" id="bdigest-tab-email" onclick="switchBharathDigestChannel('email')" class="px-3 py-1.5 rounded-lg text-slate-700 hover:bg-white transition"><i class="fa-solid fa-envelope mr-1"></i>Email</button>
+              </div>
+              <button type="button" onclick="enableBharathBrowserReminders()" class="text-[11px] font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-xl transition"><i class="fa-solid fa-bell mr-1"></i>Enable Alert Popup</button>
+            </div>
+            <textarea id="bdigest-preview-text" rows="12" class="w-full border border-slate-300 rounded-2xl p-3.5 text-xs font-mono text-slate-800 bg-slate-50 leading-relaxed focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span class="text-[11px] text-slate-500">Generated dynamically from Overdue, Today's Action Plan &amp; In-Progress subtasks.</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="copyBharathDigestMessage()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition"><i class="fa-regular fa-copy mr-1"></i>Copy Text</button>
+                <a id="bdigest-direct-send-link" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold transition inline-flex items-center gap-1.5"><i class="fa-solid fa-paper-plane"></i><span>Open &amp; Send</span></a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>

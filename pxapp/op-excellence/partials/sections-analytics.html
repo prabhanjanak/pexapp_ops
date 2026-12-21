@@ -1,0 +1,726 @@
+    <!-- ================= SECTION A: NETWORK OVERVIEW ================= -->
+    <section id="sec-network" class="hidden space-y-6">
+      <div id="net-kpi-cards"></div>
+      <div id="net-kpi-analytics-panel" class="hidden slide-card p-4 sm:p-5 border-t-4 border-t-[#0F4C5C] space-y-4"></div>
+
+      <div class="slide-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">All-Unit Monthly Performance Matrix (<span class="month-lbl">Oct 2026</span>)</h3>
+            <p class="text-xs text-slate-500">Click any unit row to open its full 6-Slide President Review Deck</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span id="net-reporting-pill" title="Monthly Reporting: Units Entered" class="inline-flex items-center gap-1.5 bg-teal-50 text-teal-800 border border-teal-200 px-2.5 py-1 rounded-full">
+              <i class="fa-solid fa-file-circle-check text-teal-600"></i>
+              <span><strong id="net-sub-cnt" class="font-black">0 / 0</strong> <span class="font-semibold">Units Entered</span></span>
+            </span>
+            <span class="hidden sm:inline-block w-px h-4 bg-slate-200 mx-0.5" aria-hidden="true"></span>
+            <button type="button" id="net-pill-on" onclick="toggleNetworkStatusFilter('On Track')" title="Click to filter On Track units" class="badge-on px-2.5 py-1 rounded-full transition hover:opacity-90 cursor-pointer">On Track (<span id="net-cnt-on" class="font-black">0</span>)</button>
+            <button type="button" id="net-pill-risk" onclick="toggleNetworkStatusFilter('Watchlist')" title="Click to filter Watchlist units" class="badge-risk px-2.5 py-1 rounded-full transition hover:opacity-90 cursor-pointer">Watchlist (<span id="net-cnt-risk" class="font-black">0</span>)</button>
+            <button type="button" id="net-pill-crit" onclick="toggleNetworkStatusFilter('Critical')" title="Click to filter Critical units" class="badge-crit px-2.5 py-1 rounded-full transition hover:opacity-90 cursor-pointer">Critical (<span id="net-cnt-crit" class="font-black">0</span>)</button>
+            <span class="hidden sm:inline-block w-px h-4 bg-slate-200 mx-0.5" aria-hidden="true"></span>
+            <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-[10px] font-bold">
+              <button type="button" id="net-cmp-both-btn" onclick="setNetworkCompareMode('BOTH')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">Both (Budget &amp; PY)</button>
+              <button type="button" id="net-cmp-budget-btn" onclick="setNetworkCompareMode('BUDGET')" class="px-2 py-0.5 rounded-md bg-[#0F4C5C] text-white transition">vs Budget (% Ach.)</button>
+              <button type="button" id="net-cmp-py-btn" onclick="setNetworkCompareMode('PY')" class="px-2 py-0.5 rounded-md text-slate-600 hover:text-slate-900 transition">vs PY (YoY %)</button>
+            </div>
+            <button type="button" onclick="openForecastForSection('ALL')" title="Project future performance for Network" class="fc-access-btn inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-full text-[10.5px] font-extrabold transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Project Forecast
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr id="net-thead-row" class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3 rounded-tl-lg">Unit</th>
+                <th class="p-3 text-right">Paying OP</th>
+                <th class="p-3 text-right">New OP</th>
+                <th class="p-3 text-right">Paying IP</th>
+                <th class="p-3 text-right">Non-Paying (GoV)</th>
+                <th class="p-3 text-right">Camps</th>
+                <th class="p-3 text-right">Prod/Camp</th>
+                <th class="p-3 text-right">OP Rev (&#8377;L)</th>
+                <th class="p-3 text-right">IP Rev (&#8377;L)</th>
+                <th class="p-3 text-right">Pharm (&#8377;L)</th>
+                <th class="p-3 text-right">Optical (&#8377;L)</th>
+                <th class="p-3 text-center">Status</th>
+                <th class="p-3 text-right rounded-tr-lg">Updated</th>
+              </tr>
+            </thead>
+            <tbody id="net-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION A2: ALL-KPI MONTH-ON-MONTH & UNIT DASHBOARD ================= -->
+    <section id="sec-kpi" class="hidden space-y-6">
+      <!-- Unit Head 9-KPI Cards & Unit KPI All-Year Analytics (Unit Heads only) -->
+      <div id="kpi-uh-cards" class="hidden"></div>
+      <div id="kpi-uh-analytics-panel" class="hidden slide-card p-4 sm:p-5 border-t-4 border-t-[#0F4C5C] space-y-4"></div>
+
+      <!-- Panel 1: KPI Pill Selector + Month-on-Month Chart -->
+      <div class="slide-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-teal-600 shrink-0"></span>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">All-KPI Month-on-Month Dashboard</h3>
+            </div>
+            <p id="kpi-mom-subtitle" class="text-xs text-slate-500 mt-0.5 ml-3">Month-on-Month trend &amp; prior-year comparison across all tracked KPIs</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div id="kpi-scope-badges" class="flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+            <button type="button" id="kpi-proj-toggle-btn" onclick="toggleKpiMomProjection()" title="Show 4-5 Year Trend Projection for upcoming months &amp; FY on this chart" class="inline-flex items-center gap-1 bg-white hover:bg-indigo-50 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition">
+              <i class="fa-solid fa-chart-line text-indigo-600"></i> <span>Show Projection</span>
+            </button>
+            <button type="button" id="kpi-open-forecast-btn" onclick="openForecastForSection(null, selectedKpiDashboardMetric)" title="Open Full Projection Studio (ETS / SARIMA / SARIMAX)" class="fc-access-btn inline-flex items-center gap-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 px-2.5 py-1 rounded-full text-[11px] font-extrabold transition">
+              <i class="fa-solid fa-wand-magic-sparkles text-indigo-600"></i> Project Forecast
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontal KPI Line Selector Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-slate-100" id="kpi-line-pills"></div>
+
+        <!-- Chart Panel -->
+        <div id="kpi-mom-chart-card" class="rounded-2xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div id="kpi-chart-title" class="text-xs sm:text-sm font-extrabold text-slate-800">--</div>
+              <div id="kpi-chart-legend" class="text-[11px] text-slate-500 mt-0.5"></div>
+            </div>
+            <div id="kpi-chart-stats" class="flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+          </div>
+          <div class="h-64 sm:h-72 xl:h-80">
+            <canvas id="kpiMomChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel 2: Month-wise All-KPI Matrix Table -->
+      <div class="slide-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-sank-navy shrink-0"></span>
+              <h3 id="kpi-table-heading" class="text-sm sm:text-base font-extrabold text-slate-900">Month-wise KPI Breakdown</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5 ml-3">Click any KPI row to switch the Month-on-Month graph above &bull; Scroll horizontally across months &amp; period total</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="kpi-mom-toggle-yoy" onclick="toggleKpiMomShowYoy()" class="text-[11px] font-bold bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full transition">Show YoY %</button>
+            <span id="kpi-table-unit-note" class="text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1 rounded-full"></span>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="kpi-mom-thead"></thead>
+            <tbody id="kpi-mom-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Panel 3B: Unit Decision Studio (Visual Analytics for Unit Heads & Single-Unit Users) -->
+      <div id="kpi-decision-studio" class="hidden space-y-5"></div>
+
+      <!-- Panel 3: Unit-Wise All-KPI Dashboard (Network Roles Only; strictly hidden for Unit Heads) -->
+      <div id="kpi-unit-panel" class="hidden slide-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-orange-500 shrink-0"></span>
+              <h3 id="kpi-unit-heading" class="text-sm sm:text-base font-extrabold text-slate-900">All-Unit KPI Comparison</h3>
+            </div>
+            <p id="kpi-unit-subtitle" class="text-[11px] text-slate-500 mt-0.5 ml-3">Click any hospital row below to inspect its unit-level Month-on-Month graph &amp; monthly table</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="kpi-reset-consolidated-btn" onclick="switchUnit('ALL')" class="hidden text-[11px] font-bold bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 px-3 py-1.5 rounded-xl transition">
+              <i class="fa-solid fa-layer-group mr-1"></i>Back to All Hospitals Consolidated
+            </button>
+          </div>
+        </div>
+
+        <!-- Compact KPI Quick-Switch Buttons for Unit Comparison -->
+        <div class="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-100" id="kpi-unit-line-pills"></div>
+
+        <div id="kpi-unit-chart-card" class="rounded-2xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span id="kpi-unit-bar-title" class="text-xs font-extrabold text-slate-800">Unit-wise Comparison</span>
+            <span id="kpi-unit-bar-subtitle" class="text-[11px] font-semibold text-slate-500">Orange: Budget &bull; Teal: Actual</span>
+          </div>
+          <div class="h-60 sm:h-64">
+            <canvas id="kpiUnitBarChart"></canvas>
+          </div>
+        </div>
+
+        <!-- All-Unit KPI Matrix Table Controls (Status Filter + Budget/PY Sub-Metric Toggle) -->
+        <div class="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5" id="kpi-unit-status-pills"></div>
+          <div class="inline-flex flex-wrap items-center bg-slate-100 border border-slate-200 rounded-xl p-0.5 text-[11px] font-bold">
+            <button type="button" id="kpi-cmp-both-btn" onclick="setKpiUnitCompareMode('BOTH')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Both (Budget &amp; PY)</button>
+            <button type="button" id="kpi-cmp-budget-btn" onclick="setKpiUnitCompareMode('BUDGET')" class="px-2.5 py-1 rounded-lg bg-[#0F4C5C] text-white transition">vs Budget (% Ach.)</button>
+            <button type="button" id="kpi-cmp-py-btn" onclick="setKpiUnitCompareMode('PY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">vs PY (YoY %)</button>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="kpi-unit-thead"></thead>
+            <tbody id="kpi-unit-tbody" class="divide-y divide-slate-100"></tbody>
+            <tfoot id="kpi-unit-tfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION A2B: PERFORMANCE FORECAST & PROJECTION VS ACTUAL ================= -->
+    <section id="sec-forecast" class="hidden space-y-6">
+      <!-- Executive Header & Controls -->
+      <div class="slide-card p-4 sm:p-5 border-t-4 border-t-indigo-600 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-indigo-600 shrink-0"></span>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">Performance Projection &amp; Budget Outlook Studio</h3>
+              <span id="fc-trained-badge" class="text-[10px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-0.5 rounded-full">Trained on Closed Months</span>
+              <span class="text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-shield-halved mr-1"></i>Super Admin Controlled</span>
+            </div>
+            <p id="fc-subtitle" class="text-xs text-slate-500 mt-1 ml-3">Multi-model seasonal forecasting (ETS Damped, SARIMA, SARIMAX) calibrated for Indian weather, festive/wedding cycles &amp; unit setbacks</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Model Selector -->
+            <select id="fc-model-select" onchange="renderForecastDashboard()" title="Select Forecasting Model" class="bg-white border border-indigo-200 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-indigo-900">
+              <option value="ETS">MODEL: ETS Damped Trend (Holt-Winters)</option>
+              <option value="SARIMA">MODEL: SARIMA (Seasonal ARIMA)</option>
+              <option value="SARIMAX">MODEL: SARIMAX (Setback + Weather/Festive)</option>
+            </select>
+            <!-- Baseline Cutoff Month Selector -->
+            <select id="fc-base-month" onchange="renderForecastDashboard()" title="Project forward from selected closed month" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700">
+              <option value="LATEST">Baseline: Latest Closed Month</option>
+            </select>
+            <!-- Horizon Selector -->
+            <div class="inline-flex flex-wrap bg-slate-100 border border-slate-200 rounded-xl p-0.5 text-[11px] font-bold">
+              <button type="button" id="fc-hor-MONTH" onclick="setForecastHorizon('MONTH')" class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white transition">Next Month</button>
+              <button type="button" id="fc-hor-QUARTER" onclick="setForecastHorizon('QUARTER')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Next Quarter</button>
+              <button type="button" id="fc-hor-HY" onclick="setForecastHorizon('HY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Next HY</button>
+              <button type="button" id="fc-hor-THIS_FY" onclick="setForecastHorizon('THIS_FY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">This FY</button>
+              <button type="button" id="fc-hor-FY" onclick="setForecastHorizon('FY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Next FY</button>
+              <button type="button" id="fc-hor-NEXT2_FY" onclick="setForecastHorizon('NEXT2_FY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Next-to-Next FY</button>
+            </div>
+            <!-- Scenario Selector -->
+            <select id="fc-scenario-select" onchange="renderForecastDashboard()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700">
+              <option value="BASE">Base Projection (Expected)</option>
+              <option value="CONSERVATIVE">Conservative (&minus;1&sigma; Band)</option>
+              <option value="STRETCH">Stretch (+1&sigma; Band)</option>
+            </select>
+            <!-- Multi-Unit Selector (Super Admin Controlled) -->
+            <div id="fc-multi-unit-wrap" class="relative hidden">
+              <button type="button" id="fc-multi-unit-btn" onclick="toggleFcMultiUnitPopover()" class="bg-white border border-indigo-200 hover:border-indigo-400 rounded-xl px-2.5 py-1.5 text-[11px] font-extrabold text-indigo-900 inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-hospital"></i>
+                <span id="fc-multi-unit-lbl">Units: All</span>
+                <i class="fa-solid fa-chevron-down text-[9px] text-slate-400"></i>
+              </button>
+              <div id="fc-multi-unit-popover" class="hidden absolute right-0 mt-1.5 w-72 bg-white border border-slate-200 rounded-2xl shadow-xl z-40 p-3 space-y-2">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span class="text-[11px] font-extrabold text-slate-800 uppercase tracking-wider">Select Units for Projection</span>
+                  <div class="flex gap-1.5 text-[10px] font-bold">
+                    <button type="button" onclick="selectAllFcMultiUnits(true)" class="text-indigo-600 hover:underline">All</button>
+                    <span class="text-slate-300">|</span>
+                    <button type="button" onclick="selectAllFcMultiUnits(false)" class="text-slate-500 hover:underline">Clear</button>
+                  </div>
+                </div>
+                <div id="fc-multi-unit-list" class="max-h-52 overflow-y-auto space-y-1 text-xs"></div>
+                <div class="pt-2 border-t border-slate-100 flex justify-end gap-2">
+                  <button type="button" onclick="toggleFcMultiUnitPopover(false)" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-[11px] font-bold">Close</button>
+                  <button type="button" onclick="applyFcMultiUnitSelection()" class="px-3 py-1 rounded-lg bg-indigo-600 text-white text-[11px] font-extrabold">Apply</button>
+                </div>
+              </div>
+            </div>
+            <!-- Alumni Surgeries Include/Exclude Toggle -->
+            <button type="button" id="fc-alumni-toggle-btn" onclick="toggleForecastAlumniInclude()" class="hidden px-2.5 py-1.5 rounded-xl border text-[11px] font-extrabold transition inline-flex items-center gap-1.5 bg-teal-600 text-white border-teal-600" title="Include or Exclude Alumni Surgeries in All-Hospitals Projection">
+              <i class="fa-solid fa-people-group"></i>
+              <span>Alumni: ON</span>
+            </button>
+            <!-- Save / Freeze Snapshot Button -->
+            <button type="button" onclick="saveForecastSnapshot()" class="bg-[#0F4C5C] hover:bg-teal-900 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5">
+              <i class="fa-solid fa-lock"></i> Lock &amp; Save Snapshot
+            </button>
+          </div>
+        </div>
+
+        <!-- Model Note & Whole-Number Guarantee Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px]">
+          <span id="fc-model-note" class="text-slate-700 font-semibold">ETS Damped Trend (Holt-Winters): Triple exponential smoothing with trend damping to prevent runaway compounding.</span>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <span id="fc-criteria-rule-pill" class="text-[10.5px] font-bold bg-white text-slate-700 border border-slate-200 px-2.5 py-0.5 rounded-lg">Budget Ach.: <strong class="text-emerald-700">&gt;90% On Track</strong> &bull; <strong class="text-amber-700">70&ndash;90% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;70% Critical</strong> <span class="text-slate-300 mx-1">|</span> YoY: <strong class="text-emerald-700">&gt;0% On Track</strong> &bull; <strong class="text-amber-700">0% to -5% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;-5% Critical</strong></span>
+            <span class="font-extrabold text-emerald-700 shrink-0">Whole-Number Output Enforced</span>
+          </div>
+        </div>
+
+        <!-- KPI Selector Pills -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100" id="fc-kpi-pills"></div>
+
+        <!-- Projection Trend Chart -->
+        <div id="fc-chart-card" class="rounded-2xl border border-slate-200 bg-slate-50/40 p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <div id="fc-chart-title" class="text-xs sm:text-sm font-extrabold text-slate-800">--</div>
+              <div id="fc-chart-legend" class="text-[11px] text-slate-500 mt-0.5">Teal Solid: Historical Actuals &bull; Indigo Dashed: Projected &bull; Shaded: &plusmn;1&sigma; Confidence Band</div>
+            </div>
+            <div id="fc-chart-stats" class="flex flex-wrap items-center gap-2 text-[11px] font-bold"></div>
+          </div>
+          <div class="h-64 sm:h-72">
+            <canvas id="fcProjectionChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- All 13 KPIs Projection Matrix -->
+      <div class="slide-card p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-sank-navy shrink-0"></span>
+              <h3 id="fc-table-heading" class="text-sm sm:text-base font-extrabold text-slate-900">13-KPI Projected Performance Matrix</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5 ml-3">Click any parameter row to inspect its historical &amp; projected trajectory above</p>
+          </div>
+          <button type="button" onclick="exportForecastExcel()" class="text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-1.5 rounded-xl transition">
+            <i class="fa-solid fa-file-excel mr-1"></i> Export Forecast (.xlsx)
+          </button>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="fc-matrix-thead"></thead>
+            <tbody id="fc-matrix-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Locked Snapshot vs. Actual Outcome Tracker -->
+      <div class="slide-card p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="w-1 h-5 rounded-full bg-amber-500 shrink-0"></span>
+              <h3 class="text-sm sm:text-base font-extrabold text-slate-900">Saved Snapshots: Projected vs. Actual Outcome</h3>
+            </div>
+            <p class="text-[11px] text-slate-500 mt-0.5 ml-3">Automatically compares locked projections against actual entries as monthly results close</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="fc-snapshot-select" onchange="renderForecastComparisonTable()" class="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700">
+              <option value="">No saved snapshots yet</option>
+            </select>
+            <button type="button" onclick="deleteSelectedForecastSnapshot()" class="text-[11px] font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 px-2.5 py-1.5 rounded-xl transition" title="Delete Snapshot">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </div>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead id="fc-cmp-thead"></thead>
+            <tbody id="fc-cmp-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION A3: LEADERSHIP FOCUS AREAS (SOOTHING UNIT & BENCHMARK VIEW) ================= -->
+    <section id="sec-focus" class="hidden space-y-5">
+      <!-- Soothing Executive Header & Controls -->
+      <div class="rounded-2xl border border-teal-200/70 bg-gradient-to-br from-[#F4F8F7] via-[#F8FAF9] to-[#FCF9F4] p-5 sm:p-6 shadow-xs space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 text-[10.5px] font-extrabold uppercase tracking-wider text-teal-800 bg-teal-100/70 border border-teal-200/80 px-2.5 py-0.5 rounded-full">
+              <i class="fa-solid fa-compass text-teal-700"></i> Leadership Council &amp; Super Admin
+            </div>
+            <h2 class="text-lg sm:text-xl font-black text-slate-800 tracking-tight" id="focus-heading">Strategic Focus Areas</h2>
+            <p class="text-xs text-slate-600" id="focus-subtitle">Calm unit-by-unit view highlighting parameters needing attention against Budget Targets and Prior Year (PY).</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="focus-criteria-rule-pill" class="text-[10.5px] font-bold bg-white/90 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl">Rule: <strong class="text-emerald-700">&gt;90% On Track</strong> &bull; <strong class="text-amber-700">70&ndash;90% Watchlist</strong> &bull; <strong class="text-rose-700">&lt;70% Critical</strong></span>
+            <span id="focus-period-badge" class="text-[11px] font-bold bg-white/90 text-teal-900 border border-teal-200/80 px-3 py-1.5 rounded-xl shadow-2xs"></span>
+            <button type="button" onclick="openForecastForSection(state.focusUnitScope || 'ALL')" title="Project realistic performance numbers for selected scope" class="fc-access-btn inline-flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-xl text-[11px] font-extrabold shadow-xs transition">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Project Forecast
+            </button>
+          </div>
+        </div>
+
+        <!-- Calm Filter Bar: Unit Selector + Benchmark Basis + Threshold -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-teal-200/50">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 bg-white border border-slate-200/90 rounded-xl px-3 py-1.5 shadow-2xs">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Unit</span>
+              <select id="focus-unit-select" onchange="setFocusAreaUnit(this.value)" class="bg-transparent text-xs font-extrabold text-slate-800 focus:outline-none cursor-pointer pr-1"></select>
+            </div>
+            <div class="inline-flex flex-wrap items-center bg-white border border-slate-200/90 rounded-xl p-0.5 text-[11px] font-bold shadow-2xs">
+              <button type="button" id="focus-basis-both" onclick="setFocusAreaBasis('BOTH')" class="px-2.5 py-1 rounded-lg bg-[#0F4C5C] text-white transition">Both (Budget &amp; PY)</button>
+              <button type="button" id="focus-basis-budget" onclick="setFocusAreaBasis('BUDGET')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">vs Budget</button>
+              <button type="button" id="focus-basis-py" onclick="setFocusAreaBasis('PY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">vs PY</button>
+            </div>
+          </div>
+
+          <div class="inline-flex items-center bg-white border border-slate-200/90 rounded-xl p-0.5 text-[11px] font-bold shadow-2xs">
+            <button type="button" id="focus-thresh-all" onclick="setFocusAreaThreshold('ALL_GAPS')" class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 transition">Watchlist &amp; Critical (&le;90%)</button>
+            <button type="button" id="focus-thresh-priority" onclick="setFocusAreaThreshold('PRIORITY')" class="px-2.5 py-1 rounded-lg text-slate-600 hover:text-slate-900 transition">Critical Only (&lt;70%)</button>
+          </div>
+        </div>
+
+        <!-- Clickable KPI Focus Parameter Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-teal-200/40" id="focus-kpi-pills"></div>
+      </div>
+
+      <!-- Calm 3-Card Summary Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5" id="focus-summary-cards"></div>
+
+      <!-- Status Filter Bar (All / Critical / Watchlist / On Track) -->
+      <div class="flex flex-wrap items-center justify-between gap-2" id="focus-status-bar">
+        <div class="flex flex-wrap items-center gap-1.5" id="focus-status-pills"></div>
+        <span class="text-[11px] text-slate-500" id="focus-view-hint">Click any hospital card to inspect its complete Budget &amp; PY Focus breakdown</span>
+      </div>
+
+      <!-- Dynamic Unit-Wise Priority Scan or Deep Unit Focus Panel -->
+      <div id="focus-content-wrap" class="space-y-4"></div>
+    </section>
+
+    <!-- ================= SECTION B: 6-SLIDE UNIT REVIEW ================= -->
+    <section id="sec-review" class="hidden space-y-6">
+      <!-- Unit Header Banner -->
+      <div class="bg-sank-navy text-white rounded-2xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 shadow-lg">
+        <div class="flex items-center gap-4">
+          <img id="logo-review-banner" src="sankara_logo_white_text.png" alt="Sankara Eye Foundation, India" class="sank-logo h-12 sm:h-14 hidden sm:block w-auto">
+          <div>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 id="rev-unit-title" class="text-xl font-black">SEH-COIMBATORE</h2>
+              <span id="rev-status-badge" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">On Track</span>
+              <span id="rev-submit-badge" class="text-[11px] font-bold bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-0.5 rounded-full">Submitted 02 Nov</span>
+            </div>
+            <p id="rev-unit-sub" class="text-xs text-slate-300 mt-1">Tamil Nadu &bull; Unit Head: Dr. S. Venkatesh &bull; Review Month: October 2026</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap no-print">
+          <button id="btn-flag-data" type="button" onclick="openDataFlagModal()" class="hidden bg-rose-600/90 hover:bg-rose-600 text-white text-xs font-bold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-xs">
+            <i class="fa-solid fa-flag"></i><span>Flag Incorrect Data</span>
+          </button>
+          <button onclick="openSlidesPreviewModal()" class="bg-orange-500 hover:bg-orange-600 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-eye"></i> Preview &amp; Export 7-Slide PPTX
+          </button>
+          <button type="button" onclick="openForecastForSection(state.unitCode)" class="fc-access-btn bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-wand-magic-sparkles"></i> Project Forecast
+          </button>
+          <button onclick="printCurrentUnitDeck()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2.5 rounded-xl transition">
+            <i class="fa-solid fa-print mr-1"></i>Print Deck
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Data Correction Flags Raised by EC Members / Leadership -->
+      <div id="rev-flags-banner" class="hidden space-y-2 no-print"></div>
+
+      <!-- Unit-Wise Clickable 9-KPI Buttons & Deep All-Year Analytics (Unit Heads & Reviewers) -->
+      <div id="rev-kpi-cards" class="no-print"></div>
+      <div id="rev-kpi-analytics-panel" class="hidden slide-card p-4 sm:p-5 border-t-4 border-t-[#0F4C5C] space-y-4 no-print"></div>
+
+      <!-- SLIDE 1: ROLLING ACTION PLAN -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-orange-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 1</span>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Previous Month Action Plan &mdash; Closure Review</h3>
+              <p class="text-xs text-slate-500">Rolling Accountability Loop: Last month&#39;s Slide 6 automatically becomes Slide 1 this month</p>
+            </div>
+          </div>
+          <span id="s1-accountability-pill" class="text-[11px] font-bold text-orange-600 bg-orange-50 border border-orange-200 px-3 py-1 rounded-full">Accountability Gate</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3 w-10">#</th>
+                <th class="p-3">Action Item (From Previous Review)</th>
+                <th class="p-3">Owner</th>
+                <th class="p-3">Target Date</th>
+                <th class="p-3">Closure Status</th>
+                <th class="p-3">Verification Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="s1-prev-actions" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SLIDE 2: VOLUME KPIs -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-sank-navy text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 2</span>
+            <div>
+              <h3 id="s2-heading" class="text-base font-extrabold text-slate-900">Volume KPIs &mdash; Same-Period Historical Trend</h3>
+              <p class="text-xs text-slate-500">Click any table row or button above the graph to inspect its trend independently</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          <div id="vol-table-col" class="lg:col-span-6 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead id="s2-vol-thead">
+                <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider whitespace-nowrap">
+                  <th class="p-2.5">Volume KPI</th>
+                  <th class="p-2.5 text-right">FY22-23</th>
+                  <th class="p-2.5 text-right">FY23-24</th>
+                  <th class="p-2.5 text-right">FY24-25</th>
+                  <th class="p-2.5 text-right">FY25-26</th>
+                  <th class="p-2.5 text-right bg-orange-50 text-orange-700 font-extrabold">FY26-27 (Act)</th>
+                  <th class="p-2.5 text-right">YoY %</th>
+                </tr>
+              </thead>
+              <tbody id="s2-vol-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="vol-chart-col" class="lg:col-span-6 flex flex-col">
+            <div id="vol-focus-pills" class="flex flex-wrap items-center justify-end gap-1 mb-2 no-print"></div>
+            <div id="vol-insight-strip" class="mb-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 flex flex-wrap items-center justify-between gap-2"></div>
+            <div class="h-60 sm:h-64 xl:h-72">
+              <canvas id="volChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 3: FINANCIAL METRICS -->
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-sank-navy text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 3</span>
+            <div>
+              <h3 id="s3-heading" class="text-base font-extrabold text-slate-900">Financial &amp; Realisation Performance</h3>
+              <p class="text-xs text-slate-500">Click any financial row or button above the graph to inspect its trend independently</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
+          <div id="fin-table-col" class="lg:col-span-6 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead id="s3-fin-thead">
+                <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider whitespace-nowrap">
+                  <th class="p-2.5">Financial Metric</th>
+                  <th class="p-2.5 text-right">FY22-23</th>
+                  <th class="p-2.5 text-right">FY23-24</th>
+                  <th class="p-2.5 text-right">FY24-25</th>
+                  <th class="p-2.5 text-right">FY25-26</th>
+                  <th class="p-2.5 text-right bg-orange-50 text-orange-700 font-extrabold">FY26-27 (Act)</th>
+                  <th class="p-2.5 text-right">YoY %</th>
+                </tr>
+              </thead>
+              <tbody id="s3-fin-table" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+          <div id="fin-chart-col" class="lg:col-span-6 flex flex-col">
+            <div id="fin-focus-pills" class="flex flex-wrap items-center justify-end gap-1 mb-2 no-print"></div>
+            <div id="fin-insight-strip" class="mb-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] font-semibold text-slate-700 flex flex-wrap items-center justify-between gap-2"></div>
+            <div class="h-60 sm:h-64 xl:h-72">
+              <canvas id="finChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SLIDE 4 & 5: WHAT WENT WELL & WRONG -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-emerald-500">
+          <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100">
+            <span class="bg-emerald-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 4</span>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">What Went Well</h3>
+              <p class="text-xs text-slate-500">Monthly operational highlights &amp; milestones</p>
+            </div>
+          </div>
+          <ul id="s4-well-list" class="space-y-2.5 text-xs text-slate-700"></ul>
+        </div>
+
+        <div class="slide-card p-5 sm:p-6 border-t-4 border-t-rose-500">
+          <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-100">
+            <span class="bg-rose-600 text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 5</span>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">What Went Wrong / Setbacks</h3>
+              <p class="text-xs text-slate-500">Shortfalls, operational challenges &amp; root causes</p>
+            </div>
+          </div>
+          <ul id="s5-wrong-list" class="space-y-2.5 text-xs text-slate-700"></ul>
+        </div>
+      </div>
+
+      <!-- SLIDE 6: NEXT MONTH ACTION PLAN -->
+      <div class="slide-card p-5 sm:p-6 border-t-4 border-t-orange-500">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pb-3 border-b border-slate-100">
+          <div class="flex items-center gap-2.5">
+            <span class="bg-orange-500 text-white text-[11px] font-black px-2.5 py-1 rounded-lg">SLIDE 6</span>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">Next Month Action Plan (Gap Mitigation)</h3>
+              <p class="text-xs text-slate-500">These items will automatically become <strong>Slide 1</strong> in next month&#39;s President Review</p>
+            </div>
+          </div>
+          <span class="text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1 rounded-full">Rolls Over to Slide 1 Next Month</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 uppercase text-[10px] tracking-wider">
+                <th class="p-3 w-10">#</th>
+                <th class="p-3">Mitigation Action Item</th>
+                <th class="p-3">Owner</th>
+                <th class="p-3">Target Date</th>
+                <th class="p-3">Expected KPI Impact</th>
+                <th class="p-3">Status</th>
+              </tr>
+            </thead>
+            <tbody id="s6-next-actions" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION C: DATA ENTRY ================= -->
+    <section id="sec-entry" class="hidden space-y-6">
+      <div class="slide-card p-5 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Monthly Data Submission &mdash; <span id="ent-unit-name">SEH-COIMBATORE</span></h2>
+            <p class="text-xs text-slate-500">Numeric KPI Actuals &amp; Budgets are managed exclusively by Super Admin. Hospital Unit Heads update Action Plan closures, What Went Well / Wrong, and Next Month Action Plans.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="entry-autosave-status" class="hidden sm:inline-flex items-center gap-1.5 text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl"><i class="fa-solid fa-cloud-arrow-up text-emerald-600"></i><span>Auto-save active</span></span>
+            <button id="ent-flag-btn" type="button" onclick="openDataFlagModal()" class="hidden bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-extrabold px-3.5 py-2.5 rounded-xl transition"><i class="fa-solid fa-flag mr-1.5"></i>Comment / Flag Issue</button>
+            <button id="ent-save-draft-btn" onclick="saveEntry(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold px-4 py-2.5 rounded-xl transition">Save Draft</button>
+            <button id="ent-submit-btn" onclick="saveEntry(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold px-4 py-2.5 rounded-xl transition shadow-sm"><i class="fa-solid fa-paper-plane mr-1.5"></i>Submit Final Report</button>
+          </div>
+        </div>
+
+        <!-- 1. Update Current Month Actuals -->
+        <div class="mb-6">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 id="ent-actuals-heading" class="text-xs font-extrabold text-slate-700 uppercase tracking-wider">1. Selected Period Actuals (<span class="month-lbl">Oct 2026</span>)</h3>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span id="ent-actuals-perm-pill" class="text-[10.5px] font-bold text-slate-700 bg-slate-100 border border-slate-200 px-2.5 py-0.5 rounded-full">Editable by Super Admin Only</span>
+              <span class="text-[10.5px] font-bold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-full">Fixed Actual &#8377; format</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Paying OP (OPD)</label><input type="number" step="1" id="in-op" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">New OP</label><input type="number" step="1" id="in-newop" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Paying IP Surgeries</label><input type="number" step="1" id="in-ip" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Non-Paying Surgeries (GoV)</label><input type="number" step="1" id="in-gov" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-slate-600 mb-1">Camps</label><input type="number" step="1" id="in-camps" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Camps in month" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold"></div>
+            <div><label class="block text-[11px] font-bold text-teal-800 mb-1">Camp Productivity <span class="text-[9.5px] font-semibold text-teal-600">&bull; Auto</span></label><input type="number" step="1" id="in-campprod" readonly tabindex="-1" placeholder="Non-Paying ÷ Camps" title="Auto-calculated: Non-Paying Surgeries (GoV) ÷ Camps (rounded whole number)" class="w-full bg-teal-50/70 border border-teal-200 text-teal-950 rounded-xl p-2.5 text-xs font-extrabold cursor-not-allowed"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">OP Revenue (Actual &#8377;)</label>
+              <input type="number" step="1" id="in-oprev" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="e.g. 4600000" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+              <div id="in-oprev-hint" class="text-[10px] font-semibold text-slate-400 mt-0.5 min-h-[14px]"></div>
+            </div>
+            <div><label class="block text-[11px] font-bold text-teal-800 mb-1">OP Realisation (&#8377;) <span class="text-[9.5px] font-semibold text-teal-600">&bull; Auto</span></label><input type="number" step="1" id="in-opreal" readonly tabindex="-1" placeholder="OP Rev ÷ Paying OP" title="Auto-calculated: OP Revenue (Actual ₹) / Paying OP (OPD)" class="w-full bg-teal-50/70 border border-teal-200 text-teal-950 rounded-xl p-2.5 text-xs font-extrabold cursor-not-allowed"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">IP Revenue (Actual &#8377;)</label>
+              <input type="number" step="1" id="in-iprev" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="e.g. 13800000" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+              <div id="in-iprev-hint" class="text-[10px] font-semibold text-slate-400 mt-0.5 min-h-[14px]"></div>
+            </div>
+            <div><label class="block text-[11px] font-bold text-teal-800 mb-1">IP Realisation (&#8377;) <span class="text-[9.5px] font-semibold text-teal-600">&bull; Auto</span></label><input type="number" step="1" id="in-ipreal" readonly tabindex="-1" placeholder="IP Rev ÷ Paying IP" title="Auto-calculated: IP Revenue (Actual ₹) / Paying IP Surgeries" class="w-full bg-teal-50/70 border border-teal-200 text-teal-950 rounded-xl p-2.5 text-xs font-extrabold cursor-not-allowed"></div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Pharmacy Contrib (Actual &#8377;)</label>
+              <input type="number" step="1" id="in-pharm" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="e.g. 2450000" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+              <div id="in-pharm-hint" class="text-[10px] font-semibold text-slate-400 mt-0.5 min-h-[14px]"></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Optical Contrib (Actual &#8377;)</label>
+              <input type="number" step="1" id="in-opt" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="e.g. 1920000" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+              <div id="in-opt-hint" class="text-[10px] font-semibold text-slate-400 mt-0.5 min-h-[14px]"></div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">DBCS Collection (Actual &#8377;)</label>
+              <input type="number" step="1" id="in-dbcs" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="e.g. 850000" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-2.5 text-xs font-bold">
+              <div id="in-dbcs-hint" class="text-[10px] font-semibold text-slate-400 mt-0.5 min-h-[14px]"></div>
+            </div>
+          </div>
+
+          <!-- 1B. Budget Targets & Live % Achieved -->
+          <div class="mt-5 pt-4 border-t border-slate-200/80">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h3 id="ent-budget-heading" class="text-xs font-extrabold text-orange-800 uppercase tracking-wider">1B. Period Budget Targets &amp; Live % Achieved</h3>
+              <span id="ent-budget-perm-pill" class="text-[10.5px] font-bold text-orange-800 bg-orange-50 border border-orange-200 px-2.5 py-0.5 rounded-full">Set by O/o President / Super Admin</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Paying OP Bud</label><span id="in-ach-op"></span></div><input type="number" step="1" id="in-b-op" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Budget" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">New OP Bud</label><span id="in-ach-newOp"></span></div><input type="number" step="1" id="in-b-newop" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Budget" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Paying IP Bud</label><span id="in-ach-ip"></span></div><input type="number" step="1" id="in-b-ip" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Budget" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Non-Pay GoV Bud</label><span id="in-ach-gov"></span></div><input type="number" step="1" id="in-b-gov" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Budget" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Camps Bud</label><span id="in-ach-camps"></span></div><input type="number" step="1" id="in-b-camps" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Budget" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-teal-800">Prod/Camp Bud</label><span id="in-ach-campProd"></span></div><input type="number" step="1" id="in-b-campprod" readonly tabindex="-1" placeholder="Auto" class="w-full bg-teal-50/60 border border-teal-200 text-teal-950 rounded-xl p-2 text-xs font-extrabold cursor-not-allowed"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">OP Rev Bud (&#8377;)</label><span id="in-ach-opRev"></span></div><input type="number" step="1" id="in-b-oprev" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Actual ₹" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"><div id="in-b-oprev-hint" class="text-[9.5px] font-semibold text-slate-400 mt-0.5 min-h-[12px]"></div></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-teal-800">OP Real Bud</label><span id="in-ach-opReal"></span></div><input type="number" step="1" id="in-b-opreal" readonly tabindex="-1" placeholder="Auto" class="w-full bg-teal-50/60 border border-teal-200 text-teal-950 rounded-xl p-2 text-xs font-extrabold cursor-not-allowed"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">IP Rev Bud (&#8377;)</label><span id="in-ach-ipRev"></span></div><input type="number" step="1" id="in-b-iprev" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Actual ₹" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"><div id="in-b-iprev-hint" class="text-[9.5px] font-semibold text-slate-400 mt-0.5 min-h-[12px]"></div></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-teal-800">IP Real Bud</label><span id="in-ach-ipReal"></span></div><input type="number" step="1" id="in-b-ipreal" readonly tabindex="-1" placeholder="Auto" class="w-full bg-teal-50/60 border border-teal-200 text-teal-950 rounded-xl p-2 text-xs font-extrabold cursor-not-allowed"></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Pharm Bud (&#8377;)</label><span id="in-ach-pharm"></span></div><input type="number" step="1" id="in-b-pharm" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Actual ₹" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"><div id="in-b-pharm-hint" class="text-[9.5px] font-semibold text-slate-400 mt-0.5 min-h-[12px]"></div></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">Optical Bud (&#8377;)</label><span id="in-ach-opt"></span></div><input type="number" step="1" id="in-b-opt" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Actual ₹" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"><div id="in-b-opt-hint" class="text-[9.5px] font-semibold text-slate-400 mt-0.5 min-h-[12px]"></div></div>
+              <div><div class="flex items-center justify-between gap-1 mb-1"><label class="text-[11px] font-bold text-slate-600">DBCS Bud (&#8377;)</label><span id="in-ach-dbcs"></span></div><input type="number" step="1" id="in-b-dbcs" oninput="autoCalcEntryRealisations()" onblur="snapWholeNumberInput(this, autoCalcEntryRealisations)" placeholder="Actual ₹" class="w-full bg-orange-50/40 border border-orange-200 rounded-xl p-2 text-xs font-bold"><div id="in-b-dbcs-hint" class="text-[9.5px] font-semibold text-slate-400 mt-0.5 min-h-[12px]"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Slide 1 Closure Status -->
+        <div class="mb-6">
+          <h3 class="text-xs font-extrabold text-slate-700 uppercase tracking-wider mb-3">2. Previous Month Action Plan Closure (Slide 1)</h3>
+          <div id="ent-prev-actions" class="space-y-2"></div>
+        </div>
+
+        <!-- 3. What Went Well & Setbacks -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+          <div>
+            <label class="block text-xs font-extrabold text-emerald-700 uppercase tracking-wider mb-1.5">3. What Went Well (One point per line)</label>
+            <textarea id="in-well" oninput="renderEntryWellShareToggles()" rows="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs font-medium"></textarea>
+            <div id="ent-well-share-list" class="mt-2 space-y-1.5"></div>
+          </div>
+          <div>
+            <label class="block text-xs font-extrabold text-rose-700 uppercase tracking-wider mb-1.5">4. What Went Wrong / Setbacks (One point per line)</label>
+            <textarea id="in-wrong" rows="4" class="w-full bg-slate-50 border border-slate-300 rounded-xl p-3 text-xs font-medium"></textarea>
+            <div class="hidden mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2 bg-rose-50/50 border border-rose-200/80 rounded-xl p-2">
+              <div>
+                <label class="block text-[10px] font-extrabold text-rose-800 uppercase mb-0.5">Setback Reason Tag (for SARIMAX)</label>
+                <select id="in-wrong-category" class="w-full bg-white border border-rose-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700">
+                  <option value="AUTO">Auto-Detect from Setback Notes</option>
+                  <option value="NONE">Normal Operations (No External Shock)</option>
+                  <option value="WEATHER">Indian Weather / Monsoon / Heatwave (Recurring)</option>
+                  <option value="FESTIVE_WEDDING">Festive / Wedding Season Impact (Recurring)</option>
+                  <option value="ONEOFF_OT">One-Off Clinical / OT / Equipment Issue (De-bias)</option>
+                  <option value="ONEOFF_CAMP">One-Off Camp / Transport Disruption (De-bias)</option>
+                  <option value="STAFFING">Doctor / Staffing Availability Constraint</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[10px] font-extrabold text-rose-800 uppercase mb-0.5">Estimated Impact Severity</label>
+                <select id="in-wrong-severity" class="w-full bg-white border border-rose-200 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-700">
+                  <option value="LOW">Low (~5% impact)</option>
+                  <option value="MEDIUM">Medium (~10% impact)</option>
+                  <option value="HIGH">High (~18% impact)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Next Month Action Plan -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold text-orange-600 uppercase tracking-wider">5. Next Month Action Plan (Rolls over to Slide 1 next month)</h3>
+            <span class="text-[11px] text-slate-400 font-medium hidden sm:inline">Press <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-200 rounded text-[10px] font-bold text-slate-600">Enter</kbd> to move to next Mitigation Plan</span>
+          </div>
+          <div id="ent-next-actions" class="space-y-2"></div>
+          <div class="mt-2.5 flex items-center justify-end">
+            <button id="ent-add-action-btn" type="button" onclick="addNextActionRow(true)" class="inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-plus"></i>Add Action Row</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= SECTION D: OFFICE OF THE PRESIDENT & MICROSOFT PLANNER (NEW!) ================= -->

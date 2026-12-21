@@ -1,0 +1,205 @@
+<!-- ================= 2. MAIN APPLICATION SHELL ================= -->
+<div id="app-view" class="hidden min-h-screen flex flex-col">
+  <!-- Soothing Top Organization & Period Control Header -->
+  <nav class="bg-white/95 backdrop-blur-sm text-slate-800 px-3 sm:px-5 lg:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 border-b border-slate-200 sticky top-0 z-40 no-print shadow-xs">
+    <div class="flex items-center space-x-3">
+      <button type="button" id="navbar-menu-btn" onclick="toggleSidebar()" title="Open / Collapse Workspace Menu" aria-label="Toggle Workspace Menu" class="w-9 h-9 lg:w-8 lg:h-8 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 flex items-center justify-center transition shrink-0">
+        <i class="fa-solid fa-bars text-xs"></i>
+      </button>
+      <img id="logo-app-navbar" src="sankara_logo_official.png" alt="Sankara Eye Foundation, India" class="sank-logo h-9 sm:h-10 w-auto">
+      <div class="hidden sm:block border-l border-slate-200 pl-3">
+        <div class="text-xs sm:text-sm font-extrabold tracking-tight text-slate-800">Sankara Eye Foundation, India</div>
+        <div id="ui-app-subtitle" class="text-[10.5px] text-teal-700 font-semibold">Office of the President</div>
+      </div>
+    </div>
+
+    <!-- FY, Period Type, Sub-Period & Unit Selection Pills -->
+    <div class="flex items-center flex-wrap gap-2">
+      <div class="flex items-center bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mr-1.5">FY</span>
+        <select id="fy-select" onchange="changeFYFilter(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer"></select>
+      </div>
+
+      <div class="flex items-center bg-white border border-slate-300 rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mr-1.5">Period</span>
+        <select id="period-type-select" onchange="changePeriodType(this.value)" class="bg-transparent text-xs font-bold text-slate-800 focus:outline-none cursor-pointer">
+          <option value="MONTHLY">Monthly</option>
+          <option value="QUARTERLY">Quarterly</option>
+          <option value="HALF_YEARLY">Half-Yearly</option>
+          <option value="YTD">YTD</option>
+        </select>
+      </div>
+
+      <div class="flex items-center bg-white border border-teal-500 rounded-xl px-2.5 py-1.5 shadow-2xs ring-1 ring-teal-500/20">
+        <select id="month-select" onchange="changeMonth(this.value)" class="bg-transparent text-xs font-bold text-slate-900 focus:outline-none cursor-pointer min-w-[78px]">
+          <option value="Oct 2026">Oct</option>
+        </select>
+      </div>
+
+      <div id="nav-unit-wrap" class="flex items-center bg-teal-50/70 border border-teal-200/80 rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <span class="text-[10px] font-extrabold uppercase tracking-wider text-teal-700 mr-1.5">Unit</span>
+        <select id="nav-unit-select" onchange="switchUnit(this.value)" class="bg-transparent text-xs font-bold text-teal-950 focus:outline-none cursor-pointer disabled:opacity-100 max-w-[145px] sm:max-w-[220px] xl:max-w-[300px] truncate"></select>
+      </div>
+
+      <div id="nav-money-wrap" class="flex flex-wrap items-center bg-slate-100 border border-slate-200 rounded-xl p-1 gap-0.5 shadow-2xs" title="Visualize Revenue & Money Across Dashboards (Inputs always stay in Actual ₹)">
+        <span class="text-[9.5px] font-extrabold uppercase tracking-wider text-slate-400 px-1.5 hidden xl:inline">Money</span>
+        <button type="button" onclick="setMoneyUnit('CR')" id="money-btn-CR" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">Crores</button>
+        <button type="button" onclick="setMoneyUnit('LAKHS')" id="money-btn-LAKHS" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">Lakhs</button>
+        <button type="button" onclick="setMoneyUnit('K')" id="money-btn-K" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">K</button>
+        <button type="button" onclick="setMoneyUnit('ACTUAL')" id="money-btn-ACTUAL" class="px-2 py-1 rounded-lg text-[11px] font-bold transition">Actual &#8377;</button>
+      </div>
+
+      <button type="button" id="nav-notify-btn" onclick="openNotificationsModal()" title="Notifications &amp; Data Submission Reminders" class="relative bg-white hover:bg-orange-50 border border-slate-200 rounded-xl w-9 h-9 flex items-center justify-center text-slate-700 hover:text-orange-600 transition shadow-2xs shrink-0">
+        <i class="fa-solid fa-bell text-sm"></i>
+        <span id="nav-notify-badge" class="hidden absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-600 text-white text-[9.5px] font-black flex items-center justify-center shadow">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Mobile & Tablet Compact Active Screen Bar (Replaces cramped horizontal tab scrollbar) -->
+  <div id="mobile-workspace-bar" class="lg:hidden bg-slate-50 border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 no-print">
+    <button type="button" onclick="toggleSidebar()" class="inline-flex items-center gap-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-extrabold text-slate-800 shadow-2xs min-w-0">
+      <i class="fa-solid fa-bars text-sank-orange shrink-0"></i>
+      <span id="mobile-active-tab-label" class="truncate">6-Slide Unit Review</span>
+      <i class="fa-solid fa-chevron-right text-[9px] text-slate-400 shrink-0"></i>
+    </button>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" id="mobile-notify-btn" onclick="openNotificationsModal()" title="Notifications &amp; Reminders" class="relative bg-white hover:bg-orange-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
+        <i class="fa-solid fa-bell text-orange-500"></i>
+        <span id="mobile-notify-badge" class="hidden font-extrabold text-rose-600">0</span>
+      </button>
+      <button type="button" id="mobile-btn-planner" onclick="switchTab('planner')" title="Tasks &amp; Action Tracker" class="bg-white hover:bg-blue-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
+        <i class="fa-solid fa-list-check text-blue-600"></i>
+        <span id="mobile-planner-count" class="font-extrabold text-blue-700">0</span>
+      </button>
+      <button type="button" id="mobile-btn-discussions" onclick="switchTab('discussions')" title="Data Discussions" class="bg-white hover:bg-teal-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-[11px] font-bold text-slate-700 inline-flex items-center gap-1">
+        <i class="fa-solid fa-comments text-teal-600"></i>
+        <span id="mobile-disc-count" class="hidden font-extrabold text-rose-600">0</span>
+      </button>
+      <a class='bg-white hover:bg-teal-50 border border-slate-200 rounded-xl w-8 h-8 flex items-center justify-center text-teal-700' href="user-manual.html" id='mobile-manual-link' rel='noopener' target='_blank' title='User Manual &amp; SOP'>
+        <i class="fa-solid fa-book-open text-xs"></i>
+      </a>
+      <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 rounded-xl w-8 h-8 items-center justify-center transition">
+        <i class="fa-solid fa-arrow-left text-xs"></i>
+      </button>
+      <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="bg-sank-navy hover:bg-rose-600 text-white rounded-xl w-8 h-8 flex items-center justify-center transition">
+        <i class="fa-solid fa-right-from-bracket text-xs"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Workspace Shell: Collapsible Vertical Sidebar (Slide-over Drawer on Mobile/Tablet + Sticky Rail on Desktop) -->
+  <div class="flex-1 flex flex-col lg:flex-row">
+    <div id="mobile-sidebar-backdrop" onclick="closeMobileDrawer()" class="hidden fixed inset-0 bg-slate-950/55 backdrop-blur-xs z-50 lg:hidden no-print"></div>
+    <!-- Vertical Workspace Sidebar -->
+    <aside id="app-sidebar" class="bg-white lg:border-r border-slate-200 lg:shrink-0 lg:sticky lg:top-[61px] lg:h-[calc(100vh-61px)] p-3.5 lg:py-4 lg:px-3.5 flex flex-col justify-between gap-3 no-print overflow-y-auto">
+      <!-- Top Sidebar Section: Collapse Header + Navigation Links -->
+      <div class="space-y-2">
+        <div class="flex items-center justify-between px-2 pb-2 border-b border-slate-100">
+          <span class="sidebar-label text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Workspace Menu</span>
+          <button type="button" onclick="toggleSidebar()" title="Collapse / Expand Sidebar" class="hidden lg:flex w-7 h-7 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 items-center justify-center transition">
+            <i id="sidebar-collapse-icon" class="fa-solid fa-angles-left text-xs"></i>
+          </button>
+          <button type="button" onclick="closeMobileDrawer()" title="Close Menu" class="lg:hidden w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+            <i class="fa-solid fa-xmark text-xs"></i>
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-1">
+          <button id="tab-network" onclick="switchTab('network')" title="Network Matrix" class="hidden tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-table-cells-large w-4 text-center shrink-0"></i><span class="sidebar-label">Network Matrix (<span id="tab-unit-cnt">14</span>)</span></button>
+          <button id="tab-kpi" onclick="switchTab('kpi')" title="All-KPI Month-on-Month &amp; Unit Dashboard" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-chart-area w-4 text-center shrink-0 text-teal-600"></i><span class="sidebar-label">All-KPI Dashboard</span></button>
+          <button id="tab-forecast" onclick="switchTab('forecast')" title="Performance Forecast &amp; Projection vs. Actual" class="tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-wand-magic-sparkles w-4 text-center shrink-0 text-indigo-600"></i><span class="sidebar-label">Performance Forecast</span></span><span class="sidebar-label text-[9.5px] font-extrabold bg-indigo-50 text-indigo-700 border border-indigo-200 px-1.5 py-0.5 rounded-full">NEW</span></button>
+          <button id="tab-focus" onclick="switchTab('focus')" title="Leadership Focus Areas (Budget &amp; PY)" class="hidden tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-compass w-4 text-center shrink-0 text-amber-600"></i><span class="sidebar-label">Focus Areas</span></span><span id="tab-focus-gap-count" class="hidden sidebar-label text-[10px] font-extrabold bg-amber-100 text-amber-800 border border-amber-200 px-1.5 py-0.5 rounded-full">0</span></button>
+          <button id="tab-review" onclick="switchTab('review')" title="6-Slide Unit Review" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-layer-group w-4 text-center shrink-0"></i><span class="sidebar-label">6-Slide Unit Review</span></button>
+          <button id="tab-entry" onclick="switchTab('entry')" title="Monthly Data Entry" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-pen-to-square w-4 text-center shrink-0"></i><span class="sidebar-label">Monthly Data Entry</span></button>
+          <button id="tab-planner" onclick="switchTab('planner')" title="Tasks & Action Tracker" class="tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-list-check w-4 text-center shrink-0"></i><span class="sidebar-label">Tasks &amp; Action Tracker</span></span><span id="tab-planner-count" class="sidebar-label text-[10px] font-extrabold bg-blue-50 text-blue-700 border border-blue-200 px-1.5 py-0.5 rounded-full">0</span></button>
+          <button id="tab-bharath_planner" onclick="switchTab('bharath_planner')" title="Sankara Operational Excellence — Executive To-Do Planner, Timeline &amp; Daily Reminders" class="hidden tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-calendar-check w-4 text-center shrink-0 text-violet-600"></i><span class="sidebar-label">Executive Planner</span></span><span id="tab-bharath-due-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
+          <button id="tab-discussions" onclick="switchTab('discussions')" title="Data & Formula Discussions" class="tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-comments w-4 text-center shrink-0 text-teal-600"></i><span class="sidebar-label">Data Discussions</span></span><span id="tab-disc-open-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
+          <button id="tab-practices" onclick="switchTab('practices')" title="Best Practice Exchange" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-lightbulb w-4 text-center shrink-0 text-emerald-600"></i><span class="sidebar-label">Best Practice Exchange</span></button>
+          <button id="tab-org" onclick="switchTab('org')" title="Organization & Governance" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sitemap w-4 text-center shrink-0"></i><span class="sidebar-label">Organization &amp; Governance</span></button>
+          <button id="tab-users" onclick="switchTab('users')" title="Active Directory & IAM" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-users-gear w-4 text-center shrink-0"></i><span class="sidebar-label">Active Directory &amp; IAM</span></button>
+          <button id="tab-audit" onclick="switchTab('audit')" title="Audit Trails & Logs" class="tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-shield-halved w-4 text-center shrink-0"></i><span class="sidebar-label">Audit Trails &amp; Logs</span></button>
+          <button id="tab-backend6y" onclick="switchTab('backend6y')" title="Bulk Data Upload" class="hidden tab-off sidebar-nav-btn w-full flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><span class="flex items-center gap-2.5"><i class="fa-solid fa-file-excel w-4 text-center shrink-0 text-indigo-600"></i><span class="sidebar-label">Bulk Data Upload</span></span><span id="tab-b6y-flag-count" class="hidden sidebar-label text-[10px] font-extrabold bg-rose-100 text-rose-700 border border-rose-200 px-1.5 py-0.5 rounded-full">0</span></button>
+          <button id="tab-admin" onclick="switchTab('admin')" title="Super Admin Studio" class="hidden tab-off sidebar-nav-btn w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs text-left whitespace-nowrap transition"><i class="fa-solid fa-sliders w-4 text-center shrink-0 text-orange-600"></i><span class="sidebar-label">Super Admin Studio</span></button>
+        </div>
+      </div>
+
+      <!-- Bottom Sidebar Section: Active Session Timer & Logged-in User Profile -->
+      <div class="pt-3 border-t border-slate-200 space-y-2.5">
+        <!-- Expanded Panel -->
+        <div class="sidebar-panel-expanded space-y-2">
+          <div id="nav-live-clock" class="bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 space-y-1">
+            <div class="flex items-center gap-1.5 text-[10.5px] font-bold text-slate-700">
+              <span class="pulse-dot shrink-0"></span>
+              <span id="nav-live-clock-text" class="truncate">--</span>
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-500 font-semibold gap-2">
+              <span id="sidebar-session-timer">Session: 00:00</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a aria-label='Open User Manual &amp; SOP' class='text-teal-700 hover:text-teal-900 transition inline-flex items-center' href="user-manual.html" id='sidebar-manual-link' rel='noopener' target='_blank' title='User Manual &amp; SOP'>
+                  <i class="fa-solid fa-book-open text-[11px]"></i>
+                </a>
+                <button type="button" onclick="openSSOSessionModal()" class="text-sky-700 hover:underline font-bold">SSO Info</button>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="switchPortalModule()" title="Switch Module Portal" class="embedded-switch-module-btn w-full items-center justify-center gap-2 px-3 py-2 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 hover:border-[#0F4C5C] text-xs font-extrabold transition shadow-2xs">
+            <i class="fa-solid fa-arrow-left text-[11px] text-[#F58220]"></i>
+            <span>Switch Module</span>
+          </button>
+
+          <div class="bg-sank-navy text-white rounded-xl p-2.5 flex items-center justify-between gap-2 shadow-xs">
+            <div class="min-w-0">
+              <div id="user-role-label" class="text-xs font-extrabold text-white truncate">
+                <span id="user-name-display">Dr. R. V. Ramani</span>
+              </div>
+              <div id="user-unit-label" class="text-[10px] text-orange-300 font-semibold truncate">President &bull; All 14 Units</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" onclick="openChangePasswordModal()" title="Change Password" class="bg-slate-800 hover:bg-teal-600 text-slate-200 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition">
+                <i class="fa-solid fa-key text-xs"></i>
+              </button>
+              <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white w-8 h-8 rounded-lg flex items-center justify-center transition">
+                <i class="fa-solid fa-right-from-bracket text-xs"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsed Rail Icon-Only Controls -->
+        <div class="sidebar-panel-collapsed hidden flex-col items-center gap-2">
+          <button type="button" onclick="toggleSidebar()" title="Expand Session &amp; Profile" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition">
+            <span class="pulse-dot"></span>
+          </button>
+          <a aria-label='Open User Manual &amp; Role-Wise SOP' class='w-9 h-9 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 flex items-center justify-center transition' href="user-manual.html" id='sidebar-manual-link-collapsed' rel='noopener' target='_blank' title='Open User Manual &amp; Role-Wise SOP'>
+            <i class="fa-solid fa-book-open text-xs"></i>
+          </a>
+          <button type="button" onclick="switchPortalModule()" title="Switch Module" aria-label="Switch Module" class="embedded-switch-module-btn w-9 h-9 rounded-xl bg-teal-50 hover:bg-[#0F4C5C] text-[#0F4C5C] hover:text-white border border-teal-200 items-center justify-center transition">
+            <i class="fa-solid fa-arrow-left text-xs"></i>
+          </button>
+          <button type="button" onclick="logout()" title="Sign Out &amp; End Session" class="w-9 h-9 rounded-xl bg-sank-navy hover:bg-rose-600 text-white flex items-center justify-center transition">
+            <i class="fa-solid fa-right-from-bracket text-xs"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area (Fluid across Phone, Tablet, Laptop, Desktop & Wide Displays) -->
+    <main class="flex-1 min-w-0 w-full px-3 sm:px-5 lg:px-6 xl:px-8 py-4 sm:py-5 space-y-5 sm:space-y-6">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl border border-slate-700 text-xs font-bold flex items-center gap-2.5"></div>
+
+    <!-- Month-End Automatic Closing Reminder Banner (Active from 30th/Month-End for Pending Submissions) -->
+    <div id="submission-reminder-banner" class="hidden rounded-2xl border border-amber-300 bg-amber-50/90 px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-xs no-print"></div>
+
+
+    <div id="opex-sections-root"></div>
+    </main>
+  </div>
+
+  <footer class="text-center py-4 px-4 text-[11px] text-slate-500 font-semibold border-t border-slate-200 bg-white no-print flex flex-wrap items-center justify-center gap-3">
+    <span>&copy; Sankara Eye Foundation, India | Sri Kanchi Kamakoti Medical Trust</span>
+  </footer>
+</div>
