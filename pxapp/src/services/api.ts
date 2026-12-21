@@ -234,6 +234,105 @@ function getLocalUsersList(): User[] {
   }
 }
 
+function getLocalOpExUsers(): User[] {
+  try {
+    const raw = localStorage.getItem('sankara_users_v9');
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((u: any) => u && u.email)
+      .map((u: any) => {
+        const fullName = `${u.fname || ''} ${u.lname || ''}`.trim() || String(u.email).split('@')[0];
+        const r = String(u.role || '').toLowerCase();
+        let role = 'Operations Team';
+        if (r === 'superadmin') role = 'Super Admin';
+        else if (r === 'founder') role = 'Founder';
+        else if (r === 'president_ops') role = 'President Operations';
+        else if (r === 'president_med') role = 'President Med. Adm & Qlty';
+        else if (r === 'president') role = 'President';
+        else if (r === 'leadership_council') role = 'LC Member';
+        else if (r === 'ec_member') role = 'EC Member';
+        else if (r === 'auditor') role = 'Auditor';
+        else if (r === 'unit_head') role = 'Unit Head';
+        else if (r === 'custom') role = 'Custom Role';
+        return {
+          id: u.id || `USR-${u.email}`,
+          name: fullName,
+          email: String(u.email).trim().toLowerCase(),
+          empId: u.empId || undefined,
+          password: u.pwd || 'Welcome@123',
+          role: role as any,
+          appAccess: 'both',
+          designation: u.dept || role,
+          avatarInitials: fullName.split(/\s+/).filter(Boolean).map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'SK',
+          status: u.status || 'Active',
+          assignedUnits: u.assignedUnits,
+          allowedTabs: u.allowedTabs,
+          canViewGraphs: u.canViewGraphs,
+          canExportQualitative: u.canExportQualitative,
+          canMultiUnitForecast: u.canMultiUnitForecast,
+          excludeFromOrgChart: u.excludeFromOrgChart,
+        } as User;
+      });
+  } catch (_) {
+    return [];
+  }
+}
+
+function syncUserToLocalOpExStore(user: User, passwordOverride?: string) {
+  try {
+    const raw = localStorage.getItem('sankara_users_v9');
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    if (!Array.isArray(list)) return;
+    const emailLower = String(user.email || '').trim().toLowerCase();
+    if (!emailLower) return;
+    const parts = String(user.name || emailLower.split('@')[0]).trim().split(/\s+/);
+    const fname = parts[0] || 'User';
+    const lname = parts.slice(1).join(' ');
+    const r = String(user.role || '').toLowerCase();
+    let opRole = 'mhq_ops';
+    if (r.includes('super admin') || r.includes('chief technology officer') || r.includes('it admin')) opRole = 'superadmin';
+    else if (r === 'founder') opRole = 'founder';
+    else if (r === 'president operations') opRole = 'president_ops';
+    else if (r === 'president med. adm & qlty') opRole = 'president_med';
+    else if (r.includes('president')) opRole = 'president';
+    else if (r.includes('lc')) opRole = 'leadership_council';
+    else if (r.includes('ec')) opRole = 'ec_member';
+    else if (r.includes('auditor')) opRole = 'auditor';
+    else if (r.includes('unit head')) opRole = 'unit_head';
+    else if (r.includes('custom')) opRole = 'custom';
+
+    const assigned = Array.isArray(user.assignedUnits) && user.assignedUnits.length > 0 ? user.assignedUnits : ['ALL'];
+    const idx = list.findIndex((u: any) => u && (u.id === user.id || String(u.email || '').toLowerCase() === emailLower));
+    const existing = idx >= 0 ? list[idx] : {};
+    const nextRec = {
+      ...existing,
+      id: existing.id || user.id,
+      empId: user.empId ?? existing.empId ?? '',
+      fname,
+      lname,
+      email: emailLower,
+      role: opRole,
+      unit: assigned.includes('ALL') ? 'ALL' : (assigned.length > 1 ? 'MULTI' : assigned[0]),
+      assignedUnits: assigned,
+      dept: user.designation || existing.dept || 'Operations',
+      status: user.status || existing.status || 'Active',
+      pwd: passwordOverride || (user as any).password || existing.pwd || 'Sankara@123',
+      allowedTabs: user.allowedTabs || existing.allowedTabs,
+      canViewGraphs: user.canViewGraphs !== undefined ? user.canViewGraphs : (existing.canViewGraphs !== false),
+      canExportQualitative: user.canExportQualitative !== undefined ? user.canExportQualitative : Boolean(existing.canExportQualitative),
+      canMultiUnitForecast: user.canMultiUnitForecast !== undefined ? user.canMultiUnitForecast : existing.canMultiUnitForecast,
+      excludeFromOrgChart: user.excludeFromOrgChart !== undefined ? user.excludeFromOrgChart : Boolean(existing.excludeFromOrgChart),
+    };
+    if (idx >= 0) list[idx] = nextRec;
+    else list.push(nextRec);
+    localStorage.setItem('sankara_users_v9', JSON.stringify(list));
+    localStorage.setItem('sankara_opex_has_local_edits_v1', '1');
+  } catch (_) {}
+}
+
 function saveLocalUserRecord(user: User) {
   try {
     const list = getLocalUsersList();
@@ -270,7 +369,7 @@ export const api = {
 
     const rawKey = identifier.trim().toLowerCase();
     const cleanKey = normalizeLoginIdentifier(rawKey);
-    const allKnownUsers = [...getLocalUsersList(), ...(INITIAL_USERS as User[])];
+    const allKnownUsers = [...getLocalUsersList(), ...getLocalOpExUsers(), ...(INITIAL_USERS as User[])];
     const localMatch = allKnownUsers.find(
       (u) =>
         (u.email && (u.email.toLowerCase() === rawKey || u.email.toLowerCase() === cleanKey)) ||
@@ -448,8 +547,10 @@ export const api = {
       });
       if (res && res.id) {
         if (serverPersistentStore !== true) {
+          const withPwd = { ...res, password: 'Sankara@123' } as User;
           unmarkUserAsDeleted(res.id, res.email || userEmail);
-          saveLocalUserRecord(res);
+          saveLocalUserRecord(withPwd);
+          syncUserToLocalOpExStore(withPwd, 'Sankara@123');
         }
         return res;
       }
@@ -506,7 +607,10 @@ export const api = {
         body: JSON.stringify(updates)
       });
       if (res && res.id) {
-        saveLocalUserRecord(res);
+        if (serverPersistentStore !== true) {
+          saveLocalUserRecord(res);
+          syncUserToLocalOpExStore(res);
+        }
         return res;
       }
     } catch (err: any) {
@@ -573,6 +677,7 @@ export const api = {
       const existing = getLocalUsersList().find(u => u.id === id) || (INITIAL_USERS as User[]).find(u => u.id === id);
       if (existing) {
         saveLocalUserRecord({ ...existing, password: newPassword });
+        syncUserToLocalOpExStore(existing, newPassword);
       }
     }
     return res;
