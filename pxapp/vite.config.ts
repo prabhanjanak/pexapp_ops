@@ -8,6 +8,17 @@ export default defineConfig(() => {
   return {
     cacheDir: path.join(os.tmpdir(), 'sankara-pxapp-vite-cache'),
     plugins: [react(), tailwindcss()],
+    build: {
+      chunkSizeWarningLimit: 1500,
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
+            'vendor-ui': ['lucide-react', 'motion'],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

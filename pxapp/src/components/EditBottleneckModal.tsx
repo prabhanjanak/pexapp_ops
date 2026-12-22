@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bottleneck, BottleneckCategory, BottleneckStatus, STATUS_PERCENT_MAP, UnitEmployee } from '../types';
 import { CATEGORIES } from '../data/seedData';
 import { api } from '../services/api';
+import { loadUnitAssignees } from '../utils/unitAssignees';
 import { processAndCompressImage, IMAGE_INPUT_ACCEPT } from '../utils/imageUtils';
 import {
   X,
@@ -132,8 +133,20 @@ export const EditBottleneckModal: React.FC<EditBottleneckModalProps> = ({
         .catch(() => {});
 
       if (unitId) {
-        api.getUnitEmployees(unitId, true)
-          .then((emps) => setUnitEmployees(emps))
+        loadUnitAssignees(unitId, { name: unitName })
+          .then((list) =>
+            setUnitEmployees(
+              list.map((p) => ({
+                id: p.id,
+                name: p.name,
+                email: p.email,
+                unitId,
+                department: p.department,
+                designation: p.designation,
+                status: 'Active',
+              }))
+            )
+          )
           .catch(() => {});
       }
     }

@@ -709,6 +709,160 @@ export const SANKARA_INITIAL_UNIT_EMPLOYEES = [
     designation: 'Operations Lead',
     status: 'Active'
   },
+  // Core Unit Heads & Unit Leads mapped for immediate bottleneck assignment across all 14 units
+  {
+    id: 'emp-smg-uh1',
+    name: 'Gayatri Shantharam',
+    email: 'gayatri@sankaraeye.com',
+    unit_id: 'unit-shimoga',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-smg-uh2',
+    name: 'Anitha S',
+    email: 'anitha@sankaraeye.com',
+    unit_id: 'unit-shimoga',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-cbe-uh1',
+    name: 'Binitha Harish',
+    email: 'binitha@sankaraeye.com',
+    unit_id: 'unit-coimbatore',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-cbe-uh2',
+    name: 'Shanthi M',
+    email: 'shanthi@sankaraeye.com',
+    unit_id: 'unit-coimbatore',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-cbc-uh1',
+    name: 'Kanmani S',
+    email: 'kanmani@sankaraeye.com',
+    unit_id: 'unit-coimbatore-city',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-gnt-uh1',
+    name: 'Tripura Ch',
+    email: 'tripura@sankaraeye.com',
+    unit_id: 'unit-guntur',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-gnt-uh2',
+    name: 'Madhavi Machavarapu',
+    email: 'madhavi@sankaraeye.com',
+    unit_id: 'unit-guntur',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-blr-uh1',
+    name: 'Guruprasad S',
+    email: 'guruprasad@sankaraeye.com',
+    unit_id: 'unit-bangalore',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-and-uh1',
+    name: 'Sudeep Mehta',
+    email: 'sudeepmehta@sankaraeye.com',
+    unit_id: 'unit-anand',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-hyd-uh1',
+    name: 'Srinivasa Rao Pokala',
+    email: 'srinivas@sankaraeye.com',
+    unit_id: 'unit-hyderabad',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-ind-uh1',
+    name: 'Dr. Kamender Kumar Singh',
+    email: 'drkamendersingh@sankaraeye.com',
+    unit_id: 'unit-indore',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-jpr-uh1',
+    name: 'Dr. Nishant Jain',
+    email: 'nishant@sankaraeye.com',
+    unit_id: 'unit-jaipur',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-knp-uh1',
+    name: 'Dr Rahul K Singh',
+    email: 'rahulsingh@sankaraeye.com',
+    unit_id: 'unit-kanpur',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-kkl-uh1',
+    name: 'Aswathaman',
+    email: 'aswathaman@sankaraeye.com',
+    unit_id: 'unit-krishnankoil',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-ldh-uh1',
+    name: 'Jaspreet Singh',
+    email: 'is.ldh@sankaraeye.com',
+    unit_id: 'unit-ludhiana',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-pnv-uh1',
+    name: 'Dr. Rajesh Kapse',
+    email: 'rajeshkapse@sankaraeye.com',
+    unit_id: 'unit-panvel',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
+  {
+    id: 'emp-vns-uh1',
+    name: 'Dr. Bharat Singh',
+    email: 'bharatsingh@sankaraeye.com',
+    unit_id: 'unit-varanasi',
+    department: 'Hospital Leadership',
+    designation: 'Unit Head',
+    status: 'Active'
+  },
   // Bangalore (BLR)
   {
     id: 'emp-blr-01',
@@ -873,6 +1027,7 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
       ALTER TABLE users ADD COLUMN IF NOT EXISTS app_access VARCHAR(30) DEFAULT 'both';
       ALTER TABLE users ADD COLUMN IF NOT EXISTS zone_id VARCHAR(50);
       ALTER TABLE users ADD COLUMN IF NOT EXISTS department VARCHAR(100);
+      UPDATE users SET emp_id = NULL WHERE emp_id = '';
       ALTER TABLE bottlenecks ADD COLUMN IF NOT EXISTS remarks TEXT;
       ALTER TABLE bottlenecks ADD COLUMN IF NOT EXISTS before_photos JSONB DEFAULT '[]'::jsonb;
       ALTER TABLE bottlenecks ADD COLUMN IF NOT EXISTS after_photos JSONB DEFAULT '[]'::jsonb;
@@ -1064,10 +1219,15 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
       await client.query(
         `INSERT INTO units (id, name, city, state, cmo, unit_head, is_assessed, established_year, bed_capacity, contact_head)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-         ON CONFLICT (id) DO NOTHING`,
+         ON CONFLICT DO NOTHING`,
         [unit.id, unit.name, unit.city, unit.state, unit.cmo, unit.unit_head, unit.is_assessed, unit.established_year, unit.bed_capacity, unit.unit_head]
       );
     }
+
+    const seedFlagRes = await client.query(
+      `SELECT key FROM system_credentials WHERE key IN ('SEED_USERS_V2_DONE', 'SEED_UNIT_EMPLOYEES_V2_DONE')`
+    );
+    const seedFlags = new Set(seedFlagRes.rows.map((r: any) => r.key));
 
     // Remove legacy dummy/duplicate placeholder emails from PostgreSQL users table (login aliases resolve to canonical accounts)
     await client.query(`
@@ -1088,13 +1248,20 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
          )
     `);
 
-    // Seed initial canonical users once without overwriting Super Admin edits on restart/cold-start
-    for (const u of SANKARA_INITIAL_USERS) {
+    if (!seedFlags.has('SEED_USERS_V2_DONE')) {
+      // Seed canonical users on first bootstrap without overwriting or resurrecting subsequent admin edits/deletions
+      for (const u of SANKARA_INITIAL_USERS) {
+        await client.query(
+          `INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+           ON CONFLICT DO NOTHING`,
+          [u.id, u.name, u.email, u.emp_id || null, u.password, u.role, u.unit_id, (u as any).zone_id || null, (u as any).department || null, u.designation, u.avatar_initials, (u as any).app_access || 'both']
+        );
+      }
       await client.query(
-        `INSERT INTO users (id, name, email, emp_id, password, role, unit_id, zone_id, department, designation, avatar_initials, app_access)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-         ON CONFLICT (email) DO NOTHING`,
-        [u.id, u.name, u.email, u.emp_id, u.password, u.role, u.unit_id, (u as any).zone_id || null, (u as any).department || null, u.designation, u.avatar_initials, (u as any).app_access || 'both']
+        `INSERT INTO system_credentials (key, value, category, description, updated_by)
+         VALUES ('SEED_USERS_V2_DONE', 'true', 'system', 'Canonical user roster seeded without overwriting later admin changes', 'System Init')
+         ON CONFLICT (key) DO NOTHING`
       );
     }
 
@@ -1109,13 +1276,20 @@ export async function initializeDatabase(maxRetries = 10, retryDelayMs = 2000) {
          AND (role = 'IT Admin' OR name = 'Saravanan')`
     );
 
-    // Seed default unit employees once without overwriting edits
-    for (const emp of SANKARA_INITIAL_UNIT_EMPLOYEES) {
+    if (!seedFlags.has('SEED_UNIT_EMPLOYEES_V2_DONE')) {
+      // Seed unit employees & unit heads once without overwriting or resurrecting later edits
+      for (const emp of SANKARA_INITIAL_UNIT_EMPLOYEES) {
+        await client.query(
+          `INSERT INTO unit_employees (id, name, email, unit_id, department, designation, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT DO NOTHING`,
+          [emp.id, emp.name, emp.email, emp.unit_id, emp.department, emp.designation, emp.status]
+        );
+      }
       await client.query(
-        `INSERT INTO unit_employees (id, name, email, unit_id, department, designation, status)
-         VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (id) DO NOTHING`,
-        [emp.id, emp.name, emp.email, emp.unit_id, emp.department, emp.designation, emp.status]
+        `INSERT INTO system_credentials (key, value, category, description, updated_by)
+         VALUES ('SEED_UNIT_EMPLOYEES_V2_DONE', 'true', 'system', 'Unit heads and unit employees seeded for bottleneck assignment', 'System Init')
+         ON CONFLICT (key) DO NOTHING`
       );
     }
 

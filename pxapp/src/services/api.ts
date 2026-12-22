@@ -892,6 +892,12 @@ export const api = {
     status?: string;
     percentComplete?: number;
     owner?: string;
+    assignedEmployeeId?: string;
+    assignedEmployeeName?: string;
+    assignedEmployeeDept?: string;
+    assignedEmployeeEmail?: string;
+    assignedBy?: string;
+    assignedAt?: string;
     impactLevel?: 'High' | 'Medium' | 'Low';
     targetDate?: string;
     notes?: string;
@@ -1168,13 +1174,18 @@ export const api = {
     } catch (_) {
       const raw = localStorage.getItem('sankara_local_unit_employees_v1');
       let list: UnitEmployee[] = raw ? JSON.parse(raw) : [
+        { id: 'emp-smg-uh1', name: 'Gayatri Shantharam', email: 'gayatri@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+        { id: 'emp-smg-uh2', name: 'Anitha S', email: 'anitha@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
         { id: 'emp-smg-01', name: 'Ranjitha', email: 'ranjitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Patient Care', designation: 'Patient Care Manager', status: 'Active' },
         { id: 'emp-smg-02', name: 'Rajesh Kumar', email: 'rajesh.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Operations', designation: 'Operations Executive', status: 'Active' },
         { id: 'emp-smg-03', name: 'Sunitha M', email: 'sunitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Administration', designation: 'Administrative Officer', status: 'Active' },
         { id: 'emp-smg-04', name: 'Mr. Kumaraswamy', email: 'kumaraswamy.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Facility & Maintenance', designation: 'Facility Manager', status: 'Active' },
+        { id: 'emp-ind-uh1', name: 'Dr. Kamender Kumar Singh', email: 'drkamendersingh@sankaraeye.com', unitId: 'unit-indore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
         { id: 'emp-ind-01', name: 'Amit Verma', email: 'amit.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Patient Care', designation: 'Patient Care Executive', status: 'Active' },
         { id: 'emp-ind-02', name: 'Priya Joshi', email: 'priya.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Operations', designation: 'Quality Coordinator', status: 'Active' },
         { id: 'emp-ind-03', name: 'Dr. Sachin Kale', email: 'sachin.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Administration', designation: 'Hospital Administrator', status: 'Active' },
+        { id: 'emp-cbe-uh1', name: 'Binitha Harish', email: 'binitha@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+        { id: 'emp-cbe-uh2', name: 'Shanthi M', email: 'shanthi@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
         { id: 'emp-cbe-01', name: 'K. Vasanthi', email: 'vasanthi.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Patient Care', designation: 'Patient Experience Supervisor', status: 'Active' },
         { id: 'emp-cbe-02', name: 'R. Sundar', email: 'sundar.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Operations', designation: 'Operations Lead', status: 'Active' }
       ];

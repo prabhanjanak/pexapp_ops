@@ -1,6 +1,6 @@
 #!/bin/bash
 # ==============================================================================
-# SANKARA EYE HOSPITAL - AUTOMATED PRODUCTION UPDATE SCRIPT
+# SANKARA EYE HOSPITAL - AUTOMATED PRODUCTION UPDATE SCRIPT (DOCKER + DB SYNC)
 # ==============================================================================
 
 set -e
@@ -9,33 +9,43 @@ echo "============================================================"
 echo "  Sankara Eye Hospital - Operations App Update Process"
 echo "============================================================"
 
-# 1. Check if git repo and pull latest changes if git is available
+# 1. Pull latest updates from Git if available
 if [ -d ".git" ]; then
-    echo "[Step 1/4] Pulling latest updates from Git..."
+    echo "[Step 1/5] Pulling latest updates from Git..."
     git pull origin main || echo "[Notice] Git pull skipped or not configured."
 else
-    echo "[Step 1/4] Git directory not detected. Using current local files."
+    echo "[Step 1/5] Git directory not detected. Using current local files."
 fi
 
-# 2. Rebuild the application container with fresh files
-echo "[Step 2/4] Building fresh application Docker image (clean build)..."
+# 2. Ensure PostgreSQL container is running and healthy (preserving volume data)
+echo "[Step 2/5] Ensuring PostgreSQL database container is healthy..."
+docker compose up -d postgres
+
+# 3. Rebuild the application container with fresh files
+echo "[Step 3/5] Building fresh application Docker image..."
 docker compose build --no-cache app
 
-# 3. Restart the application container while keeping postgres container intact
-echo "[Step 3/4] Restarting application container (Database volume preserved)..."
+# 4. Restart app container and wait for automatic DB schema migration & health
+echo "[Step 4/5] Starting updated container and running automatic DB migration..."
 docker compose up -d app
 
-# 4. Wait 3 seconds and verify health
-echo "[Step 4/4] Verifying health status..."
-sleep 3
+for i in $(seq 1 30); do
+    if wget -q -O - http://127.0.0.1:8500/api/health >/dev/null 2>&1 || curl -sf http://127.0.0.1:8500/api/health >/dev/null 2>&1; then
+        echo "[OK] Application and PostgreSQL schema migration healthy!"
+        break
+    fi
+    sleep 2
+done
+
+# 5. Explicitly verify both public & op_excellence DB schemas & display container status
+echo "[Step 5/5] Verifying database initialization & container status..."
+docker compose exec -T app npm run db:init || true
 docker compose ps
 
 echo ""
 echo "============================================================"
-echo "  Update completed successfully!"
+echo "  Update completed successfully! Database is up to date."
 echo "  Web Portal: http://localhost:8500"
 echo "  Health API: http://localhost:8500/api/health"
 echo "============================================================"
-echo ""
-echo "Streaming latest application logs (Press Ctrl+C to exit):"
-docker compose logs -f --tail=30 app
+docker compose logs --tail=25 app

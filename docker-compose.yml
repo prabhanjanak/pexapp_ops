@@ -41,7 +41,21 @@ services:
       PGDATABASE: ${PGDATABASE:-sankara_px}
       PGUSER: ${PGUSER:-postgres}
       PGPASSWORD: ${PGPASSWORD:-6db2b2f25ce4d72acede4edc42bc96f9}
-      PGSSL: false
+      PGSSL: "false"
+      SMTP_ENABLED: ${SMTP_ENABLED:-true}
+      SMTP_HOST: ${SMTP_HOST:-smtp.zoho.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_USER: ${SMTP_USER:-is.support@sankaraeye.com}
+      SMTP_PASS: ${SMTP_PASS:-3fKebcsUWLWr}
+      SMTP_FROM: ${SMTP_FROM:-"Sankara Operations Desk" <is.support@sankaraeye.com>}
+      BOTTLENECK_CC_EMAILS: ${BOTTLENECK_CC_EMAILS:-arsh.mishra@sankaraeye.com, prabhanjan@sankaraeye.com}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
     depends_on:
       postgres:
         condition: service_healthy

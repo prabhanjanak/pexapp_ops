@@ -357,10 +357,15 @@ export async function dispatchBottleneckUpdateEmail(params: {
 
   try {
     const unitHeads = await resolveUnitHeadEmailsForUnit(params.unitId);
-    const toList = unitHeads.map((u) => u.email);
+    const toList: string[] = [];
     const empEmail = String(params.bottleneck?.assignedEmployeeEmail || params.bottleneck?.assigned_employee_email || '').trim().toLowerCase();
-    if (empEmail && empEmail.includes('@') && !toList.includes(empEmail)) {
+    if (empEmail && empEmail.includes('@')) {
       toList.push(empEmail);
+    }
+    for (const uh of unitHeads) {
+      if (uh.email && !toList.includes(uh.email)) {
+        toList.push(uh.email);
+      }
     }
 
     const ccList = parseEmailList(runtimeNotificationConfig.bottleneckCc);

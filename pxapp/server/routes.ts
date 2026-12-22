@@ -1568,6 +1568,12 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
     status,
     percentComplete = 0,
     owner = 'Unit PX Team',
+    assignedEmployeeId = '',
+    assignedEmployeeName = '',
+    assignedEmployeeDept = '',
+    assignedEmployeeEmail = '',
+    assignedBy = '',
+    assignedAt = '',
     impactLevel = 'Medium',
     targetDate = '',
     notes = '',
@@ -1583,6 +1589,11 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
     return res.status(400).json({ error: 'unitId, title, and category are required' });
   }
 
+  const resolvedAssigneeName = String(assignedEmployeeName || '').trim() || (owner && owner !== 'Unit PX Team' ? String(owner).trim() : '');
+  const resolvedOwner = String(owner || '').trim() || resolvedAssigneeName || 'Unit PX Team';
+  const resolvedAssignedBy = assignedBy || (resolvedAssigneeName ? (userName || userRole || 'Operations Team') : '');
+  const resolvedAssignedAt = assignedAt || (resolvedAssigneeName ? new Date().toISOString() : '');
+
   // Instant in-memory handling for Vercel preview without database
   if (isVercelEnvironment && !process.env.DATABASE_URL) {
     const today = new Date().toISOString().split('T')[0];
@@ -1594,7 +1605,13 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
       department,
       status: status || (userRole.includes('Operations') || userRole.includes('Admin') ? 'Raised by MHQ' : 'Pending Acknowledgement'),
       percent_complete: Number(percentComplete) || 0,
-      owner,
+      owner: resolvedOwner,
+      assigned_employee_id: assignedEmployeeId || null,
+      assigned_employee_name: resolvedAssigneeName || null,
+      assigned_employee_dept: assignedEmployeeDept || department || null,
+      assigned_employee_email: assignedEmployeeEmail || null,
+      assigned_by: resolvedAssignedBy || null,
+      assigned_at: resolvedAssignedAt || null,
       last_updated: today,
       impact_level: impactLevel,
       target_date: targetDate,
@@ -1644,10 +1661,12 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
     const insertRes = await client.query(
       `INSERT INTO bottlenecks (
          id, unit_id, title, category, department, status, percent_complete, owner,
+         assigned_employee_id, assigned_employee_name, assigned_employee_dept, assigned_employee_email,
+         assigned_by, assigned_at,
          last_updated, impact_level, target_date, notes, remarks, before_photos, after_photos,
          tasks, raised_by, raised_by_role, raised_date, history
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26)
        RETURNING *`,
       [
         newId,
@@ -1657,7 +1676,13 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
         department ? department.trim() : '',
         initialStatus,
         percentComplete,
-        owner.trim(),
+        resolvedOwner,
+        assignedEmployeeId || null,
+        resolvedAssigneeName || null,
+        assignedEmployeeDept || (department ? department.trim() : null),
+        assignedEmployeeEmail || null,
+        resolvedAssignedBy || null,
+        resolvedAssignedAt || null,
         today,
         impactLevel,
         targetDate,
@@ -1720,7 +1745,13 @@ router.post('/bottlenecks', async (req: Request, res: Response) => {
         department,
         status: status || (userRole.includes('Operations') || userRole.includes('Admin') ? 'Raised by MHQ' : 'Pending Acknowledgement'),
         percent_complete: Number(percentComplete) || 0,
-        owner,
+        owner: resolvedOwner,
+        assigned_employee_id: assignedEmployeeId || null,
+        assigned_employee_name: resolvedAssigneeName || null,
+        assigned_employee_dept: assignedEmployeeDept || department || null,
+        assigned_employee_email: assignedEmployeeEmail || null,
+        assigned_by: resolvedAssignedBy || null,
+        assigned_at: resolvedAssignedAt || null,
         last_updated: today,
         impact_level: impactLevel,
         target_date: targetDate,

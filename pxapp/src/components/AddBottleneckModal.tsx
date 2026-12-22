@@ -2,7 +2,8 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bottleneck, BottleneckCategory, BottleneckStatus, HospitalUnit, STATUS_PERCENT_MAP } from '../types';
 import { CATEGORIES } from '../data/seedData';
 import { api } from '../services/api';
-import { X, PlusCircle, Camera, Image as ImageIcon, Trash2, Building2 } from 'lucide-react';
+import { loadUnitAssignees, UnitAssigneeOption } from '../utils/unitAssignees';
+import { X, PlusCircle, Camera, Building2, UserCheck } from 'lucide-react';
 import { processAndCompressImage, IMAGE_INPUT_ACCEPT } from '../utils/imageUtils';
 
 interface AddBottleneckModalProps {
@@ -30,6 +31,9 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
   const [department, setDepartment] = useState('');
   const [status, setStatus] = useState<BottleneckStatus>('Not Started');
   const [owner, setOwner] = useState('');
+  const [unitAssignees, setUnitAssignees] = useState<UnitAssigneeOption[]>([]);
+  const [selectedAssigneeKey, setSelectedAssigneeKey] = useState('');
+  const [isLoadingAssignees, setIsLoadingAssignees] = useState(false);
   const [impactLevel, setImpactLevel] = useState<'High' | 'Medium' | 'Low'>('High');
   const [targetDate, setTargetDate] = useState('');
   const [notes, setNotes] = useState('');
@@ -40,6 +44,7 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
   const [newPointText, setNewPointText] = useState('');
   const [isProcessingPhotos, setIsProcessingPhotos] = useState(false);
   const [availableCategories, setAvailableCategories] = useState<string[]>([...CATEGORIES]);
+  const [formError, setFormError] = useState<string>('');
 
   useEffect(() => {
     if (defaultUnitId) {
@@ -48,6 +53,37 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
       setSelectedTargetUnitId(units[0].id);
     }
   }, [defaultUnitId, units]);
+
+  const activeUnitObj = units?.find((u) => u.id === selectedTargetUnitId) || (unitName ? units?.find((u) => u.name === unitName) : undefined);
+  const effectiveUnitId = selectedTargetUnitId || activeUnitObj?.id || '';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    setSelectedAssigneeKey('');
+    setOwner('');
+    setFormError('');
+    if (!effectiveUnitId) {
+      setUnitAssignees([]);
+      return;
+    }
+    setIsLoadingAssignees(true);
+    loadUnitAssignees(effectiveUnitId, activeUnitObj || (unitName ? { name: unitName } : undefined))
+      .then((list) => {
+        if (!cancelled) {
+          setUnitAssignees(list);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setUnitAssignees([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingAssignees(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, effectiveUnitId]);
 
   const beforeInputRef = useRef<HTMLInputElement>(null);
   const afterInputRef = useRef<HTMLInputElement>(null);
@@ -112,18 +148,40 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    setFormError('');
+    if (!title.trim()) {
+      setFormError('Please enter a bottleneck title.');
+      return;
+    }
+
+    const pickedPerson =
+      selectedAssigneeKey && selectedAssigneeKey !== '__CUSTOM__'
+        ? unitAssignees.find((p) => p.id === selectedAssigneeKey)
+        : undefined;
+    const assignedPersonName = pickedPerson ? pickedPerson.name : owner.trim();
+    if (!assignedPersonName) {
+      setFormError('Please select a specific person to assign this bottleneck to.');
+      return;
+    }
 
     const percent = STATUS_PERCENT_MAP[status] || 0;
+    const resolvedOwnerLabel = pickedPerson
+      ? `${pickedPerson.name}${pickedPerson.designation ? ` (${pickedPerson.designation})` : ''}`
+      : assignedPersonName;
 
     onAdd(
       {
         title: title.trim(),
         category,
-        department: department.trim() || undefined,
+        department: (department.trim() || pickedPerson?.department || undefined),
         status,
         percentComplete: percent,
-        owner: owner.trim() || 'Unit PX Team',
+        owner: resolvedOwnerLabel,
+        assignedEmployeeId: pickedPerson?.id,
+        assignedEmployeeName: assignedPersonName,
+        assignedEmployeeDept: pickedPerson?.department || department.trim() || undefined,
+        assignedEmployeeEmail: pickedPerson?.email || undefined,
+        assignedAt: new Date().toISOString(),
         impactLevel,
         targetDate: targetDate || new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         notes: notes.trim(),
@@ -139,6 +197,8 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
     setTitle('');
     setStatus('Not Started');
     setOwner('');
+    setSelectedAssigneeKey('');
+    setFormError('');
     setDepartment('');
     setNotes('');
     setRemarks('');
@@ -330,7 +390,7 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
             </div>
           </div>
 
-          {/* Target Date & Owner */}
+          {/* Target Date & Assign To Specific Person */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
@@ -345,18 +405,69 @@ export const AddBottleneckModal: React.FC<AddBottleneckModalProps> = ({
             </div>
 
             <div>
+              <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                <UserCheck className="w-3.5 h-3.5 text-orange-600" />
+                <span>Assign To (Person) *</span>
+              </label>
+              <select
+                required
+                id="add-bottleneck-assignee-select"
+                value={selectedAssigneeKey}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedAssigneeKey(val);
+                  setFormError('');
+                  const matched = unitAssignees.find((p) => p.id === val);
+                  if (matched) {
+                    setOwner(matched.name);
+                    if (!department.trim() && matched.department) {
+                      setDepartment(matched.department);
+                    }
+                  } else if (val !== '__CUSTOM__') {
+                    setOwner('');
+                  }
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 bg-white focus:ring-2 focus:ring-orange-500 outline-none cursor-pointer"
+              >
+                <option value="">
+                  {isLoadingAssignees
+                    ? 'Loading unit personnel...'
+                    : `-- Select Person in ${currentUnitDisplay} --`}
+                </option>
+                {unitAssignees.map((person) => (
+                  <option key={person.id} value={person.id}>
+                    {person.name} — {person.designation || person.department}
+                  </option>
+                ))}
+                <option value="__CUSTOM__">+ Specify Custom Person Name...</option>
+              </select>
+            </div>
+          </div>
+
+          {selectedAssigneeKey === '__CUSTOM__' && (
+            <div>
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">
-                Assigned Owner / Role
+                Specify Assigned Person Name *
               </label>
               <input
                 type="text"
-                placeholder="e.g. Dr. Head OPD / Front Desk Mgr"
+                required
+                placeholder="Enter exact full name of person responsible..."
                 value={owner}
-                onChange={(e) => setOwner(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-orange-500 outline-none"
+                onChange={(e) => {
+                  setOwner(e.target.value);
+                  setFormError('');
+                }}
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-orange-500 outline-none"
               />
             </div>
-          </div>
+          )}
+
+          {formError && (
+            <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold">
+              {formError}
+            </div>
+          )}
 
           {/* Action Notes / Remarks */}
           <div>

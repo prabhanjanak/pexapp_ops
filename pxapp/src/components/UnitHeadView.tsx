@@ -1023,6 +1023,8 @@ export const UnitHeadView: React.FC<UnitHeadViewProps> = ({
             setIsAddModalOpen(false);
           }}
           unitName={currentUnit.name}
+          units={[currentUnit]}
+          defaultUnitId={currentUnit.id}
         />
       )}
 

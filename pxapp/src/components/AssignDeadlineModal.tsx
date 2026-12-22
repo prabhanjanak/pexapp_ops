@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Calendar, User, Clock, CheckCircle2, X, AlertCircle, UserCheck, Building2, Sparkles, Check, ChevronRight } from 'lucide-react';
 import { Bottleneck, UnitEmployee, User as UserModel } from '../types';
 import { api } from '../services/api';
+import { loadUnitAssignees } from '../utils/unitAssignees';
 
 const DEFAULT_DEPARTMENTS: string[] = [
   'Facility & Maintenance',
@@ -50,19 +51,17 @@ export const AssignDeadlineModal: React.FC<AssignDeadlineModalProps> = ({
   currentUser,
   onConfirm
 }) => {
-  if (!isOpen || !bottleneck) return null;
-
-  const defaultDate = bottleneck.targetDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const defaultDate = bottleneck?.targetDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
   const [targetDate, setTargetDate] = useState<string>(defaultDate);
-  const [owner, setOwner] = useState<string>(bottleneck.owner || '');
-  const [remarks, setRemarks] = useState<string>(bottleneck.remarks || '');
-  const [department, setDepartment] = useState<string>(bottleneck.department || '');
+  const [owner, setOwner] = useState<string>(bottleneck?.owner || '');
+  const [remarks, setRemarks] = useState<string>(bottleneck?.remarks || '');
+  const [department, setDepartment] = useState<string>(bottleneck?.department || '');
   const [departmentList, setDepartmentList] = useState<string[]>(DEFAULT_DEPARTMENTS);
   const [error, setError] = useState<string>('');
   const [unitEmployees, setUnitEmployees] = useState<UnitEmployee[]>([]);
-  const [selectedEmpId, setSelectedEmpId] = useState<string>(bottleneck.assignedEmployeeId || '');
+  const [selectedEmpId, setSelectedEmpId] = useState<string>(bottleneck?.assignedEmployeeId || '');
   const [selectedEmployee, setSelectedEmployee] = useState<{ id: string; name: string; dept: string; email: string } | undefined>(
-    bottleneck.assignedEmployeeName ? {
+    bottleneck?.assignedEmployeeName ? {
       id: bottleneck.assignedEmployeeId || '',
       name: bottleneck.assignedEmployeeName,
       dept: bottleneck.assignedEmployeeDept || bottleneck.department || '',
@@ -72,15 +71,26 @@ export const AssignDeadlineModal: React.FC<AssignDeadlineModalProps> = ({
   // In accept mode, default to marking as started (In Progress • 25%)
   const [markAsStarted, setMarkAsStarted] = useState<boolean>(true);
 
-  const effectiveUnitId = unitId || bottleneck.unitId;
+  const effectiveUnitId = unitId || bottleneck?.unitId;
 
   // Load Unit Employees & Departments
   useEffect(() => {
+    if (!isOpen) return;
     if (effectiveUnitId) {
-      api.getUnitEmployees(effectiveUnitId, true)
-        .then((emps) => {
-          setUnitEmployees(emps);
-        })
+      loadUnitAssignees(effectiveUnitId, { name: unitName })
+        .then((list) =>
+          setUnitEmployees(
+            list.map((p) => ({
+              id: p.id,
+              name: p.name,
+              email: p.email,
+              unitId: effectiveUnitId,
+              department: p.department,
+              designation: p.designation,
+              status: 'Active',
+            }))
+          )
+        )
         .catch(() => {});
     }
 
@@ -95,10 +105,11 @@ export const AssignDeadlineModal: React.FC<AssignDeadlineModalProps> = ({
         }
       })
       .catch(() => {});
-  }, [effectiveUnitId]);
+  }, [isOpen, effectiveUnitId]);
 
   // When bottleneck changes, reset states
   useEffect(() => {
+    if (!bottleneck) return;
     setTargetDate(bottleneck.targetDate || new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0]);
     setOwner(bottleneck.owner || '');
     setRemarks(bottleneck.remarks || '');
@@ -114,6 +125,8 @@ export const AssignDeadlineModal: React.FC<AssignDeadlineModalProps> = ({
     );
     setError('');
   }, [bottleneck]);
+
+  if (!isOpen || !bottleneck) return null;
 
   // Quick preset days
   const setPresetDays = (days: number) => {
