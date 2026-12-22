@@ -537,6 +537,14 @@ function setMoneyUnit(unit) {
   }
 }
 
+function getSafeStorage() {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch (e) {
+    return null;
+  }
+}
+
 function safeStorageGet(store, key) {
   try { return store ? store.getItem(key) : null; } catch (e) { return null; }
 }
@@ -597,7 +605,7 @@ function loadState() {
     state.pwdResetRequests = safeStorageJson(ls, 'sankara_pwd_resets_v9', []);
 
     safeStorageSet(ls, STORAGE_KEY_VER, 'true');
-    saveState();
+    saveState(false, false);
   } else {
     state.units = safeStorageJson(ls, 'sankara_units_v9', null) || JSON.parse(JSON.stringify(DEFAULT_UNITS));
     state.users = safeStorageJson(ls, 'sankara_users_v9', null) || JSON.parse(JSON.stringify(DEFAULT_USERS));
@@ -722,12 +730,15 @@ function persistStateToLocalStorage() {
   }
 }
 
-function saveState(immediate = false) {
+function saveState(immediate = false, markLocalEdit = true) {
   persistStateToLocalStorage();
-  if (!isApplyingServerUpdate) {
+  if (!isApplyingServerUpdate && markLocalEdit) {
     try {
       const ls = getSafeStorage();
-      if (ls) safeStorageSet(ls, 'sankara_opex_has_local_edits_v1', '1');
+      if (ls) {
+        safeStorageSet(ls, 'sankara_opex_has_local_edits_v1', '1');
+        safeStorageSet(ls, 'sankara_opex_pending_sync_v1', String(Date.now()));
+      }
     } catch (e) {}
   }
   if (serverSyncReady && !isApplyingServerUpdate) {
@@ -775,14 +786,41 @@ function buildSharedStatePayload() {
   };
 }
 
+function hasCustomConfigEdits() {
+  const cfg = state.config;
+  if (!cfg || typeof cfg !== 'object') return false;
+  if (cfg.linkedSheetUrl) return true;
+  if (cfg.criteriaRules && typeof cfg.criteriaRules === 'object') {
+    const r = cfg.criteriaRules;
+    if (
+      Number(r.budgetOnTrackMin) !== DEFAULT_CRITERIA_RULES.budgetOnTrackMin ||
+      Number(r.budgetWatchlistMin) !== DEFAULT_CRITERIA_RULES.budgetWatchlistMin ||
+      Number(r.yoyOnTrackMin) !== DEFAULT_CRITERIA_RULES.yoyOnTrackMin ||
+      Number(r.yoyWatchlistMin) !== DEFAULT_CRITERIA_RULES.yoyWatchlistMin
+    ) {
+      return true;
+    }
+  }
+  if (cfg.appTitle !== DEFAULT_CONFIG.appTitle || cfg.appSubtitle !== DEFAULT_CONFIG.appSubtitle) return true;
+  if (JSON.stringify(cfg.months || []) !== JSON.stringify(DEFAULT_CONFIG.months || [])) return true;
+  if (JSON.stringify(cfg.buckets || []) !== JSON.stringify(DEFAULT_CONFIG.buckets || [])) return true;
+  if (JSON.stringify(cfg.notificationPolicy || null) !== JSON.stringify(DEFAULT_CONFIG.notificationPolicy || null)) return true;
+  if (JSON.stringify(cfg.smtp || null) !== JSON.stringify(DEFAULT_CONFIG.smtp || null)) return true;
+  return false;
+}
+
 function hasMeaningfulLocalData() {
+  try {
+    const ls = getSafeStorage();
+    if (ls && ls.getItem('sankara_opex_has_local_edits_v1') === '1') return true;
+  } catch (e) {}
   const repCount = Object.keys(state.reports || {}).length;
   const flagCount = (state.dataCorrectionRequests || []).length;
   const bpCount = Object.keys(state.bpFeedback || {}).length;
-  const hasLinkedUrl = !!(state.config && state.config.linkedSheetUrl);
   const customUnits = (state.units || []).some(u => u.custom) || (state.units || []).length !== DEFAULT_UNITS.length;
   const customDirs = (state.directives || []).length !== DEFAULT_DIRECTIVES.length;
-  return repCount > 0 || flagCount > 0 || bpCount > 0 || hasLinkedUrl || customUnits || customDirs;
+  const customTodos = (state.bharathTodos || []).length > 0;
+  return repCount > 0 || flagCount > 0 || bpCount > 0 || customUnits || customDirs || customTodos || hasCustomConfigEdits();
 }
 
 let lastSyncedDomainJson = null;
@@ -1120,13 +1158,19 @@ function pushStateToServer(mode = 'sync') {
         bharathTodos: JSON.stringify(state.bharathTodos || []),
         config: JSON.stringify(state.config || null)
       };
+      const payloadStr = JSON.stringify(reqBody);
       const resp = await fetch(getAppApiUrl('api/state'), {
         method: 'POST',
         credentials: 'include',
+        keepalive: payloadStr.length < 60000,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(reqBody)
+        body: payloadStr
       });
       if (!resp.ok) return;
+      try {
+        const ls = getSafeStorage();
+        if (ls) ls.removeItem('sankara_opex_pending_sync_v1');
+      } catch (e) {}
       if (reqBody && reqBody.mode === 'sync') {
         lastSyncedDomainJson = sentDomainSnap;
         const nextRepMap = new Map();
@@ -1139,7 +1183,14 @@ function pushStateToServer(mode = 'sync') {
       const json = await parseApiJsonResponse(resp);
       if (json && json.seededExisting && json.data) {
         serverDbVersion = Number(json.version) || serverDbVersion;
-        applySharedServerData(json.data);
+        let stillHasPending = false;
+        try {
+          const ls = getSafeStorage();
+          stillHasPending = Boolean(ls && ls.getItem('sankara_opex_pending_sync_v1'));
+        } catch (e) {}
+        if (!stillHasPending) {
+          applySharedServerData(json.data);
+        }
       } else if (json && json.version) {
         serverDbVersion = Math.max(serverDbVersion, Number(json.version));
       }
@@ -1261,19 +1312,32 @@ async function pullStateFromServer(isInitial = false) {
     const srvVer = Number(json.version) || 0;
     const isPersistentBackend = json.persistent === true || json.storage === 'postgresql:op_excellence';
     let hasLocalEdits = false;
+    let hasPendingSync = false;
     try {
       const ls = getSafeStorage();
       hasLocalEdits = Boolean(ls && ls.getItem('sankara_opex_has_local_edits_v1') === '1');
+      hasPendingSync = Boolean(ls && ls.getItem('sankara_opex_pending_sync_v1'));
     } catch (e) {}
 
     if (isPersistentBackend) {
+      if (hasPendingSync && isInitial) {
+        // Flush any unconfirmed local edit (e.g. Criteria Rules saved right before refresh) instead of wiping it
+        serverDbVersion = srvVer;
+        lastSyncedDomainJson = null;
+        if (typeof pushStateToServer === 'function') await pushStateToServer('sync');
+        return;
+      }
       try {
         const ls = getSafeStorage();
-        if (ls) ls.removeItem('sankara_opex_has_local_edits_v1');
+        if (ls && !hasPendingSync) ls.removeItem('sankara_opex_has_local_edits_v1');
       } catch (e) {}
-    } else if (hasLocalEdits && hasMeaningfulLocalData()) {
-      // Ephemeral json-fallback backend without PostgreSQL: preserve local edits on refresh
-      captureSyncBaselines();
+    } else if ((hasLocalEdits || hasPendingSync) && hasMeaningfulLocalData()) {
+      // Ephemeral json-fallback backend without PostgreSQL: preserve local edits on refresh & sync server memory
+      serverDbVersion = srvVer;
+      if (isInitial) {
+        lastSyncedDomainJson = null;
+        if (typeof pushStateToServer === 'function') await pushStateToServer('sync');
+      }
       return;
     }
 

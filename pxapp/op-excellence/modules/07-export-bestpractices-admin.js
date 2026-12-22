@@ -1188,7 +1188,7 @@ function uploadCustomLogo(mode, e) {
       if (el) el.src = dataUrl;
     }
     applyPlatformConfig();
-    saveState();
+    saveState(true);
     logAuditEvent({ action: 'BRAND_LOGO_UPLOADED', category: 'SYSTEM_CONFIG', details: 'Super Admin uploaded custom ' + mode + '-background logo (' + file.name + ').', target: 'Application Branding', severity: 'WARNING' });
     showToast('Custom ' + mode + '-background logo applied!');
   };
@@ -1207,7 +1207,7 @@ function saveBrandingConfig() {
   state.config.superAdminEmail = document.getElementById('sa-cfg-support-email')?.value.trim() || DEFAULT_CONFIG.superAdminEmail;
   state.config.superAdminCcEmail = document.getElementById('sa-cfg-support-cc')?.value.trim() ?? DEFAULT_CONFIG.superAdminCcEmail;
 
-  saveState();
+  saveState(true);
   applyPlatformConfig();
   logAuditEvent({ action: 'PLATFORM_CONFIG_UPDATED', category: 'SYSTEM_CONFIG', details: 'Super Admin updated application logos, headings, and domain configuration.', target: 'Global Platform Settings', severity: 'WARNING' });
   showToast('Branding & Application configuration updated globally!');
@@ -1217,7 +1217,7 @@ function resetBrandingDefaults() {
   if (!confirm('Reset logos and headings to default Sankara branding?')) return;
   const prevCfg = cloneAuditSnapshot(state.config);
   state.config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
-  saveState();
+  saveState(true);
   applyPlatformConfig();
   renderSuperAdminStudio();
   logAuditEvent({ action: 'BRANDING_RESET_DEFAULT', category: 'SYSTEM_CONFIG', details: 'Super Admin restored default Sankara branding and logos.', target: 'Global Platform Settings', severity: 'INFO', undoData: { type: 'config_snapshot', prevConfig: prevCfg } });
@@ -1231,7 +1231,7 @@ function addReviewMonth() {
   if (!state.config.months.some(m => m.value === val)) {
     const prevCfg = cloneAuditSnapshot(state.config);
     state.config.months.unshift({ value: val, label: lbl });
-    saveState();
+    saveState(true);
     applyPlatformConfig();
     renderSuperAdminStudio();
     document.getElementById('sa-new-month-val').value = '';
@@ -1245,7 +1245,7 @@ function removeReviewMonth(idx) {
   if (state.config.months.length <= 1) return;
   const prevCfg = cloneAuditSnapshot(state.config);
   const rem = state.config.months.splice(idx, 1)[0];
-  saveState();
+  saveState(true);
   applyPlatformConfig();
   renderSuperAdminStudio();
   logAuditEvent({ action: 'REVIEW_MONTH_REMOVED', category: 'SYSTEM_CONFIG', details: 'Removed review cycle: ' + rem.label, target: 'Review Calendar', severity: 'WARNING', undoData: { type: 'config_snapshot', prevConfig: prevCfg } });
@@ -1257,7 +1257,7 @@ function addPlannerBucket() {
   if (!state.config.buckets.includes(b)) {
     const prevCfg = cloneAuditSnapshot(state.config);
     state.config.buckets.push(b);
-    saveState();
+    saveState(true);
     applyPlatformConfig();
     renderSuperAdminStudio();
     document.getElementById('sa-new-bucket').value = '';
@@ -1270,7 +1270,7 @@ function removePlannerBucket(idx) {
   if (state.config.buckets.length <= 1) return;
   const prevCfg = cloneAuditSnapshot(state.config);
   const rem = state.config.buckets.splice(idx, 1)[0];
-  saveState();
+  saveState(true);
   applyPlatformConfig();
   renderSuperAdminStudio();
   logAuditEvent({ action: 'PLANNER_BUCKET_REMOVED', category: 'SYSTEM_CONFIG', details: 'Removed Task Category: ' + rem, target: 'Task Categories', severity: 'WARNING', undoData: { type: 'config_snapshot', prevConfig: prevCfg } });

@@ -387,6 +387,59 @@ function saveLocalUserRecord(user: User) {
   } catch (_) { }
 }
 
+function readLocalJsonArray<T>(key: string): T[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function mergeMasterWithLocal<T extends { id: string }>(
+  serverList: T[],
+  upsertKey: string,
+  deletedKey: string
+): T[] {
+  if (serverPersistentStore === true) return serverList;
+  const deleted = new Set(readLocalJsonArray<string>(deletedKey));
+  const upserts = readLocalJsonArray<T>(upsertKey);
+  const byId = new Map<string, T>();
+  for (const item of serverList) {
+    if (item && item.id && !deleted.has(item.id)) byId.set(item.id, item);
+  }
+  for (const item of upserts) {
+    if (item && item.id && !deleted.has(item.id)) {
+      const prev = byId.get(item.id);
+      byId.set(item.id, prev ? { ...prev, ...item } : item);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+function recordLocalMasterUpsert<T extends { id: string }>(upsertKey: string, deletedKey: string, item: T) {
+  try {
+    const deleted = readLocalJsonArray<string>(deletedKey).filter((id) => id !== item.id);
+    localStorage.setItem(deletedKey, JSON.stringify(deleted));
+    const list = readLocalJsonArray<T>(upsertKey);
+    const idx = list.findIndex((x) => x.id === item.id);
+    if (idx >= 0) list[idx] = { ...list[idx], ...item };
+    else list.push(item);
+    localStorage.setItem(upsertKey, JSON.stringify(list));
+  } catch (_) { }
+}
+
+function recordLocalMasterDelete(upsertKey: string, deletedKey: string, id: string) {
+  try {
+    const list = readLocalJsonArray<{ id: string }>(upsertKey).filter((x) => x.id !== id);
+    localStorage.setItem(upsertKey, JSON.stringify(list));
+    const deleted = readLocalJsonArray<string>(deletedKey);
+    if (!deleted.includes(id)) deleted.push(id);
+    localStorage.setItem(deletedKey, JSON.stringify(deleted));
+  } catch (_) { }
+}
+
 export const api = {
   // Authentication (supports email or Employee ID with offline cloud resilience)
   login: async (identifier: string, password?: string): Promise<AuthSession> => {
@@ -1027,27 +1080,25 @@ export const api = {
 
   // Categories API
   getCategories: async (): Promise<CategoryItem[]> => {
+    const fallbackCats: CategoryItem[] = [
+      { id: 'cat-opd-wait', name: 'OPD Wait Time', department: 'Outpatient (OPD)' },
+      { id: 'cat-room-cap', name: 'Private Room Capacity', department: 'Inpatient & Daycare' },
+      { id: 'cat-tracking', name: 'Real-time Patient Tracking', department: 'IT & Digital Infrastructure' },
+      { id: 'cat-buzzer', name: 'Dilation & Buzzer Alert System', department: 'Outpatient (OPD)' },
+      { id: 'cat-lab', name: 'Lab Turnaround', department: 'Diagnostic & Laboratory' },
+      { id: 'cat-surgical-audit', name: 'Surgical Redo Audits', department: 'Operating Theatre (OT)' },
+      { id: 'cat-reg-delays', name: 'Registration Delays', department: 'Outpatient (OPD)' },
+      { id: 'cat-counselling', name: 'Counselling Wait Time', department: 'Patient Counselling' },
+      { id: 'cat-discharge', name: 'Discharge Process', department: 'Inpatient & Daycare' },
+      { id: 'cat-pharmacy', name: 'Pharmacy Counter Delays', department: 'Pharmacy & Dispensary' },
+      { id: 'cat-billing', name: 'Billing & Insurance Clearance', department: 'Billing & TPA Insurance' },
+      { id: 'cat-triage', name: 'Optometry & Triage Queue', department: 'Outpatient (OPD)' }
+    ];
     try {
-      return await fetchJson<CategoryItem[]>('/categories');
+      const serverCats = await fetchJson<CategoryItem[]>('/categories');
+      return mergeMasterWithLocal(serverCats, 'sankara_local_cats_v1', 'sankara_local_cats_deleted_v1');
     } catch (_) {
-      const raw = localStorage.getItem('sankara_local_cats_v1');
-      if (raw) {
-        try { return JSON.parse(raw); } catch (e) { }
-      }
-      return [
-        { id: 'cat-opd-wait', name: 'OPD Wait Time', department: 'Outpatient (OPD)' },
-        { id: 'cat-room-cap', name: 'Private Room Capacity', department: 'Inpatient & Daycare' },
-        { id: 'cat-tracking', name: 'Real-time Patient Tracking', department: 'IT & Digital Infrastructure' },
-        { id: 'cat-buzzer', name: 'Dilation & Buzzer Alert System', department: 'Outpatient (OPD)' },
-        { id: 'cat-lab', name: 'Lab Turnaround', department: 'Diagnostic & Laboratory' },
-        { id: 'cat-surgical-audit', name: 'Surgical Redo Audits', department: 'Operating Theatre (OT)' },
-        { id: 'cat-reg-delays', name: 'Registration Delays', department: 'Outpatient (OPD)' },
-        { id: 'cat-counselling', name: 'Counselling Wait Time', department: 'Patient Counselling' },
-        { id: 'cat-discharge', name: 'Discharge Process', department: 'Inpatient & Daycare' },
-        { id: 'cat-pharmacy', name: 'Pharmacy Counter Delays', department: 'Pharmacy & Dispensary' },
-        { id: 'cat-billing', name: 'Billing & Insurance Clearance', department: 'Billing & TPA Insurance' },
-        { id: 'cat-triage', name: 'Optometry & Triage Queue', department: 'Outpatient (OPD)' }
-      ];
+      return mergeMasterWithLocal(fallbackCats, 'sankara_local_cats_v1', 'sankara_local_cats_deleted_v1');
     }
   },
 
@@ -1059,65 +1110,58 @@ export const api = {
       description: categoryData.description?.trim()
     };
     try {
-      const raw = localStorage.getItem('sankara_local_cats_v1');
-      const list = raw ? JSON.parse(raw) : [];
-      list.push(newCat);
-      localStorage.setItem('sankara_local_cats_v1', JSON.stringify(list));
-    } catch (_) { }
-
-    try {
-      return await fetchJson<CategoryItem>('/categories', {
+      const created = await fetchJson<CategoryItem>('/categories', {
         method: 'POST',
         body: JSON.stringify(categoryData)
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterUpsert('sankara_local_cats_v1', 'sankara_local_cats_deleted_v1', created);
+      }
+      return created;
     } catch (_) {
+      recordLocalMasterUpsert('sankara_local_cats_v1', 'sankara_local_cats_deleted_v1', newCat);
       return newCat;
     }
   },
 
   deleteCategory: async (id: string): Promise<{ success: boolean; deletedId: string }> => {
     try {
-      const raw = localStorage.getItem('sankara_local_cats_v1');
-      if (raw) {
-        const list = JSON.parse(raw).filter((c: any) => c.id !== id);
-        localStorage.setItem('sankara_local_cats_v1', JSON.stringify(list));
-      }
-    } catch (_) { }
-
-    try {
-      return await fetchJson<{ success: boolean; deletedId: string }>(`/categories/${id}`, {
+      const res = await fetchJson<{ success: boolean; deletedId: string }>(`/categories/${id}`, {
         method: 'DELETE'
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterDelete('sankara_local_cats_v1', 'sankara_local_cats_deleted_v1', id);
+      }
+      return res;
     } catch (_) {
+      recordLocalMasterDelete('sankara_local_cats_v1', 'sankara_local_cats_deleted_v1', id);
       return { success: true, deletedId: id };
     }
   },
 
   // Departments API
   getDepartments: async (): Promise<DepartmentItem[]> => {
+    const fallbackDepts: DepartmentItem[] = [
+      { id: 'dept-opd', name: 'Outpatient (OPD)', code: 'OPD', headContact: 'Dr. Head OPD' },
+      { id: 'dept-inpatient', name: 'Inpatient & Daycare', code: 'IPD', headContact: 'Nursing Supervisor' },
+      { id: 'dept-ot', name: 'Operating Theatre (OT)', code: 'OT', headContact: 'Chief Surgeon' },
+      { id: 'dept-lab', name: 'Diagnostic & Laboratory', code: 'LAB', headContact: 'Lab Director' },
+      { id: 'dept-pharmacy', name: 'Pharmacy & Dispensary', code: 'PHARM', headContact: 'Chief Pharmacist' },
+      { id: 'dept-billing', name: 'Billing & TPA Insurance', code: 'BILL', headContact: 'Finance Lead' },
+      { id: 'dept-counselling', name: 'Patient Counselling', code: 'COUNS', headContact: 'PX Head' },
+      { id: 'dept-facility', name: 'Facility & Maintenance', code: 'FAC', headContact: 'Facility Manager' },
+      { id: 'dept-housekeeping', name: 'Housekeeping & Sanitation', code: 'HK', headContact: 'Housekeeping Lead' },
+      { id: 'dept-quality', name: 'Quality Assurance & Audit', code: 'QA', headContact: 'Quality Lead' },
+      { id: 'dept-it', name: 'IT & Digital Infrastructure', code: 'IT', headContact: 'IT Ops Lead' },
+      { id: 'dept-biomedical', name: 'Biomedical Engineering', code: 'BME', headContact: 'Chief Bio-Medical Engineer' },
+      { id: 'dept-procurement', name: 'Procurement & Supply Chain', code: 'PROC', headContact: 'Central Supply Chain' },
+      { id: 'dept-ops', name: 'Central Operations Directorate (MHQ)', code: 'MHQ-OPS', headContact: 'MHQ Operations Team' }
+    ];
     try {
-      return await fetchJson<DepartmentItem[]>('/departments');
+      const serverDepts = await fetchJson<DepartmentItem[]>('/departments');
+      return mergeMasterWithLocal(serverDepts, 'sankara_local_depts_v1', 'sankara_local_depts_deleted_v1');
     } catch (_) {
-      const raw = localStorage.getItem('sankara_local_depts_v1');
-      if (raw) {
-        try { return JSON.parse(raw); } catch (e) { }
-      }
-      return [
-        { id: 'dept-opd', name: 'Outpatient (OPD)', code: 'OPD', headContact: 'Dr. Head OPD' },
-        { id: 'dept-inpatient', name: 'Inpatient & Daycare', code: 'IPD', headContact: 'Nursing Supervisor' },
-        { id: 'dept-ot', name: 'Operating Theatre (OT)', code: 'OT', headContact: 'Chief Surgeon' },
-        { id: 'dept-lab', name: 'Diagnostic & Laboratory', code: 'LAB', headContact: 'Lab Director' },
-        { id: 'dept-pharmacy', name: 'Pharmacy & Dispensary', code: 'PHARM', headContact: 'Chief Pharmacist' },
-        { id: 'dept-billing', name: 'Billing & TPA Insurance', code: 'BILL', headContact: 'Finance Lead' },
-        { id: 'dept-counselling', name: 'Patient Counselling', code: 'COUNS', headContact: 'PX Head' },
-        { id: 'dept-facility', name: 'Facility & Maintenance', code: 'FAC', headContact: 'Facility Manager' },
-        { id: 'dept-housekeeping', name: 'Housekeeping & Sanitation', code: 'HK', headContact: 'Housekeeping Lead' },
-        { id: 'dept-quality', name: 'Quality Assurance & Audit', code: 'QA', headContact: 'Quality Lead' },
-        { id: 'dept-it', name: 'IT & Digital Infrastructure', code: 'IT', headContact: 'IT Ops Lead' },
-        { id: 'dept-biomedical', name: 'Biomedical Engineering', code: 'BME', headContact: 'Chief Bio-Medical Engineer' },
-        { id: 'dept-procurement', name: 'Procurement & Supply Chain', code: 'PROC', headContact: 'Central Supply Chain' },
-        { id: 'dept-ops', name: 'Central Operations Directorate (MHQ)', code: 'MHQ-OPS', headContact: 'MHQ Operations Team' }
-      ];
+      return mergeMasterWithLocal(fallbackDepts, 'sankara_local_depts_v1', 'sankara_local_depts_deleted_v1');
     }
   },
 
@@ -1129,131 +1173,122 @@ export const api = {
       headContact: deptData.headContact?.trim()
     };
     try {
-      const raw = localStorage.getItem('sankara_local_depts_v1');
-      const list = raw ? JSON.parse(raw) : [];
-      list.push(newDept);
-      localStorage.setItem('sankara_local_depts_v1', JSON.stringify(list));
-    } catch (_) { }
-
-    try {
-      return await fetchJson<DepartmentItem>('/departments', {
+      const created = await fetchJson<DepartmentItem>('/departments', {
         method: 'POST',
         body: JSON.stringify(deptData)
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterUpsert('sankara_local_depts_v1', 'sankara_local_depts_deleted_v1', created);
+      }
+      return created;
     } catch (_) {
+      recordLocalMasterUpsert('sankara_local_depts_v1', 'sankara_local_depts_deleted_v1', newDept);
       return newDept;
     }
   },
 
   deleteDepartment: async (id: string): Promise<{ success: boolean; deletedId: string }> => {
     try {
-      const raw = localStorage.getItem('sankara_local_depts_v1');
-      if (raw) {
-        const list = JSON.parse(raw).filter((d: any) => d.id !== id);
-        localStorage.setItem('sankara_local_depts_v1', JSON.stringify(list));
-      }
-    } catch (_) { }
-
-    try {
-      return await fetchJson<{ success: boolean; deletedId: string }>(`/departments/${id}`, {
+      const res = await fetchJson<{ success: boolean; deletedId: string }>(`/departments/${id}`, {
         method: 'DELETE'
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterDelete('sankara_local_depts_v1', 'sankara_local_depts_deleted_v1', id);
+      }
+      return res;
     } catch (_) {
+      recordLocalMasterDelete('sankara_local_depts_v1', 'sankara_local_depts_deleted_v1', id);
       return { success: true, deletedId: id };
     }
   },
 
   // Unit Employee Master API
   getUnitEmployees: async (unitId?: string, activeOnly: boolean = false): Promise<UnitEmployee[]> => {
+    const seedEmployees: UnitEmployee[] = [
+      { id: 'emp-smg-uh1', name: 'Gayatri Shantharam', email: 'gayatri@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+      { id: 'emp-smg-uh2', name: 'Anitha S', email: 'anitha@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+      { id: 'emp-smg-01', name: 'Ranjitha', email: 'ranjitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Patient Care', designation: 'Patient Care Manager', status: 'Active' },
+      { id: 'emp-smg-02', name: 'Rajesh Kumar', email: 'rajesh.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Operations', designation: 'Operations Executive', status: 'Active' },
+      { id: 'emp-smg-03', name: 'Sunitha M', email: 'sunitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Administration', designation: 'Administrative Officer', status: 'Active' },
+      { id: 'emp-smg-04', name: 'Mr. Kumaraswamy', email: 'kumaraswamy.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Facility & Maintenance', designation: 'Facility Manager', status: 'Active' },
+      { id: 'emp-ind-uh1', name: 'Dr. Kamender Kumar Singh', email: 'drkamendersingh@sankaraeye.com', unitId: 'unit-indore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+      { id: 'emp-ind-01', name: 'Amit Verma', email: 'amit.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Patient Care', designation: 'Patient Care Executive', status: 'Active' },
+      { id: 'emp-ind-02', name: 'Priya Joshi', email: 'priya.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Operations', designation: 'Quality Coordinator', status: 'Active' },
+      { id: 'emp-ind-03', name: 'Dr. Sachin Kale', email: 'sachin.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Administration', designation: 'Hospital Administrator', status: 'Active' },
+      { id: 'emp-cbe-uh1', name: 'Binitha Harish', email: 'binitha@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+      { id: 'emp-cbe-uh2', name: 'Shanthi M', email: 'shanthi@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
+      { id: 'emp-cbe-01', name: 'K. Vasanthi', email: 'vasanthi.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Patient Care', designation: 'Patient Experience Supervisor', status: 'Active' },
+      { id: 'emp-cbe-02', name: 'R. Sundar', email: 'sundar.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Operations', designation: 'Operations Lead', status: 'Active' }
+    ];
+    let list: UnitEmployee[] = [];
     try {
       const params = new URLSearchParams();
       if (unitId && unitId !== 'ALL') params.append('unitId', unitId);
       if (activeOnly) params.append('activeOnly', 'true');
       const qs = params.toString() ? `?${params.toString()}` : '';
-      return await fetchJson<UnitEmployee[]>(`/unit-employees${qs}`);
+      const serverEmps = await fetchJson<UnitEmployee[]>(`/unit-employees${qs}`);
+      list = mergeMasterWithLocal(serverEmps, 'sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1');
     } catch (_) {
-      const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-      let list: UnitEmployee[] = raw ? JSON.parse(raw) : [
-        { id: 'emp-smg-uh1', name: 'Gayatri Shantharam', email: 'gayatri@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
-        { id: 'emp-smg-uh2', name: 'Anitha S', email: 'anitha@sankaraeye.com', unitId: 'unit-shimoga', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
-        { id: 'emp-smg-01', name: 'Ranjitha', email: 'ranjitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Patient Care', designation: 'Patient Care Manager', status: 'Active' },
-        { id: 'emp-smg-02', name: 'Rajesh Kumar', email: 'rajesh.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Operations', designation: 'Operations Executive', status: 'Active' },
-        { id: 'emp-smg-03', name: 'Sunitha M', email: 'sunitha.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Administration', designation: 'Administrative Officer', status: 'Active' },
-        { id: 'emp-smg-04', name: 'Mr. Kumaraswamy', email: 'kumaraswamy.smg@sankaraeye.com', unitId: 'unit-shimoga', department: 'Facility & Maintenance', designation: 'Facility Manager', status: 'Active' },
-        { id: 'emp-ind-uh1', name: 'Dr. Kamender Kumar Singh', email: 'drkamendersingh@sankaraeye.com', unitId: 'unit-indore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
-        { id: 'emp-ind-01', name: 'Amit Verma', email: 'amit.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Patient Care', designation: 'Patient Care Executive', status: 'Active' },
-        { id: 'emp-ind-02', name: 'Priya Joshi', email: 'priya.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Operations', designation: 'Quality Coordinator', status: 'Active' },
-        { id: 'emp-ind-03', name: 'Dr. Sachin Kale', email: 'sachin.ind@sankaraeye.com', unitId: 'unit-indore', department: 'Administration', designation: 'Hospital Administrator', status: 'Active' },
-        { id: 'emp-cbe-uh1', name: 'Binitha Harish', email: 'binitha@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
-        { id: 'emp-cbe-uh2', name: 'Shanthi M', email: 'shanthi@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Hospital Leadership', designation: 'Unit Head', status: 'Active' },
-        { id: 'emp-cbe-01', name: 'K. Vasanthi', email: 'vasanthi.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Patient Care', designation: 'Patient Experience Supervisor', status: 'Active' },
-        { id: 'emp-cbe-02', name: 'R. Sundar', email: 'sundar.cbe@sankaraeye.com', unitId: 'unit-coimbatore', department: 'Operations', designation: 'Operations Lead', status: 'Active' }
-      ];
-      if (unitId && unitId !== 'ALL') {
-        list = list.filter(e => e.unitId === unitId);
-      }
-      if (activeOnly) {
-        list = list.filter(e => e.status === 'Active');
-      }
-      return list;
+      list = mergeMasterWithLocal(seedEmployees, 'sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1');
     }
+    if (unitId && unitId !== 'ALL') {
+      list = list.filter(e => e.unitId === unitId);
+    }
+    if (activeOnly) {
+      list = list.filter(e => e.status === 'Active');
+    }
+    return list;
   },
 
   createUnitEmployee: async (data: Omit<UnitEmployee, 'id'>): Promise<UnitEmployee> => {
+    const newEmp: UnitEmployee = {
+      ...data,
+      id: `emp-${Date.now()}`
+    };
     try {
-      return await fetchJson<UnitEmployee>('/unit-employees', {
+      const created = await fetchJson<UnitEmployee>('/unit-employees', {
         method: 'POST',
         body: JSON.stringify(data)
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterUpsert('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', created);
+      }
+      return created;
     } catch (_) {
-      const newEmp: UnitEmployee = {
-        ...data,
-        id: `emp-${Date.now()}`
-      };
-      try {
-        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-        const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
-        list.push(newEmp);
-        localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-      } catch (_e) { }
+      recordLocalMasterUpsert('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', newEmp);
       return newEmp;
     }
   },
 
   updateUnitEmployee: async (id: string, updates: Partial<UnitEmployee>): Promise<UnitEmployee> => {
     try {
-      return await fetchJson<UnitEmployee>(`/unit-employees/${id}`, {
+      const updated = await fetchJson<UnitEmployee>(`/unit-employees/${id}`, {
         method: 'PUT',
         body: JSON.stringify(updates)
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterUpsert('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', updated);
+      }
+      return updated;
     } catch (_) {
-      try {
-        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-        const list: UnitEmployee[] = raw ? JSON.parse(raw) : [];
-        const idx = list.findIndex(e => e.id === id);
-        if (idx >= 0) {
-          list[idx] = { ...list[idx], ...updates };
-          localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-          return list[idx];
-        }
-      } catch (_e) { }
-      return { id, ...updates } as UnitEmployee;
+      const existing = readLocalJsonArray<UnitEmployee>('sankara_local_unit_employees_v1').find((e) => e.id === id);
+      const merged = { ...(existing || {}), id, ...updates } as UnitEmployee;
+      recordLocalMasterUpsert('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', merged);
+      return merged;
     }
   },
 
   deleteUnitEmployee: async (id: string): Promise<{ success: boolean; deletedId: string }> => {
     try {
-      return await fetchJson<{ success: boolean; deletedId: string }>(`/unit-employees/${id}`, {
+      const res = await fetchJson<{ success: boolean; deletedId: string }>(`/unit-employees/${id}`, {
         method: 'DELETE'
       });
+      if (serverPersistentStore !== true) {
+        recordLocalMasterDelete('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', id);
+      }
+      return res;
     } catch (_) {
-      try {
-        const raw = localStorage.getItem('sankara_local_unit_employees_v1');
-        if (raw) {
-          const list = JSON.parse(raw).filter((e: any) => e.id !== id);
-          localStorage.setItem('sankara_local_unit_employees_v1', JSON.stringify(list));
-        }
-      } catch (_e) { }
+      recordLocalMasterDelete('sankara_local_unit_employees_v1', 'sankara_local_unit_employees_deleted_v1', id);
       return { success: true, deletedId: id };
     }
   },
@@ -1265,8 +1300,12 @@ export const api = {
       localStorage.removeItem(USERS_OVERRIDE_KEY);
       localStorage.removeItem(DELETED_USERS_KEY);
       localStorage.removeItem(BOTTLENECK_OVERRIDES_KEY);
-      localStorage.removeItem('sankara_local_categories_v1');
+      localStorage.removeItem('sankara_local_cats_v1');
+      localStorage.removeItem('sankara_local_cats_deleted_v1');
       localStorage.removeItem('sankara_local_depts_v1');
+      localStorage.removeItem('sankara_local_depts_deleted_v1');
+      localStorage.removeItem('sankara_local_unit_employees_v1');
+      localStorage.removeItem('sankara_local_unit_employees_deleted_v1');
       localStorage.removeItem('sankara_offline_bottlenecks');
     } catch (_) { }
 

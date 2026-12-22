@@ -108,6 +108,8 @@ function normalizeSharedPayload(rawData: any) {
     bpFeedback: d.bpFeedback && typeof d.bpFeedback === 'object' && !Array.isArray(d.bpFeedback) ? d.bpFeedback : {},
     dataCorrectionRequests: Array.isArray(d.dataCorrectionRequests) ? d.dataCorrectionRequests : [],
     bharathTodos: Array.isArray(d.bharathTodos) ? d.bharathTodos : [],
+    notifications: Array.isArray(d.notifications) ? d.notifications : [],
+    pwdResetRequests: Array.isArray(d.pwdResetRequests) ? d.pwdResetRequests : [],
     config: d.config && typeof d.config === 'object' ? d.config : null
   };
 }
@@ -140,6 +142,8 @@ function persistJsonFallbackDb(dbObj: OpExDbState) {
   } catch {
     try {
       fs.writeFileSync(DB_FILE, payload, 'utf8');
+    } catch {
+      // Read-only cloud edge filesystem (e.g. Vercel): keep updated serverDb in memory without failing
     } finally {
       try {
         if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
@@ -370,6 +374,8 @@ async function saveFullStateToPg(data: any, version: number, updatedAt: string |
       ['bpFeedback', data.bpFeedback || {}],
       ['dataCorrectionRequests', data.dataCorrectionRequests || []],
       ['bharathTodos', data.bharathTodos || []],
+      ['notifications', data.notifications || []],
+      ['pwdResetRequests', data.pwdResetRequests || []],
       ['meta', { version, updatedAt }]
     ];
     for (const [k, v] of extras) {
@@ -490,7 +496,7 @@ async function applyPatchToPg(patch: any, nextData: any, version: number, update
           );
         }
       }
-      for (const extraKey of ['config', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos']) {
+      for (const extraKey of ['config', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos', 'notifications', 'pwdResetRequests']) {
         if (Object.prototype.hasOwnProperty.call(ds, extraKey)) {
           await client.query(
             `INSERT INTO ${OP_EX_SCHEMA}.app_state_extras (key, value, updated_at)
@@ -645,6 +651,8 @@ async function loadFullStateFromPg(): Promise<OpExDbState> {
       bpFeedback: extrasMap.get('bpFeedback') || {},
       dataCorrectionRequests: extrasMap.get('dataCorrectionRequests') || [],
       bharathTodos: extrasMap.get('bharathTodos') || [],
+      notifications: extrasMap.get('notifications') || [],
+      pwdResetRequests: extrasMap.get('pwdResetRequests') || [],
       config: extrasMap.get('config') || null
     }
   };
@@ -1562,7 +1570,7 @@ opExcellenceRouter.post('/api/state', async (req: Request, res: Response) => {
         if (changedReportKeys.length > 0) changedDomains.push('reports');
       }
 
-      ['units', 'users', 'directives', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos', 'config'].forEach((dom) => {
+      ['units', 'users', 'directives', 'bpFeedback', 'dataCorrectionRequests', 'bharathTodos', 'notifications', 'pwdResetRequests', 'config'].forEach((dom) => {
         if (Object.prototype.hasOwnProperty.call(p, dom)) {
           nextData[dom] = p[dom];
           domainSet[dom] = true;
