@@ -184,7 +184,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     const codeMatch = OPEX_UNIT_CODES.find((x) => x.pxId === firstUnit)?.code || 'CBE';
     setFormAssignedUnits([codeMatch]);
     setFormZoneId('Zone 1');
-    setFormDepartment('Doctor consultation rooms');
+    setFormDepartment('Hospital Operations');
     setFormSelectedModules(['fives', 'bottleneck', 'op_excellence']);
     setFormStatus('Active');
     setFormAllowedTabs(buildDefaultAllowedTabs('Unit Head'));
@@ -263,7 +263,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       formRole === 'Auditor';
     const assignedUnit = isUnitScoped ? units.find((u) => u.id === formUnitId) : undefined;
     const isZoneScoped = formRole === 'Zonal Incharge' || formRole === 'Department Incharge';
-    const isDeptScoped = formRole === 'Department Incharge';
+    const cleanDept = formDepartment.trim();
 
     const designation =
       formRole === 'Unit Head'
@@ -271,7 +271,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
         : formRole === 'Zonal Incharge'
         ? `Zonal In-Charge • ${formZoneId}`
         : formRole === 'Department Incharge'
-        ? `Department In-Charge • ${formDepartment}`
+        ? `Department In-Charge • ${cleanDept || 'Doctor consultation rooms'}`
         : formRole === 'Auditor'
         ? 'Internal 5S Auditor'
         : formRole === 'President Operations'
@@ -294,7 +294,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
       unitId: isUnitScoped ? formUnitId : null,
       unitName: assignedUnit ? assignedUnit.name : undefined,
       zoneId: isZoneScoped ? formZoneId : null,
-      department: isDeptScoped ? formDepartment : null,
+      department: cleanDept || null,
       appAccess: serializeAppAccessModules(formSelectedModules),
       designation,
       status: formStatus,
@@ -367,7 +367,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
   const handleDeleteUser = async () => {
     if (!deleteTargetUser) return;
     try {
-      await api.deleteUser(deleteTargetUser.id, deleteTargetUser.email);
+      await api.deleteUser(deleteTargetUser.id, deleteTargetUser.email, deleteTargetUser.empId);
       setUsersList((prev) =>
         prev.filter(
           (u) =>
@@ -439,7 +439,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
     const defaultPxUnit = u.unitId || units[0]?.id || 'unit-coimbatore';
     setFormUnitId(defaultPxUnit);
     setFormZoneId(u.zoneId || 'Zone 1');
-    setFormDepartment(u.department || 'Doctor consultation rooms');
+    setFormDepartment(u.department || (u as any).dept || (roleVal === 'Department Incharge' ? 'Doctor consultation rooms' : 'Hospital Operations'));
     setFormSelectedModules(parseAppAccessModules(u.appAccess));
     setFormStatus(u.status || 'Active');
 
@@ -1144,6 +1144,24 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                   </select>
                 </div>
 
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Department{formRole === 'Department Incharge' ? ' *' : ''}
+                  </label>
+                  <input
+                    type="text"
+                    required={formRole === 'Department Incharge'}
+                    placeholder={
+                      formRole === 'Department Incharge'
+                        ? 'e.g. Doctor consultation rooms / Pharmacy'
+                        : 'e.g. Hospital Operations'
+                    }
+                    value={formDepartment}
+                    onChange={(e) => setFormDepartment(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold focus:ring-2 focus:ring-[#F58220] outline-none"
+                  />
+                </div>
+
                 <div className="sm:col-span-2">
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-1.5">
                     <label className="block font-bold text-slate-700">
@@ -1210,7 +1228,7 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                 )}
 
                 {(formRole === 'Zonal Incharge' || formRole === 'Department Incharge') && (
-                  <div>
+                  <div className="sm:col-span-2">
                     <label className="block font-bold text-slate-700 mb-1">Assigned Zone Scope *</label>
                     <select
                       value={formZoneId}
@@ -1224,20 +1242,6 @@ export const StaffDirectoryView: React.FC<StaffDirectoryViewProps> = ({
                       <option value="Zone 5">Zone 5 (Reception, Billing, Waiting &amp; Optical)</option>
                       <option value="Zone 6">Zone 6 (Administration, HR, Accounts &amp; Cafeteria)</option>
                     </select>
-                  </div>
-                )}
-
-                {formRole === 'Department Incharge' && (
-                  <div>
-                    <label className="block font-bold text-slate-700 mb-1">Assigned Department Name *</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="e.g. Doctor consultation rooms / Pharmacy"
-                      value={formDepartment}
-                      onChange={(e) => setFormDepartment(e.target.value)}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-semibold focus:ring-2 focus:ring-[#F58220] outline-none"
-                    />
                   </div>
                 )}
               </div>

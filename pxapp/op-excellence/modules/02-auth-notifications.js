@@ -159,20 +159,66 @@ async function handleDirectLogin(e) {
     return;
   }
 
-  let user = state.users.find(u => u && ((u.email && u.email.toLowerCase() === email) || (u.empId && u.empId.toLowerCase() === email)));
+  let deletedKeys = [];
+  if (typeof localStorage !== 'undefined') {
+    try {
+      const delRaw = localStorage.getItem('sankara_deleted_users_v2');
+      if (delRaw) {
+        const parsedDel = JSON.parse(delRaw);
+        if (Array.isArray(parsedDel)) deletedKeys = parsedDel.map(x => String(x || '').trim().toLowerCase()).filter(Boolean);
+      }
+    } catch (_) {}
+  }
 
-  // Also check users created/updated in Unified User Management (localStorage overrides)
-  if (!user && typeof localStorage !== 'undefined') {
+  if (deletedKeys.includes(email)) {
+    al.className = 'p-2.5 rounded-xl text-[11px] font-bold flex items-start gap-2 bg-rose-50 text-rose-800 border border-rose-200';
+    al.innerHTML = '<i class="fa-solid fa-ban mt-0.5 shrink-0"></i><span>This user account has been removed. Contact Super Admin.</span>';
+    al.classList.remove('hidden');
+    triggerLoginCardShake();
+    return;
+  }
+
+  let user = null;
+  let matchedOverride = false;
+
+  // First check unified overrides in localStorage so ID/email/permission updates win over stale defaults
+  if (typeof localStorage !== 'undefined') {
     try {
       const ovRaw = localStorage.getItem('sankara_users_overrides_v2');
       if (ovRaw) {
         const ovList = JSON.parse(ovRaw);
         if (Array.isArray(ovList)) {
-          const pxMatch = ovList.find(u => u && ((u.email && u.email.toLowerCase() === email) || (u.empId && u.empId.toLowerCase() === email)));
-          if (pxMatch) user = mapPxUserOverrideToOpEx(pxMatch);
+          const pxMatch = ovList.find(u => u && ((u.email && u.email.toLowerCase() === email) || (u.empId && String(u.empId).toLowerCase() === email)));
+          if (pxMatch) {
+            user = mapPxUserOverrideToOpEx(pxMatch);
+            matchedOverride = true;
+          }
         }
       }
     } catch (_) {}
+  }
+
+  if (!user) {
+    const candidate = state.users.find(u => u && ((u.email && u.email.toLowerCase() === email) || (u.empId && String(u.empId).toLowerCase() === email)));
+    if (candidate) {
+      const candId = String(candidate.id || '').toLowerCase();
+      const candEmail = String(candidate.email || '').toLowerCase();
+      const candEmp = String(candidate.empId || '').toLowerCase();
+      const isDeleted = deletedKeys.includes(candId) || deletedKeys.includes(candEmail) || (candEmp && deletedKeys.includes(candEmp));
+      // If local overrides updated this user's empId or email, block logging in with the stale ID
+      let hasNewerOverride = false;
+      if (typeof localStorage !== 'undefined') {
+        try {
+          const ovList = JSON.parse(localStorage.getItem('sankara_users_overrides_v2') || '[]');
+          if (Array.isArray(ovList)) {
+            hasNewerOverride = ovList.some(o => o && (o.id === candidate.id || (candEmail && String(o.email || '').toLowerCase() === candEmail)));
+          }
+        } catch (_) {}
+      }
+      if (!isDeleted && !hasNewerOverride) {
+        user = candidate;
+      }
+    }
   }
 
   // Fallback to backend /api/auth/login (catches accounts created in PostgreSQL / PX / cross-module)
@@ -370,6 +416,7 @@ function enterAppWithUser(user, ssoProvider, opts) {
   document.getElementById('embedded-boot-loader')?.remove();
   document.documentElement.classList.remove('is-embedded-portal');
   state.loginTimestamp = (isRestore && opts.loginTimestamp) ? Number(opts.loginTimestamp) : Date.now();
+  if (typeof applyCriteriaRuleLabelsToDom === 'function') applyCriteriaRuleLabelsToDom();
   if (typeof updateMoneyUnitButtons === 'function') updateMoneyUnitButtons();
 
 

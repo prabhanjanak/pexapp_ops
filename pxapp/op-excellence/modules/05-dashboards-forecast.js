@@ -2816,7 +2816,7 @@ function renderForecastDashboard() {
   }
 
   const allUnitsSelected = scopedUnits.length >= getActiveUnits().length && (!state.currentUser || getUserAssignedUnitCodes(state.currentUser) === null);
-  const showAlumniBtn = allUnitsSelected;
+  const showAlumniBtn = allUnitsSelected && fcSelectedKpi === 'gov';
   const alBtn = document.getElementById('fc-alumni-toggle-btn');
   if (alBtn) {
     alBtn.classList.toggle('hidden', !showAlumniBtn);

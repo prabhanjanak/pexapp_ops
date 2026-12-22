@@ -572,6 +572,7 @@ router.post('/auth/login', async (req: Request, res: Response) => {
   const normalizedKey = normalizeLoginIdentifier(rawKey);
   let user: any = null;
 
+  let pgOnline = false;
   try {
     const userRes = await pool.query(`
       SELECT u.*, un.name AS unit_name
@@ -584,6 +585,7 @@ router.post('/auth/login', async (req: Request, res: Response) => {
          OR u.emp_id = $2
          OR LOWER(u.emp_id) = LOWER($2)
     `, [rawKey, normalizedKey]);
+    pgOnline = true;
 
     if (userRes.rows.length > 0) {
       user = userRes.rows[0];
@@ -592,8 +594,8 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     console.warn('[PostgreSQL Login Query Notice]', dbErr.message);
   }
 
-  // Fallback to in-memory initial users if database is offline or not found
-  if (!user) {
+  // Fallback to in-memory initial users ONLY if database is offline (prevents deleted/updated users from logging in with stale IDs)
+  if (!user && !pgOnline) {
     const found = SANKARA_INITIAL_USERS.find(
       (u) =>
         u.email.toLowerCase() === rawKey.toLowerCase() ||
@@ -621,19 +623,43 @@ router.post('/auth/login', async (req: Request, res: Response) => {
     }
   }
 
-  // Fallback to op_excellence.users if account lives in Sankara Operational Excellence module
+  // Fallback to op_excellence.users ONLY when the account either exists there exclusively or matches live DB record
   if (!user) {
     const opRes = findOpExUserAsPxUser(rawKey, password);
     if (opRes.found) {
-      if (!opRes.validPassword) {
-        return res.status(401).json({ error: 'Invalid password' });
+      if (pgOnline && opRes.pxUser?.email) {
+        try {
+          const liveCheck = await pool.query(
+            'SELECT u.*, un.name AS unit_name FROM users u LEFT JOIN units un ON u.unit_id = un.id WHERE LOWER(u.email) = LOWER($1)',
+            [opRes.pxUser.email]
+          );
+          if (liveCheck.rows.length > 0) {
+            const dbRow = liveCheck.rows[0];
+            const dbEmail = String(dbRow.email || '').trim().toLowerCase();
+            const dbEmpId = String(dbRow.emp_id || '').trim().toLowerCase();
+            const typedLower = rawKey.toLowerCase();
+            const normLower = normalizedKey.toLowerCase();
+            const matchesCurrentDb =
+              dbEmail === typedLower || dbEmail === normLower ||
+              (dbEmpId !== '' && (dbEmpId === typedLower || dbEmpId === normLower));
+            if (!matchesCurrentDb) {
+              return res.status(401).json({ error: 'User account not found with provided Email / Employee ID' });
+            }
+            user = dbRow;
+          }
+        } catch (_) {}
       }
-      const opToken = `sankara_token_${opRes.pxUser.id}_${Date.now()}`;
-      res.cookie('sankara_auth_token', opToken, { path: '/', sameSite: 'lax', httpOnly: false });
-      return res.json({
-        token: opToken,
-        user: formatUser(opRes.pxUser)
-      });
+      if (!user) {
+        if (!opRes.validPassword) {
+          return res.status(401).json({ error: 'Invalid password' });
+        }
+        const opToken = `sankara_token_${opRes.pxUser.id}_${Date.now()}`;
+        res.cookie('sankara_auth_token', opToken, { path: '/', sameSite: 'lax', httpOnly: false });
+        return res.json({
+          token: opToken,
+          user: formatUser(opRes.pxUser)
+        });
+      }
     }
   }
 
@@ -1034,7 +1060,15 @@ router.put('/users/:id', async (req: Request, res: Response) => {
         RETURNING *
       `, [newName, newEmail, newEmpId, newRole, newUnitId || null, newZoneId || null, newDepartment || null, newDesignation, initials, newAppAccess, current.id]);
 
-      await syncPxUserToOpEx({ ...updateRes.rows[0], ...opExExtras }, 'upsert');
+      const prevMem = SANKARA_INITIAL_USERS.find(u => u.id === current.id || (current.email && u.email.toLowerCase() === String(current.email).toLowerCase()));
+      if (prevMem) {
+        prevMem.name = newName;
+        prevMem.email = newEmail;
+        prevMem.emp_id = newEmpId;
+        prevMem.role = newRole;
+      }
+
+      await syncPxUserToOpEx({ ...updateRes.rows[0], previousEmail: current.email, ...opExExtras }, 'upsert');
 
       await pool.query(`
         INSERT INTO audit_logs (user_role, action, details)
@@ -1126,6 +1160,7 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
   const idx = SANKARA_INITIAL_USERS.findIndex(
     u => u.id === id || u.email.toLowerCase() === id.toLowerCase() || (targetEmail && u.email.toLowerCase() === targetEmail)
   );
+  const targetEmpId = memTarget?.emp_id || opExTarget?.emp_id || '';
   if (idx >= 0) {
     SANKARA_INITIAL_USERS.splice(idx, 1);
   }
@@ -1141,7 +1176,7 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
         return res.status(403).json({ error: 'Protected primary administrator account cannot be deleted' });
       }
       await pool.query('DELETE FROM users WHERE id = $1', [user.id]);
-      await syncPxUserToOpEx({ id: user.id, email: user.email }, 'delete');
+      await syncPxUserToOpEx({ id: user.id, email: user.email, emp_id: user.emp_id }, 'delete');
       res.setHeader('X-Persistent-Store', 'postgres');
       return res.json({ success: true, deletedId: id });
     }
@@ -1149,7 +1184,7 @@ router.delete('/users/:id', async (req: Request, res: Response) => {
     console.warn('[PostgreSQL Offline Delete User]', error.message);
   }
 
-  await syncPxUserToOpEx({ id, email: targetEmail }, 'delete');
+  await syncPxUserToOpEx({ id, email: targetEmail, emp_id: targetEmpId }, 'delete');
   res.setHeader('X-Persistent-Store', 'ephemeral');
   return res.json({ success: true, deletedId: id });
 });

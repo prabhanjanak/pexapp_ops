@@ -1033,22 +1033,33 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
     if (!Array.isArray(serverDb.data.users)) serverDb.data.users = [];
 
     const emailLower = String(pxUser?.email || '').trim().toLowerCase();
+    const prevEmailLower = String(pxUser?.previousEmail || '').trim().toLowerCase();
     const userId = String(pxUser?.id || '').trim();
+    const empIdLower = String(pxUser?.emp_id || '').trim().toLowerCase();
     const idx = serverDb.data.users.findIndex(
       (u: any) =>
         u &&
         ((userId && u.id === userId) ||
-          (emailLower && String(u.email || '').trim().toLowerCase() === emailLower))
+          (emailLower && String(u.email || '').trim().toLowerCase() === emailLower) ||
+          (prevEmailLower && String(u.email || '').trim().toLowerCase() === prevEmailLower))
     );
 
     if (action === 'delete') {
-      if (idx >= 0) {
-        serverDb.data.users.splice(idx, 1);
-      }
+      serverDb.data.users = serverDb.data.users.filter((u: any) => {
+        if (!u) return false;
+        const uId = String(u.id || '').trim();
+        const uEmail = String(u.email || '').trim().toLowerCase();
+        const uEmp = String(u.empId || '').trim().toLowerCase();
+        if (userId && uId === userId) return false;
+        if (emailLower && uEmail === emailLower) return false;
+        if (prevEmailLower && uEmail === prevEmailLower) return false;
+        if (empIdLower && uEmp === empIdLower && (!emailLower || uEmail === emailLower)) return false;
+        return true;
+      });
       if (usingPostgres) {
         await pool.query(
-          `DELETE FROM ${OP_EX_SCHEMA}.users WHERE id = $1 OR ($2 <> '' AND LOWER(email) = LOWER($2))`,
-          [userId, emailLower]
+          `DELETE FROM ${OP_EX_SCHEMA}.users WHERE id = $1 OR ($2 <> '' AND LOWER(email) = LOWER($2)) OR ($3 <> '' AND LOWER(email) = LOWER($3))`,
+          [userId, emailLower, prevEmailLower]
         );
       }
       serverDb.version = (Number(serverDb.version) || 0) + 1;
@@ -1060,6 +1071,21 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
     if (!emailLower) return;
 
     const existing = idx >= 0 ? serverDb.data.users[idx] : {};
+    // Remove any duplicate stale entries for the same email/previousEmail
+    serverDb.data.users = serverDb.data.users.filter((u: any, i: number) => {
+      if (i === idx || !u) return i === idx;
+      const uEmail = String(u.email || '').trim().toLowerCase();
+      if (emailLower && uEmail === emailLower) return false;
+      if (prevEmailLower && uEmail === prevEmailLower) return false;
+      return true;
+    });
+    const cleanIdx = serverDb.data.users.findIndex((u: any) => u === existing);
+    if (usingPostgres && prevEmailLower && prevEmailLower !== emailLower) {
+      await pool.query(
+        `DELETE FROM ${OP_EX_SCHEMA}.users WHERE LOWER(email) = LOWER($1) AND id <> $2`,
+        [prevEmailLower, existing.id || userId || '']
+      );
+    }
     const nameParts = String(pxUser.name || emailLower.split('@')[0] || 'User').trim().split(/\s+/);
     const fname = nameParts[0] || 'User';
     const lname = nameParts.slice(1).join(' ') || '';
@@ -1109,8 +1135,8 @@ export async function syncPxUserToOpEx(pxUser: any, action: 'upsert' | 'delete' 
       hasActionTracker: resolvedAllowedTabs ? Boolean(resolvedAllowedTabs.planner) : Boolean(existing.hasActionTracker)
     };
 
-    if (idx >= 0) {
-      serverDb.data.users[idx] = nextOpUser;
+    if (cleanIdx >= 0) {
+      serverDb.data.users[cleanIdx] = nextOpUser;
     } else {
       serverDb.data.users.push(nextOpUser);
     }

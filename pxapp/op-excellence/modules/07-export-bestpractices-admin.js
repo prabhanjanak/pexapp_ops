@@ -757,12 +757,17 @@ function renderOrgChart() {
   const container = document.getElementById('org-hierarchy-grid');
   if (!container) return;
 
-  // Classify every included user strictly into their organogram tier (exclude newly created/custom non-org users)
-  const orgUsers = (state.users || []).filter(u => u && !u.excludeFromOrgChart);
+  // Classify every included user strictly into their organogram tier and enforce Org Chart access permissions
+  const orgUsers = (state.users || []).filter(u => {
+    if (!u || u.excludeFromOrgChart) return false;
+    if (u.status && u.status !== 'Active') return false;
+    if (typeof canUserAccessTab === 'function' && !canUserAccessTab(u, 'org')) return false;
+    return true;
+  });
   const founders = orgUsers.filter(u => u.role === 'founder');
   const lcMembers = orgUsers.filter(u => u.role === 'leadership_council' || u.role === 'president_ops' || u.role === 'president_med');
   const presOffice = orgUsers.filter(u => u.role === 'president_ops_lead' || u.role === 'president');
-  const ecMembers = orgUsers.filter(u => u.role === 'ec_member' || u.role === 'mhq_ops');
+  const ecMembers = orgUsers.filter(u => u.role === 'ec_member');
   const unitHeads = orgUsers.filter(u => u.role === 'unit_head');
 
   const renderCards = (list, gridColsClass, accentBorder) => {
@@ -1044,6 +1049,7 @@ function saveCriteriaRulesConfig() {
   if (typeof renderNetwork === 'function' && state.tab === 'network') renderNetwork();
   if (typeof renderFocusAreasDashboard === 'function' && state.tab === 'focus') renderFocusAreasDashboard();
   if (typeof renderKpiDashboard === 'function' && state.tab === 'kpi') renderKpiDashboard();
+  if (typeof renderForecastDashboard === 'function' && state.tab === 'forecast') renderForecastDashboard();
   if (typeof renderReview === 'function' && state.tab === 'review') renderReview();
   if (typeof updateFocusAreasGapBadge === 'function') updateFocusAreasGapBadge();
   logAuditEvent({
@@ -1066,6 +1072,7 @@ function resetCriteriaRulesConfig() {
   if (typeof renderNetwork === 'function' && state.tab === 'network') renderNetwork();
   if (typeof renderFocusAreasDashboard === 'function' && state.tab === 'focus') renderFocusAreasDashboard();
   if (typeof renderKpiDashboard === 'function' && state.tab === 'kpi') renderKpiDashboard();
+  if (typeof renderForecastDashboard === 'function' && state.tab === 'forecast') renderForecastDashboard();
   if (typeof renderReview === 'function' && state.tab === 'review') renderReview();
   if (typeof updateFocusAreasGapBadge === 'function') updateFocusAreasGapBadge();
   showToast('Criteria Rules reset to defaults (>90% / 70-90% / <70% & >0% / 0 to -5% / <-5%).');

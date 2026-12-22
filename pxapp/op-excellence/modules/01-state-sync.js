@@ -1340,11 +1340,40 @@ async function initServerSync() {
       if (authResp.ok) {
         const authJson = await authResp.json();
         if (authJson && authJson.authenticated && authJson.user) {
-          const matched = (state.users || []).find(u => u.id === authJson.user.id || (authJson.user.email && String(u.email || '').toLowerCase() === String(authJson.user.email).toLowerCase()));
-          const targetUser = matched || authJson.user;
+          const freshEmail = String(authJson.user.email || '').trim().toLowerCase();
+          const matched = (state.users || []).find(u =>
+            u && (u.id === authJson.user.id || (freshEmail && String(u.email || '').trim().toLowerCase() === freshEmail))
+          );
+          let ovMatch = null;
+          if (typeof localStorage !== 'undefined') {
+            try {
+              const ovRaw = localStorage.getItem('sankara_users_overrides_v2');
+              if (ovRaw) {
+                const ovList = JSON.parse(ovRaw);
+                if (Array.isArray(ovList)) {
+                  const foundOv = ovList.find(o => o && (o.id === authJson.user.id || (freshEmail && String(o.email || '').trim().toLowerCase() === freshEmail)));
+                  if (foundOv && typeof mapPxUserOverrideToOpEx === 'function') {
+                    ovMatch = mapPxUserOverrideToOpEx(foundOv);
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+          const targetUser = {
+            ...(matched || {}),
+            ...authJson.user,
+            ...(ovMatch || {})
+          };
+          if (targetUser.status && targetUser.status !== 'Active') {
+            if (typeof clearActiveSession === 'function') clearActiveSession();
+            return;
+          }
           const needsEnter = !state.currentUser || (isEmbedded && String(state.currentUser.email || '').toLowerCase() !== String(targetUser.email || '').toLowerCase());
           if (needsEnter && typeof enterAppWithUser === 'function') {
             enterAppWithUser(targetUser);
+          } else if (state.currentUser && String(state.currentUser.email || '').toLowerCase() === String(targetUser.email || '').toLowerCase()) {
+            state.currentUser = targetUser;
+            if (typeof syncLivePermissionsAfterIamChange === 'function') syncLivePermissionsAfterIamChange();
           }
         }
       }

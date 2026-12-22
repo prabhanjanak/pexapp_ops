@@ -130,29 +130,45 @@ function markBottleneckDeleted(id: string) {
   } catch (_) { }
 }
 
-function unmarkUserAsDeleted(id?: string, email?: string) {
+function unmarkUserAsDeleted(id?: string, email?: string, empId?: string) {
   try {
-    const cleanEmail = email ? email.toLowerCase() : '';
-    const list = getDeletedUserIds().filter((x) => x !== id && (!cleanEmail || x !== cleanEmail));
+    const cleanEmail = email ? email.trim().toLowerCase() : '';
+    const cleanEmpId = empId ? empId.trim().toLowerCase() : '';
+    const list = getDeletedUserIds().filter(
+      (x) => x !== id && (!cleanEmail || x !== cleanEmail) && (!cleanEmpId || x !== cleanEmpId)
+    );
     localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(list));
   } catch (_) { }
+}
+
+function isRecordDeleted(deletedList: string[], u?: { id?: string; email?: string; empId?: string }): boolean {
+  if (!u || deletedList.length === 0) return false;
+  const emailKey = (u.email || '').trim().toLowerCase();
+  const empKey = (u.empId || '').trim().toLowerCase();
+  return (
+    (!!u.id && deletedList.includes(u.id)) ||
+    (!!emailKey && deletedList.includes(emailKey)) ||
+    (!!empKey && deletedList.includes(empKey))
+  );
 }
 
 function mergeUsersWithLocalOverrides(serverUsers: User[]): User[] {
   const localUsers = getLocalUsersList();
   const deletedList = getDeletedUserIds();
+  const updatedIds = new Set(localUsers.map((u) => u?.id).filter(Boolean));
   const userMap = new Map<string, User>();
   for (const u of serverUsers) {
     if (!u) continue;
-    const emailKey = (u.email || '').toLowerCase();
-    if (deletedList.includes(u.id) || (emailKey && deletedList.includes(emailKey))) continue;
+    if (isRecordDeleted(deletedList, u)) continue;
+    if (u.id && updatedIds.has(u.id)) continue;
+    const emailKey = (u.email || '').trim().toLowerCase();
     const key = emailKey || u.id;
     userMap.set(key, u);
   }
   for (const u of localUsers) {
     if (!u) continue;
-    const emailKey = (u.email || '').toLowerCase();
-    if (deletedList.includes(u.id) || (emailKey && deletedList.includes(emailKey))) continue;
+    if (isRecordDeleted(deletedList, u)) continue;
+    const emailKey = (u.email || '').trim().toLowerCase();
     const key = emailKey || u.id;
     const existing = userMap.get(key);
     userMap.set(key, existing ? { ...existing, ...u } : u);
@@ -216,12 +232,27 @@ function getDeletedUserIds(): string[] {
   }
 }
 
-function markUserAsDeleted(id: string, email?: string) {
+function markUserAsDeleted(id: string, email?: string, empId?: string) {
   try {
     const list = getDeletedUserIds();
+    const addKey = (k?: string) => {
+      const clean = (k || '').trim().toLowerCase();
+      if (clean && !list.includes(clean)) list.push(clean);
+    };
     if (id && !list.includes(id)) list.push(id);
-    if (email && !list.includes(email.toLowerCase())) list.push(email.toLowerCase());
+    addKey(email);
+    addKey(empId);
     localStorage.setItem(DELETED_USERS_KEY, JSON.stringify(list));
+    try {
+      const rawV9 = localStorage.getItem('sankara_users_v9');
+      if (rawV9) {
+        const arr = JSON.parse(rawV9);
+        if (Array.isArray(arr)) {
+          const filtered = arr.filter((u: any) => !isRecordDeleted(list, u));
+          localStorage.setItem('sankara_users_v9', JSON.stringify(filtered));
+        }
+      }
+    } catch (_) { }
   } catch (_) { }
 }
 
@@ -369,8 +400,11 @@ export const api = {
 
     const rawKey = identifier.trim().toLowerCase();
     const cleanKey = normalizeLoginIdentifier(rawKey);
-    const allKnownUsers = [...getLocalUsersList(), ...getLocalOpExUsers(), ...(INITIAL_USERS as User[])];
-    const localMatch = allKnownUsers.find(
+    const mergedKnownUsers = mergeUsersWithLocalOverrides([
+      ...getLocalOpExUsers(),
+      ...(INITIAL_USERS as User[])
+    ]);
+    const localMatch = mergedKnownUsers.find(
       (u) =>
         (u.email && (u.email.toLowerCase() === rawKey || u.email.toLowerCase() === cleanKey)) ||
         (u.empId && (u.empId.toLowerCase() === rawKey || u.empId.toLowerCase() === cleanKey))
@@ -386,7 +420,7 @@ export const api = {
         if (serverPersistentStore !== true) {
           const emailLower = (resolvedUser.email || '').toLowerCase();
           const deleted = getDeletedUserIds();
-          if (deleted.includes(resolvedUser.id) || (emailLower && deleted.includes(emailLower))) {
+          if (isRecordDeleted(deleted, resolvedUser) || deleted.includes(rawKey) || deleted.includes(cleanKey)) {
             throw new Error('User account has been removed by Super Admin');
           }
           const localOverride = getLocalUsersList().find(
@@ -394,6 +428,15 @@ export const api = {
           );
           if (localOverride) {
             resolvedUser = { ...resolvedUser, ...localOverride };
+            const curEmail = (resolvedUser.email || '').trim().toLowerCase();
+            const curEmpId = (resolvedUser.empId || '').trim().toLowerCase();
+            const stillMatchesTypedKey =
+              curEmail === rawKey ||
+              curEmail === cleanKey ||
+              (curEmpId !== '' && (curEmpId === rawKey || curEmpId === cleanKey));
+            if (!stillMatchesTypedKey) {
+              throw new Error('User account not found with provided Email / Employee ID');
+            }
           }
         }
         const sessionData = { ...data, user: resolvedUser };
@@ -640,14 +683,17 @@ export const api = {
     return updatedUser;
   },
 
-  deleteUser: async (id: string, email?: string): Promise<{ success: boolean; deletedId: string }> => {
+  deleteUser: async (id: string, email?: string, empId?: string): Promise<{ success: boolean; deletedId: string }> => {
     const syncLocalDelete = () => {
       try {
         const local = getLocalUsersList().filter(
-          u => u.id !== id && (email ? (u.email || '').toLowerCase() !== email.toLowerCase() : true)
+          u =>
+            u.id !== id &&
+            (email ? (u.email || '').toLowerCase() !== email.toLowerCase() : true) &&
+            (empId ? (u.empId || '').toLowerCase() !== empId.toLowerCase() : true)
         );
         localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
-        markUserAsDeleted(id, email);
+        markUserAsDeleted(id, email, empId);
       } catch (_) { }
     };
     try {
@@ -657,6 +703,13 @@ export const api = {
       });
       if (serverPersistentStore !== true) {
         syncLocalDelete();
+      } else {
+        try {
+          const local = getLocalUsersList().filter(
+            u => u.id !== id && (email ? (u.email || '').toLowerCase() !== email.toLowerCase() : true)
+          );
+          localStorage.setItem(USERS_OVERRIDE_KEY, JSON.stringify(local));
+        } catch (_) { }
       }
       return res;
     } catch (err: any) {
