@@ -1419,5 +1419,25 @@ export const api = {
       },
       body: JSON.stringify({ smtpToken, email, config })
     });
+  },
+
+  redirectBottleneckToMhq: async (
+    bottleneckId: string,
+    payload: {
+      unitId: string;
+      unitName: string;
+      unitHeadName: string;
+      mhqEmail: string;
+      mhqPersonName?: string;
+      actorName: string;
+      actorRole?: string;
+      note?: string;
+      bottleneck?: any;
+    }
+  ): Promise<{ success: boolean; simulated?: boolean; messageId?: string; bottleneck?: any }> => {
+    return fetchJson(`/bottlenecks/${bottleneckId}/mhq-redirect`, {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
   }
 };

@@ -94,6 +94,16 @@ export interface FiveSNonConformity {
   }[];
 }
 
+export interface FiveSUnitPerson {
+  id: string;
+  name: string;
+  designation: string;
+  roleType: 'Unit Head' | 'CMO' | 'Zone In-Charge' | 'Department In-Charge' | 'Auditor' | 'Staff';
+  zone?: string;
+  department?: string;
+  email?: string;
+}
+
 export interface FiveSUnitConfig {
   code: string;
   name: string;
@@ -103,7 +113,18 @@ export interface FiveSUnitConfig {
   bedCapacity: number;
   unitHeadName: string;
   unitHeadEmail: string;
+  cmoName?: string;
+  cmoEmail?: string;
+  people?: FiveSUnitPerson[];
   zones: Record<string, string[]>; // Zone Name -> Array of Department Names
+}
+
+export type FiveSPeriodType = 'MONTHLY' | 'QUARTERLY' | 'HALF_YEARLY' | 'YEARLY';
+
+export interface FiveSTimeframe {
+  fy: string;         // e.g. 'FY26-27'
+  periodType: FiveSPeriodType;
+  subPeriod: string;  // e.g. 'Nov 2026' | 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'H1' | 'H2' | 'YEAR'
 }
 
 export type FiveSReportType = 

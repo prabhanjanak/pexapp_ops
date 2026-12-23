@@ -13,8 +13,8 @@ import {
 
 interface FiveSSidebarProps {
   currentUser: FiveSUser;
-  activeScreen: 'dashboard' | 'reports';
-  onScreenChange: (screen: 'dashboard' | 'reports') => void;
+  activeScreen: 'dashboard' | 'reports' | 'team';
+  onScreenChange: (screen: 'dashboard' | 'reports' | 'team') => void;
   onOpenDirectory: () => void;
   onBackToPortal?: () => void;
   onLogout: () => void;
@@ -39,7 +39,7 @@ export const FiveSSidebar: React.FC<FiveSSidebarProps> = ({
   openNcsCount = 0
 }) => {
   const navItems: Array<{
-    id: 'dashboard' | 'reports' | 'directory';
+    id: 'dashboard' | 'reports' | 'team' | 'directory';
     label: string;
     icon: React.ComponentType<{ className?: string }>;
     iconColor: string;
@@ -63,14 +63,24 @@ export const FiveSSidebar: React.FC<FiveSSidebarProps> = ({
     });
   }
 
-  navItems.push({
-    id: 'directory',
-    label: '5S Email Directory',
-    icon: Users,
-    iconColor: 'text-amber-600'
-  });
+  // Unit Heads see "Your Team" (department-wise visualization without emails); ONLY Super Admin accesses 5S Email Directory
+  if (currentUser.role === 'unithead') {
+    navItems.push({
+      id: 'team',
+      label: 'Your Team',
+      icon: Users,
+      iconColor: 'text-teal-600'
+    });
+  } else if (currentUser.role === 'superadmin') {
+    navItems.push({
+      id: 'directory',
+      label: '5S Email Directory',
+      icon: Users,
+      iconColor: 'text-amber-600'
+    });
+  }
 
-  const handleItemClick = (id: 'dashboard' | 'reports' | 'directory') => {
+  const handleItemClick = (id: 'dashboard' | 'reports' | 'team' | 'directory') => {
     if (id === 'directory') {
       onOpenDirectory();
     } else {

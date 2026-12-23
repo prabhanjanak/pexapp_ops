@@ -3,7 +3,6 @@ import { FiveSUser, FiveSRole } from './types';
 import {
   LogOut,
   ArrowLeft,
-  ShieldCheck,
   Menu
 } from 'lucide-react';
 
@@ -75,23 +74,8 @@ export const FiveSHeader: React.FC<FiveSHeaderProps> = ({
           </div>
         </div>
 
-        {/* Right: Unit Scope Pill + Mobile Quick Controls */}
+        {/* Mobile quick controls (desktop controls live cleanly in left sidebar) */}
         <div className="flex items-center flex-wrap gap-2">
-          <div className="hidden md:flex items-center bg-teal-50/70 border border-teal-200/80 rounded-xl px-2.5 py-1.5 shadow-2xs gap-2">
-            <ShieldCheck className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-teal-700">Scope</span>
-            <span className="text-xs font-bold text-teal-950 max-w-[200px] truncate">
-              {currentUser.unit}
-              {currentUser.department ? ` • ${currentUser.department}` : ''}
-            </span>
-          </div>
-
-          <div className="hidden lg:flex items-center bg-orange-50 border border-orange-200/90 rounded-xl px-2.5 py-1.5 shadow-2xs">
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#D96B0C]">
-              Kaizen Operational Excellence
-            </span>
-          </div>
-
           {/* Mobile quick icons (desktop controls live cleanly in left sidebar) */}
           {onBackToPortal && (
             <button

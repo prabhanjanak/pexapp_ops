@@ -1,13 +1,17 @@
-import React, { useState } from 'react';
-import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSRole } from './types';
-import { FIVE_S_CHECKLIST, FIVE_S_DEFAULT_USERS, UNIT_BASE_SCORES } from './seedData';
+import React, { useState, useEffect } from 'react';
+import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSUnitPerson, FiveSTimeframe } from './types';
+import { UNIT_BASE_SCORES } from './seedData';
 import { Record5SAuditModal } from './Record5SAuditModal';
 import { NcReviewSection } from './NcReviewSection';
 import {
-  ShieldAlert,
+  getStoredFiveSContacts,
+  saveStoredFiveSContacts,
+  normalizeFiveSUnitCode
+} from './fiveSContactDirectory';
+import { formatFiveSTimeframeLabel, getFiveSTimeframeMultiplier } from './fiveSTimeframe';
+import {
   Building2,
   Users,
-  Settings,
   Layers,
   FileCheck2,
   Plus,
@@ -15,16 +19,11 @@ import {
   Edit2,
   CheckCircle2,
   AlertTriangle,
-  MapPin,
-  Save,
   X,
-  Search,
   Check,
   BarChart2,
   ArrowRight,
-  ShieldCheck,
   Sparkles,
-  Lock,
   ClipboardCheck
 } from 'lucide-react';
 
@@ -33,6 +32,8 @@ interface SuperAdminDashboardProps {
   units: FiveSUnitConfig[];
   audits: FiveSAudit[];
   ncs: FiveSNonConformity[];
+  timeframe?: FiveSTimeframe;
+  selectedUnitFilter?: string;
   onUpdateUnits: (units: FiveSUnitConfig[]) => void;
   onGoReports: () => void;
   onAuditSubmitted?: (audit: FiveSAudit, newNcs: FiveSNonConformity[]) => void;
@@ -47,6 +48,8 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   units,
   audits,
   ncs,
+  timeframe,
+  selectedUnitFilter = 'ALL',
   onUpdateUnits,
   onGoReports,
   onAuditSubmitted,
@@ -55,18 +58,27 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   onUpdateNc,
   onDeleteNc
 }) => {
-  const [activeTab, setActiveTab] = useState<'overview' | 'units' | 'zones' | 'checklist' | 'audits' | 'nc_review'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'nc_review' | 'units' | 'zones' | 'audits'>('overview');
   const [editingAudit, setEditingAudit] = useState<FiveSAudit | null>(null);
 
   // Master Data Local State
   const [unitList, setUnitList] = useState<FiveSUnitConfig[]>(units);
-  const [userList, setUserList] = useState<FiveSUser[]>(FIVE_S_DEFAULT_USERS);
-  const [checklist, setChecklist] = useState(FIVE_S_CHECKLIST);
+  useEffect(() => {
+    setUnitList(units);
+  }, [units]);
 
   // Selected Unit & Zone for Inspector / Zones editor
-  const [selectedUnitCode, setSelectedUnitCode] = useState<string>('CBE');
+  const [selectedUnitCode, setSelectedUnitCode] = useState<string>(
+    selectedUnitFilter !== 'ALL' ? selectedUnitFilter : (units[0]?.code || 'CBE')
+  );
+  useEffect(() => {
+    if (selectedUnitFilter && selectedUnitFilter !== 'ALL') {
+      setSelectedUnitCode(selectedUnitFilter);
+    }
+  }, [selectedUnitFilter]);
+
   const activeUnit = unitList.find((u) => u.code === selectedUnitCode) || unitList[0];
-  const [selectedZoneName, setSelectedZoneName] = useState<string>(Object.keys(activeUnit.zones)[0] || 'Zone 1');
+  const [selectedZoneName, setSelectedZoneName] = useState<string>(Object.keys(activeUnit?.zones || {})[0] || 'Zone 1');
 
   // Create Unit Modal State
   const [isAddUnitOpen, setIsAddUnitOpen] = useState(false);
@@ -74,29 +86,165 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   const [newUnitName, setNewUnitName] = useState('');
   const [newUnitCity, setNewUnitCity] = useState('');
   const [newUnitState, setNewUnitState] = useState('');
+  const [newUnitHeadName, setNewUnitHeadName] = useState('');
+  const [newUnitHeadEmail, setNewUnitHeadEmail] = useState('');
+  const [newCmoName, setNewCmoName] = useState('');
+  const [newCmoEmail, setNewCmoEmail] = useState('');
+
+  // Edit Unit & Leadership/People Modal State (Super Admin only)
+  const [editingUnit, setEditingUnit] = useState<FiveSUnitConfig | null>(null);
+  const [editUnitForm, setEditUnitForm] = useState<{
+    code: string;
+    name: string;
+    city: string;
+    state: string;
+    bedCapacity: number;
+    establishedYear: number;
+    unitHeadName: string;
+    unitHeadEmail: string;
+    cmoName: string;
+    cmoEmail: string;
+    people: FiveSUnitPerson[];
+  } | null>(null);
+  const [newPersonName, setNewPersonName] = useState('');
+  const [newPersonRole, setNewPersonRole] = useState<FiveSUnitPerson['roleType']>('Department In-Charge');
+  const [newPersonDesig, setNewPersonDesig] = useState('');
+  const [newPersonZone, setNewPersonZone] = useState('Zone 1');
+  const [newPersonDept, setNewPersonDept] = useState('');
+  const [newPersonEmail, setNewPersonEmail] = useState('');
 
   // Create Zone / Dept State
   const [newZoneInput, setNewZoneInput] = useState('');
   const [newDeptInput, setNewDeptInput] = useState('');
 
-
-
   // Record 5S Audit & Add Points Modal State
   const [isRecordAuditOpen, setIsRecordAuditOpen] = useState(false);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
-  // Overall statistics across all 14 units
-  const totalUnitsCount = unitList.length;
-  const totalDeptsCount = unitList.reduce(
+  const canModifyMaster = currentUser.role === 'superadmin';
+
+  // Scoped units, NCs & audits by timeframe/unit filter
+  const visibleUnitsList = selectedUnitFilter === 'ALL'
+    ? unitList
+    : unitList.filter((u) => u.code === selectedUnitFilter);
+  const scopedNcs = selectedUnitFilter === 'ALL'
+    ? ncs
+    : ncs.filter((n) => normalizeFiveSUnitCode(n.unit) === selectedUnitFilter);
+  const scopedAudits = selectedUnitFilter === 'ALL'
+    ? audits
+    : audits.filter((a) => normalizeFiveSUnitCode(a.unit) === selectedUnitFilter);
+
+  const totalUnitsCount = visibleUnitsList.length;
+  const totalDeptsCount = visibleUnitsList.reduce(
     (acc, u) => acc + Object.values(u.zones || {}).reduce<number>((dAcc, dList) => dAcc + ((dList as string[])?.length || 0), 0),
     0
   );
-  const totalNcsCount = ncs.length;
-  const pendingNcsCount = ncs.filter((n) => n.status !== 'Closed').length;
+  const totalNcsCount = scopedNcs.length;
+  const clearedNcsCount = scopedNcs.filter((n) => n.status === 'Closed').length;
+  const pendingNcsCount = totalNcsCount - clearedNcsCount;
+  const periodFactor = timeframe ? getFiveSTimeframeMultiplier(timeframe) : 1;
+
+  // Open Edit Unit & People Modal
+  const openEditUnitModal = (u: FiveSUnitConfig) => {
+    if (!canModifyMaster) return;
+    setEditingUnit(u);
+    setEditUnitForm({
+      code: u.code,
+      name: u.name,
+      city: u.city,
+      state: u.state,
+      bedCapacity: u.bedCapacity || 100,
+      establishedYear: u.establishedYear || 2020,
+      unitHeadName: u.unitHeadName || '',
+      unitHeadEmail: u.unitHeadEmail || '',
+      cmoName: u.cmoName || '',
+      cmoEmail: u.cmoEmail || '',
+      people: Array.isArray(u.people) ? [...u.people] : []
+    });
+    setNewPersonZone(Object.keys(u.zones || {})[0] || 'Zone 1');
+    setNewPersonDept('');
+    setNewPersonName('');
+    setNewPersonDesig('');
+    setNewPersonEmail('');
+  };
+
+  const handleSaveUnitEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUnit || !editUnitForm || !canModifyMaster) return;
+    const oldCode = editingUnit.code;
+    const nextCode = editUnitForm.code.trim().toUpperCase() || oldCode;
+
+    const updatedUnits = unitList.map((u) =>
+      u.code === oldCode
+        ? {
+            ...u,
+            code: nextCode,
+            name: editUnitForm.name.trim() || u.name,
+            city: editUnitForm.city.trim() || u.city,
+            state: editUnitForm.state.trim() || u.state,
+            bedCapacity: Number(editUnitForm.bedCapacity) || u.bedCapacity,
+            establishedYear: Number(editUnitForm.establishedYear) || u.establishedYear,
+            unitHeadName: editUnitForm.unitHeadName.trim(),
+            unitHeadEmail: editUnitForm.unitHeadEmail.trim().toLowerCase(),
+            cmoName: editUnitForm.cmoName.trim(),
+            cmoEmail: editUnitForm.cmoEmail.trim().toLowerCase(),
+            people: editUnitForm.people
+          }
+        : u
+    );
+
+    // Sync assigned unit people into 5S directory store cleanly
+    if (editUnitForm.people.length > 0) {
+      const existingContacts = getStoredFiveSContacts();
+      const nonCustom = existingContacts.filter((c) => !c.id.startsWith(`custom-${nextCode}-`));
+      const newContacts = editUnitForm.people
+        .filter((p) => p.roleType === 'Zone In-Charge' || p.roleType === 'Department In-Charge')
+        .map((p) => ({
+          id: `custom-${nextCode}-${p.id}`,
+          unitCode: nextCode,
+          unitName: editUnitForm.name.trim(),
+          zoneName: p.zone || 'Zone 1',
+          zoneInchargeName: p.roleType === 'Zone In-Charge' ? p.name : '',
+          zoneInchargeEmail: p.roleType === 'Zone In-Charge' ? (p.email || '') : '',
+          zoneInchargeDesignation: p.roleType === 'Zone In-Charge' ? (p.designation || 'Zone In-Charge') : '',
+          departmentName: p.department || 'General Operations',
+          deptInchargeName: p.roleType === 'Department In-Charge' ? p.name : '',
+          deptInchargeEmail: p.roleType === 'Department In-Charge' ? (p.email || '') : '',
+          deptInchargeDesignation: p.roleType === 'Department In-Charge' ? (p.designation || 'Department In-Charge') : ''
+        }));
+      saveStoredFiveSContacts([...nonCustom, ...newContacts]);
+    }
+
+    setUnitList(updatedUnits);
+    onUpdateUnits(updatedUnits);
+    setEditingUnit(null);
+    setEditUnitForm(null);
+    setSuccessToast(`Updated ${editUnitForm.name} (${nextCode}), leadership & team assignments.`);
+    setTimeout(() => setSuccessToast(null), 4000);
+  };
+
+  const handleAddPersonToEditForm = () => {
+    if (!editUnitForm || !newPersonName.trim()) return;
+    const person: FiveSUnitPerson = {
+      id: `per-${Date.now()}`,
+      name: newPersonName.trim(),
+      roleType: newPersonRole,
+      designation: newPersonDesig.trim() || newPersonRole,
+      zone: newPersonZone || undefined,
+      department: newPersonDept.trim() || undefined,
+      email: newPersonEmail.trim().toLowerCase() || undefined
+    };
+    setEditUnitForm({ ...editUnitForm, people: [...editUnitForm.people, person] });
+    setNewPersonName('');
+    setNewPersonDesig('');
+    setNewPersonDept('');
+    setNewPersonEmail('');
+  };
 
   // Add New Unit Handler
   const handleAddUnit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canModifyMaster) return;
     if (!newUnitCode.trim() || !newUnitName.trim()) {
       alert('Please provide unit code and hospital name.');
       return;
@@ -109,8 +257,10 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
       state: newUnitState.trim() || 'Tamil Nadu',
       establishedYear: new Date().getFullYear(),
       bedCapacity: 100,
-      unitHeadName: 'To be assigned',
-      unitHeadEmail: '',
+      unitHeadName: newUnitHeadName.trim() || 'To be assigned',
+      unitHeadEmail: newUnitHeadEmail.trim().toLowerCase(),
+      cmoName: newCmoName.trim() || undefined,
+      cmoEmail: newCmoEmail.trim().toLowerCase() || undefined,
       zones: {
         'Zone 1': ['Registration & OPD Reception', 'Doctor Examination Rooms', 'Pharmacy Counter'],
         'Zone 2': ['Inpatient Ward', 'Nursing Station', 'Housekeeping Store'],
@@ -124,7 +274,14 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     setIsAddUnitOpen(false);
     setNewUnitCode('');
     setNewUnitName('');
-    alert(`Hospital Unit ${created.name} (${created.code}) created successfully.`);
+    setNewUnitCity('');
+    setNewUnitState('');
+    setNewUnitHeadName('');
+    setNewUnitHeadEmail('');
+    setNewCmoName('');
+    setNewCmoEmail('');
+    setSuccessToast(`Hospital Unit ${created.name} (${created.code}) created successfully.`);
+    setTimeout(() => setSuccessToast(null), 4000);
   };
 
   // Add Zone to active unit
@@ -220,19 +377,17 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         </div>
       )}
 
-      {/* Super Admin Control Center Hero with Orange Gradient UI/UX */}
-      <div className="bg-gradient-to-r from-slate-900 via-orange-950/80 to-slate-900 text-white p-6 sm:p-8 rounded-3xl shadow-xl border border-orange-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+      {/* Super Admin Control Center Hero — Clean title without governance boilerplate */}
+      <div className="bg-gradient-to-r from-slate-900 via-orange-950/80 to-slate-900 text-white p-6 sm:p-7 rounded-3xl shadow-xl border border-orange-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-orange-500/20 border border-orange-500/40 text-orange-300 text-xs font-black uppercase tracking-wider mb-3">
-            <Settings className="w-3.5 h-3.5" />
-            Central Operations & Quality Governance Console
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white mb-2">
-            5S Master Data & Network Audit Administration
+          <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            5S Master Data &amp; Network Audit Administration
           </h1>
-          <p className="text-slate-300 text-xs sm:text-sm max-w-2xl">
-            Configure hospital units, define clinical zones and departments, manage auditor role permissions, conduct nationwide audits, and maintain standardized checklist standards across all 14 units.
-          </p>
+          {timeframe && (
+            <p className="text-orange-200 text-xs font-bold mt-1.5">
+              Active Period: {formatFiveSTimeframeLabel(timeframe)} • Unit Filter: {selectedUnitFilter === 'ALL' ? `All Units (${totalUnitsCount})` : selectedUnitFilter}
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 self-start md:self-auto">
@@ -241,22 +396,22 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white font-black text-xs shadow-md shadow-orange-500/25 transition-all cursor-pointer group"
           >
             <Sparkles className="w-4 h-4 text-amber-200 group-hover:rotate-12 transition-transform" />
-            <span>Record 5S Audit & Points</span>
+            <span>Record 5S Audit &amp; Points</span>
           </button>
 
-          <button
-            onClick={() => setIsAddUnitOpen(true)}
-            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 transition-all cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Create Unit</span>
-          </button>
-
-
+          {canModifyMaster && (
+            <button
+              onClick={() => setIsAddUnitOpen(true)}
+              className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs border border-slate-700 transition-all cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Create Unit</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Admin KPI Summary */}
+      {/* Admin KPI Summary — Replaced Checklist Standards with Total / Cleared / Pending NCs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between">
@@ -264,7 +419,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             <span className="p-1.5 rounded-lg bg-orange-50 text-orange-600"><Building2 className="w-4 h-4" /></span>
           </div>
           <div className="text-3xl font-black text-orange-600 mt-2">{totalUnitsCount} Units</div>
-          <div className="text-[11px] font-semibold text-slate-500 mt-1">14 Network Hospitals Configured</div>
+          <div className="text-[11px] font-semibold text-slate-500 mt-1">Network Hospitals Configured</div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -273,7 +428,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
             <span className="p-1.5 rounded-lg bg-slate-100 text-slate-600"><Layers className="w-4 h-4" /></span>
           </div>
           <div className="text-3xl font-black text-slate-900 mt-2">{totalDeptsCount}</div>
-          <div className="text-[11px] font-semibold text-slate-500 mt-1">Configured Clinical & Admin Areas</div>
+          <div className="text-[11px] font-semibold text-slate-500 mt-1">Configured Clinical &amp; Admin Areas</div>
         </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
@@ -287,23 +442,25 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Checklist Standards</span>
-            <span className="p-1.5 rounded-lg bg-teal-50 text-teal-600"><Settings className="w-4 h-4" /></span>
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">Total &amp; Cleared NCs</span>
+            <span className="p-1.5 rounded-lg bg-teal-50 text-teal-600"><CheckCircle2 className="w-4 h-4" /></span>
           </div>
-          <div className="text-3xl font-black text-teal-600 mt-2">{checklist.length}</div>
-          <div className="text-[11px] font-semibold text-slate-500 mt-1">Standardized Audit Checkpoints</div>
+          <div className="text-3xl font-black text-teal-700 mt-2">{totalNcsCount}</div>
+          <div className="text-[11px] font-semibold text-slate-600 mt-1">
+            <span className="text-emerald-700 font-bold">{clearedNcsCount} Cleared</span> &bull;{' '}
+            <span className="text-amber-700 font-bold">{pendingNcsCount} Pending</span>
+          </div>
         </div>
       </div>
 
-      {/* Admin Module Tabs */}
+      {/* Admin Module Tabs (Checklist Standards removed) */}
       <div className="flex items-center gap-1.5 overflow-x-auto border-b border-slate-200 pb-3">
         <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200 gap-1">
           {[
             { id: 'overview', label: 'Network Overview', icon: FileCheck2 },
             { id: 'nc_review', label: 'NC Review & Closure', icon: AlertTriangle },
-            { id: 'units', label: 'Units Manager', icon: Building2 },
+            { id: 'units', label: 'Units & People Manager', icon: Building2 },
             { id: 'zones', label: 'Zones & Departments', icon: Layers },
-            { id: 'checklist', label: 'Checklist Standards', icon: Settings },
             { id: 'audits', label: 'Audit Registry', icon: BarChart2 }
           ].map((tab) => {
             const Icon = tab.icon;
@@ -365,14 +522,14 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                     <th className="py-2.5 px-3">Hospital Unit Name</th>
                     <th className="py-2.5 px-3">Location</th>
                     <th className="py-2.5 px-3">Zones</th>
-                    <th className="py-2.5 px-3">Unit Head</th>
-                    <th className="py-2.5 px-3">5S Baseline</th>
+                    <th className="py-2.5 px-3">Unit Head &amp; CMO</th>
+                    <th className="py-2.5 px-3">5S Score</th>
                     <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {unitList.map((u) => {
-                    const score = UNIT_BASE_SCORES[u.code] || 75;
+                  {visibleUnitsList.map((u) => {
+                    const score = Math.max(50, Math.min(98, Math.round((UNIT_BASE_SCORES[u.code] || 75) * periodFactor)));
                     const badgeCls =
                       score >= 80 ? 'text-orange-700 bg-orange-50 border-orange-200' : score >= 70 ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-rose-700 bg-rose-50 border-rose-200';
 
@@ -382,7 +539,10 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                         <td className="py-3 px-3 font-extrabold text-slate-900">{u.name}</td>
                         <td className="py-3 px-3 text-slate-500">{u.city}, {u.state}</td>
                         <td className="py-3 px-3 font-semibold text-slate-700">{Object.keys(u.zones).length} Zones</td>
-                        <td className="py-3 px-3 text-slate-800 font-medium">{u.unitHeadName}</td>
+                        <td className="py-3 px-3 text-slate-800 font-medium">
+                          <div>{u.unitHeadName || '—'}</div>
+                          {u.cmoName && <div className="text-[10.5px] text-slate-500">CMO: {u.cmoName}</div>}
+                        </td>
                         <td className="py-3 px-3">
                           <span className={`font-black px-2 py-0.5 rounded-full border text-xs ${badgeCls}`}>
                             {score}%
@@ -390,6 +550,14 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                         </td>
                         <td className="py-3 px-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
+                            {canModifyMaster && (
+                              <button
+                                onClick={() => openEditUnitModal(u)}
+                                className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 border border-slate-200 hover:bg-slate-200 text-xs font-bold cursor-pointer"
+                              >
+                                Edit Unit
+                              </button>
+                            )}
                             <button
                               onClick={() => {
                                 setSelectedUnitCode(u.code);
@@ -406,7 +574,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                               }}
                               className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-700 hover:text-orange-700 hover:border-orange-300 hover:bg-orange-50 text-xs font-bold transition-all cursor-pointer shadow-2xs"
                             >
-                              Manage Zones
+                              Zones
                             </button>
                           </div>
                         </td>
@@ -442,7 +610,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            {unitList.map((u) => (
+            {visibleUnitsList.map((u) => (
               <div
                 key={u.code}
                 className="p-5 rounded-2xl border border-slate-200 hover:border-orange-500 transition-all bg-white flex flex-col justify-between shadow-2xs hover:shadow-xs"
@@ -461,19 +629,38 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                   <div className="space-y-1 text-xs text-slate-700 bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <div>
                       <span className="text-slate-500 font-medium">Unit Head:</span>{' '}
-                      <strong>{u.unitHeadName}</strong>
+                      <strong>{u.unitHeadName || '—'}</strong>
                     </div>
+                    {u.cmoName && (
+                      <div>
+                        <span className="text-slate-500 font-medium">CMO:</span>{' '}
+                        <strong>{u.cmoName}</strong>
+                      </div>
+                    )}
                     <div>
                       <span className="text-slate-500 font-medium">Zones:</span>{' '}
                       <strong>{Object.keys(u.zones).length} configured</strong>
+                      {Array.isArray(u.people) && u.people.length > 0 && (
+                        <span className="text-teal-700 font-bold"> • {u.people.length} Staff Assigned</span>
+                      )}
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                  <span className="text-[11px] font-bold text-slate-400">
-                    {Object.values(u.zones).flat().length} Departments
-                  </span>
+                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                  {canModifyMaster ? (
+                    <button
+                      onClick={() => openEditUnitModal(u)}
+                      className="text-xs font-extrabold text-slate-700 hover:text-orange-700 cursor-pointer flex items-center gap-1"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                      <span>Edit Unit &amp; People</span>
+                    </button>
+                  ) : (
+                    <span className="text-[11px] font-bold text-slate-400">
+                      {Object.values(u.zones).flat().length} Departments
+                    </span>
+                  )}
                   <button
                     onClick={() => {
                       setSelectedUnitCode(u.code);
@@ -625,41 +812,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
 
 
 
-      {/* TAB 5: CHECKLIST STANDARDS */}
-      {activeTab === 'checklist' && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-base font-extrabold text-slate-900">
-              Standardized 5S Checklist Configuration (36 Checkpoints)
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Mandatory standards across 1S Sort, 2S Set in Order, 3S Shine, 4S Standardize, and 5S Sustain.
-            </p>
-          </div>
-
-          <div className="divide-y divide-slate-100">
-            {checklist.map((cp) => (
-              <div key={cp.id} className="py-3 flex items-start gap-3 hover:bg-slate-50/50 p-2 rounded-xl transition-colors">
-                <span className="w-7 h-7 rounded-xl bg-orange-50 text-orange-700 border border-orange-200 font-black text-xs flex items-center justify-center shrink-0">
-                  {cp.slNo}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-orange-700 bg-orange-50 px-2 py-0.5 rounded-full border border-orange-200">
-                      {cp.section}
-                    </span>
-                    <span className="text-xs font-bold text-slate-800">{cp.area}</span>
-                  </div>
-                  <div className="text-xs font-bold text-slate-900 mt-1">{cp.point}</div>
-                  <div className="text-[11px] text-slate-500 italic mt-0.5">Evidence Standard: {cp.evidence}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 6: CENTRAL AUDITS & NC REGISTRY */}
+      {/* TAB 5: CENTRAL AUDITS & NC REGISTRY */}
       {activeTab === 'audits' && (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-4">
@@ -696,7 +849,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {audits.map((a) => (
+                {scopedAudits.map((a) => (
                   <tr key={a.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3 px-3 font-black text-slate-900">{a.auditNumber}</td>
                     <td className="py-3 px-3 font-bold text-orange-600">{a.unit}</td>
@@ -812,6 +965,48 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Unit Head Name</label>
+                  <input
+                    type="text"
+                    value={newUnitHeadName}
+                    onChange={(e) => setNewUnitHeadName(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Unit Head Email</label>
+                  <input
+                    type="email"
+                    value={newUnitHeadEmail}
+                    onChange={(e) => setNewUnitHeadEmail(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">CMO Name</label>
+                  <input
+                    type="text"
+                    value={newCmoName}
+                    onChange={(e) => setNewCmoName(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">CMO Email</label>
+                  <input
+                    type="email"
+                    value={newCmoEmail}
+                    onChange={(e) => setNewCmoEmail(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-orange-500/30"
+                  />
+                </div>
+              </div>
+
               <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
@@ -832,15 +1027,238 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         </div>
       )}
 
+      {/* Modal: Edit Unit Details, Leadership (Unit Head & CMO) & People (Super Admin Only) */}
+      {canModifyMaster && editingUnit && editUnitForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl border border-slate-200 max-w-2xl w-full p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center font-bold">
+                  <Building2 className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900">
+                    Edit Unit Details, Leadership &amp; Assigned People — {editingUnit.code}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">Super Admin Master Control</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setEditingUnit(null); setEditUnitForm(null); }}
+                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveUnitEdit} className="space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Unit Code *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editUnitForm.code}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, code: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Hospital Unit Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editUnitForm.name}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, name: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 font-bold text-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">City</label>
+                  <input
+                    type="text"
+                    value={editUnitForm.city}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, city: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">State</label>
+                  <input
+                    type="text"
+                    value={editUnitForm.state}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, state: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Unit Head Name</label>
+                  <input
+                    type="text"
+                    value={editUnitForm.unitHeadName}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, unitHeadName: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 font-semibold text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Unit Head Email</label>
+                  <input
+                    type="email"
+                    value={editUnitForm.unitHeadEmail}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, unitHeadEmail: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">CMO Name</label>
+                  <input
+                    type="text"
+                    value={editUnitForm.cmoName}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, cmoName: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 font-semibold text-slate-800"
+                  />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">CMO Email</label>
+                  <input
+                    type="email"
+                    value={editUnitForm.cmoEmail}
+                    onChange={(e) => setEditUnitForm({ ...editUnitForm, cmoEmail: e.target.value })}
+                    className="w-full p-2.5 rounded-xl border border-slate-200 text-slate-800"
+                  />
+                </div>
+              </div>
+
+              {/* Assign Unit People Section */}
+              <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                <div className="flex items-center justify-between">
+                  <h4 className="font-black text-slate-900 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-orange-600" />
+                    <span>Assigned Unit Personnel ({editUnitForm.people.length})</span>
+                  </h4>
+                </div>
+
+                {editUnitForm.people.length > 0 && (
+                  <div className="space-y-1.5 max-h-40 overflow-y-auto">
+                    {editUnitForm.people.map((p) => (
+                      <div key={p.id} className="flex items-center justify-between gap-2 bg-white p-2 rounded-xl border border-slate-200">
+                        <div className="min-w-0">
+                          <span className="font-bold text-slate-900">{p.name}</span>{' '}
+                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-50 text-orange-700 border border-orange-200">{p.roleType}</span>
+                          <div className="text-[10.5px] text-slate-500 truncate">
+                            {[p.designation, p.zone, p.department, p.email].filter(Boolean).join(' • ')}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditUnitForm({
+                              ...editUnitForm,
+                              people: editUnitForm.people.filter((x) => x.id !== p.id)
+                            })
+                          }
+                          className="text-rose-500 hover:text-rose-700 p-1 cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-2 border-t border-slate-200">
+                  <input
+                    type="text"
+                    placeholder="Person Name"
+                    value={newPersonName}
+                    onChange={(e) => setNewPersonName(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-200 bg-white"
+                  />
+                  <select
+                    value={newPersonRole}
+                    onChange={(e) => setNewPersonRole(e.target.value as FiveSUnitPerson['roleType'])}
+                    className="p-2 rounded-xl border border-slate-200 bg-white font-bold"
+                  >
+                    <option value="Department In-Charge">Department In-Charge</option>
+                    <option value="Zone In-Charge">Zone In-Charge</option>
+                    <option value="Auditor">Auditor</option>
+                    <option value="Unit Head">Unit Head</option>
+                    <option value="CMO">CMO</option>
+                    <option value="Staff">Staff</option>
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Designation"
+                    value={newPersonDesig}
+                    onChange={(e) => setNewPersonDesig(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-200 bg-white"
+                  />
+                  <select
+                    value={newPersonZone}
+                    onChange={(e) => setNewPersonZone(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-200 bg-white"
+                  >
+                    {Object.keys(editingUnit.zones || {}).map((z) => (
+                      <option key={z} value={z}>{z}</option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    placeholder="Department"
+                    value={newPersonDept}
+                    onChange={(e) => setNewPersonDept(e.target.value)}
+                    className="p-2 rounded-xl border border-slate-200 bg-white"
+                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={newPersonEmail}
+                      onChange={(e) => setNewPersonEmail(e.target.value)}
+                      className="flex-1 p-2 rounded-xl border border-slate-200 bg-white min-w-0"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddPersonToEditForm}
+                      className="px-3 py-2 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold cursor-pointer shrink-0"
+                    >
+                      + Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => { setEditingUnit(null); setEditUnitForm(null); }}
+                  className="px-4 py-2 rounded-xl border border-slate-200 font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 text-white font-black cursor-pointer hover:from-orange-700 hover:to-amber-600 shadow-xs"
+                >
+                  Save Unit &amp; People
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
       {/* TAB: ENTERPRISE NC REVIEW & CLOSURE */}
       {activeTab === 'nc_review' && (
         <NcReviewSection
           currentUser={currentUser}
-          ncs={ncs}
+          ncs={scopedNcs}
+          defaultUnitFilter={selectedUnitFilter}
           onUpdateNc={(id, updates) => onUpdateNc?.(id, updates)}
           onDeleteNc={(id) => onDeleteNc?.(id)}
           title="Super Admin 5S Non-Conformity (NC) Review & Closure Portal"
-          subtitle="Enterprise-wide review, verification, and closure oversight across all 14 hospital units. Close, reopen, or request clarifications/photographs."
+          subtitle="Enterprise-wide review, verification, and closure oversight across all hospital units. Filter by unit or zone to close, reopen, or request clarifications."
         />
       )}
       <Record5SAuditModal

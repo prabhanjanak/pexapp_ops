@@ -128,6 +128,11 @@ export const FIVE_S_UNIT_HEAD_DIRECTORY: Record<string, { name: string; email: s
     name: 'Dr. Bharat Singh',
     email: 'bharatsingh@sankaraeye.com',
     designation: 'Unit Head • Varanasi Hospital'
+  },
+  'SMGCC': {
+    name: 'Gayatri Shantharam',
+    email: 'gayatri@sankaraeye.com',
+    designation: 'Unit Head • Shivamogga City Centre (Durgigudi)'
   }
 };
 
@@ -1800,6 +1805,53 @@ export const INITIAL_FIVE_S_CONTACTS: FiveSContact[] = [
 
 export const FIVE_S_CONTACTS_STORAGE_KEY = 'sankara_5s_contacts_override_v2';
 
+const UNIT_CODE_ALIAS_MAP: Record<string, string> = {
+  ANAND: 'AND',
+  'SEH-ANAND': 'AND',
+  BANGALORE: 'BLR',
+  BENGALURU: 'BLR',
+  'SEH-BANGALORE': 'BLR',
+  CBC: 'CCH',
+  CITYHOSPITAL: 'CCH',
+  'SEH-CITY HOSPITAL': 'CCH',
+  COIMBATORE: 'CBE',
+  'SEH-COIMBATORE': 'CBE',
+  GUNTUR: 'GNT',
+  'SEH-GUNTUR': 'GNT',
+  HYDERABAD: 'HYD',
+  'SEH-HYDERABAD': 'HYD',
+  INDORE: 'IND',
+  'SEH-INDORE': 'IND',
+  JAIPUR: 'JAI',
+  JPR: 'JAI',
+  'SEH-JAIPUR': 'JAI',
+  KANPUR: 'KAN',
+  KNP: 'KAN',
+  'SEH-KANPUR': 'KAN',
+  KRISHNANKOIL: 'KKL',
+  KKVL: 'KKL',
+  KK: 'KKL',
+  'SEH-KRISHNANKOIL': 'KKL',
+  LUDHIANA: 'LDH',
+  'SEH-LUDHIANA': 'LDH',
+  SHIMOGA: 'SMG',
+  SHIVAMOGGA: 'SMG',
+  'SEH-SHIMOGA': 'SMG',
+  DURGIGUDI: 'SMGCC',
+  'SEH-DURGIGUDI': 'SMGCC',
+  VARANASI: 'VNS',
+  'SEH-VARANASI': 'VNS',
+  PANVEL: 'PVL',
+  PNV: 'PVL',
+  'RJSEH-PANVEL': 'PVL'
+};
+
+export function normalizeFiveSUnitCode(codeOrName?: string): string {
+  const raw = String(codeOrName || '').trim().toUpperCase();
+  if (!raw) return 'CBE';
+  return UNIT_CODE_ALIAS_MAP[raw] || raw;
+}
+
 export function getStoredFiveSContacts(): FiveSContact[] {
   try {
     const raw = localStorage.getItem(FIVE_S_CONTACTS_STORAGE_KEY);
@@ -1831,7 +1883,7 @@ export function resolveFiveSRecipients(
   unitHeadName: string;
 } {
   const allContacts = customContacts || getStoredFiveSContacts();
-  const normalizedUnit = (unitCode || '').toUpperCase().trim();
+  const normalizedUnit = normalizeFiveSUnitCode(unitCode);
   const cleanZone = (zoneName || '').toLowerCase().trim();
   const cleanDept = (deptName || '').toLowerCase().trim();
 
@@ -1844,15 +1896,15 @@ export function resolveFiveSRecipients(
 
   // Find exact department contact match
   const matchedContact = allContacts.find((c) => {
-    const uMatch = c.unitCode.toUpperCase() === normalizedUnit;
+    const uMatch = normalizeFiveSUnitCode(c.unitCode) === normalizedUnit;
     const zMatch = c.zoneName.toLowerCase().includes(cleanZone) || cleanZone.includes(c.zoneName.toLowerCase());
     const dMatch = c.departmentName.toLowerCase().includes(cleanDept) || cleanDept.includes(c.departmentName.toLowerCase());
     return uMatch && (dMatch || zMatch);
-  }) || allContacts.find((c) => c.unitCode.toUpperCase() === normalizedUnit && c.zoneName.toLowerCase().includes(cleanZone));
+  }) || allContacts.find((c) => normalizeFiveSUnitCode(c.unitCode) === normalizedUnit && c.zoneName.toLowerCase().includes(cleanZone));
 
   // Fallback zone incharge
   const zoneMatch = allContacts.find(
-    (c) => c.unitCode.toUpperCase() === normalizedUnit && (c.zoneName.toLowerCase().includes(cleanZone) || cleanZone.includes(c.zoneName.toLowerCase()))
+    (c) => normalizeFiveSUnitCode(c.unitCode) === normalizedUnit && (c.zoneName.toLowerCase().includes(cleanZone) || cleanZone.includes(c.zoneName.toLowerCase()))
   );
 
   const deptEmail = matchedContact?.deptInchargeEmail || zoneMatch?.zoneInchargeEmail || uh.email;

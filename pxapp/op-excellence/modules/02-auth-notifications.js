@@ -491,8 +491,14 @@ function enterAppWithUser(user, ssoProvider, opts) {
     const rollupRestore = typeof parsePeriodRollup === 'function' ? parsePeriodRollup(state.month) : null;
     const restoredFy = rollupRestore ? rollupRestore.fy : getFYFromMonth(state.month, '');
     if (fyEl && restoredFy && [...fyEl.options].some(o => o.value === restoredFy)) fyEl.value = restoredFy;
-    const restoredType = (rollupRestore && rollupRestore.code !== 'ALL')
-      ? (rollupRestore.code === 'YTD' ? 'YTD' : ['H1', 'H2'].includes(rollupRestore.code) ? 'HALF_YEARLY' : 'QUARTERLY')
+    const restoredType = rollupRestore
+      ? (rollupRestore.code === 'ALL'
+          ? 'YEARLY'
+          : rollupRestore.code === 'YTD'
+          ? 'YTD'
+          : ['H1', 'H2'].includes(rollupRestore.code)
+          ? 'HALF_YEARLY'
+          : 'QUARTERLY')
       : 'MONTHLY';
     if (ptEl) ptEl.value = restoredType;
     if (mEl && ptEl && fyEl) {

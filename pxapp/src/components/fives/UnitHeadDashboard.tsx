@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity } from './types';
+import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSTimeframe } from './types';
+import { normalizeFiveSUnitCode } from './fiveSContactDirectory';
+import { getPreviousMonthContext, getFiveSTimeframeMultiplier } from './fiveSTimeframe';
 import { Record5SAuditModal } from './Record5SAuditModal';
 import { Send5SAuditEmailModal } from './Send5SAuditEmailModal';
 import {
@@ -32,6 +34,7 @@ interface UnitHeadDashboardProps {
   units: FiveSUnitConfig[];
   audits: FiveSAudit[];
   ncs: FiveSNonConformity[];
+  timeframe?: FiveSTimeframe;
   onGoReports: () => void;
   onAuditSubmitted?: (audit: FiveSAudit, newNcs: FiveSNonConformity[]) => void;
   onUpdateAudit?: (auditId: string, updates: Partial<FiveSAudit>) => void;
@@ -45,6 +48,7 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
   units,
   audits,
   ncs,
+  timeframe,
   onGoReports,
   onAuditSubmitted,
   onUpdateAudit,
@@ -52,14 +56,16 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
   onUpdateNc,
   onDeleteNc
 }) => {
+  const prevCtx = getPreviousMonthContext();
   // Strict Scope: Own Unit Only
-  const targetUnitCode = currentUser.unit || 'CBE';
+  const targetUnitCode = normalizeFiveSUnitCode(currentUser.unit);
   const unitConfig = units.find((u) => u.code === targetUnitCode) || units[0];
 
   const zoneNames = Object.keys(unitConfig.zones);
-  const [selectedZone, setSelectedZone] = useState<string>(zoneNames[0] || 'Zone 1');
-  const [selectedMonth, setSelectedMonth] = useState<string>('Oct');
-  const [selectedYear, setSelectedYear] = useState<string>('2026');
+  const [selectedZone, setSelectedZone] = useState<string>('ALL_ZONES');
+  const [selectedMonth, setSelectedMonth] = useState<string>(prevCtx.monthShort);
+  const [selectedYear, setSelectedYear] = useState<string>(prevCtx.year);
+  const tfMultiplier = timeframe ? getFiveSTimeframeMultiplier(timeframe) : 1;
 
   // Modal State for adding 5S audits & points
   const [isAuditModalOpen, setIsAuditModalOpen] = useState(false);
@@ -124,18 +130,22 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
   );
   const pendingDepts = Math.max(0, totalDepts - completedDepts);
 
-  // Selected Zone Elements
-  const selectedZoneAudits = unitAudits.filter(
-    (a) => (a.zone || '').toLowerCase() === (selectedZone || '').toLowerCase()
-  );
-  const latestZoneAudit = selectedZoneAudits[0];
+  // Selected Zone Elements (or All Zones aggregated)
+  const selectedZoneAudits =
+    selectedZone === 'ALL_ZONES'
+      ? unitAudits
+      : unitAudits.filter((a) => (a.zone || '').toLowerCase() === (selectedZone || '').toLowerCase());
+  const avgZonePct =
+    selectedZoneAudits.length > 0
+      ? Math.round(selectedZoneAudits.reduce((s, a) => s + a.compliancePercent, 0) / selectedZoneAudits.length)
+      : Math.round((zoneStats.reduce((s, z) => s + z.compliance, 0) / (zoneStats.length || 1)) * tfMultiplier);
 
   const elements = [
-    { k: '1S – Sort (Seiri)', short: '1S', score: latestZoneAudit ? Math.round(18 * (latestZoneAudit.compliancePercent / 100)) : 16, max: 18 },
-    { k: '2S – Set in Order (Seiton)', short: '2S', score: latestZoneAudit ? Math.round(24 * (latestZoneAudit.compliancePercent / 100)) : 21, max: 24 },
-    { k: '3S – Shine (Seiso)', short: '3S', score: latestZoneAudit ? Math.round(18 * (latestZoneAudit.compliancePercent / 100)) : 15, max: 18 },
-    { k: '4S – Standardize (Seiketsu)', short: '4S', score: latestZoneAudit ? Math.round(24 * (latestZoneAudit.compliancePercent / 100)) : 20, max: 24 },
-    { k: '5S – Sustain (Shitsuke)', short: '5S', score: latestZoneAudit ? Math.round(24 * (latestZoneAudit.compliancePercent / 100)) : 21, max: 24 }
+    { k: '1S – Sort (Seiri)', short: '1S', score: Math.min(18, Math.round(18 * (avgZonePct / 100))), max: 18 },
+    { k: '2S – Set in Order (Seiton)', short: '2S', score: Math.min(24, Math.round(24 * (avgZonePct / 100))), max: 24 },
+    { k: '3S – Shine (Seiso)', short: '3S', score: Math.min(18, Math.round(18 * (avgZonePct / 100))), max: 18 },
+    { k: '4S – Standardize (Seiketsu)', short: '4S', score: Math.min(24, Math.round(24 * (avgZonePct / 100))), max: 24 },
+    { k: '5S – Sustain (Shitsuke)', short: '5S', score: Math.min(24, Math.round(24 * (avgZonePct / 100))), max: 24 }
   ];
 
   const totalObtained = elements.reduce((a, b) => a + b.score, 0);
@@ -160,16 +170,14 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
     .join(' ');
 
   const monthsTrend = [
-    { m: 'Jan', val: 70 },
-    { m: 'Feb', val: 72 },
-    { m: 'Mar', val: 75 },
-    { m: 'Apr', val: 78 },
-    { m: 'May', val: 79 },
-    { m: 'Jun', val: 81 },
-    { m: 'Jul', val: 82 },
-    { m: 'Aug', val: 84 },
-    { m: 'Sep', val: 85 },
-    { m: 'Oct', val: Math.max(87, zonePct) }
+    { m: 'Apr', val: 72 },
+    { m: 'May', val: 74 },
+    { m: 'Jun', val: 76 },
+    { m: 'Jul', val: 78 },
+    { m: 'Aug', val: 80 },
+    { m: 'Sep', val: 82 },
+    { m: 'Oct', val: 84 },
+    { m: 'Nov', val: Math.max(86, zonePct) }
   ];
 
   const handleAuditSubmitInternal = (newAudit: FiveSAudit, newNcs: FiveSNonConformity[]) => {
@@ -332,14 +340,24 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              Zone-wise 5S Compliance — {unitConfig.name} ({targetUnitCode})
+              Zone-wise 5S Compliance — {targetUnitCode} ({unitConfig.name})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Select any zone below to examine specific element scores, radar balance, and Kaizen monthly trends.
+              Select All Zones or any specific zone below to examine pillar scores, radar balance, and Kaizen trends.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelectedZone('ALL_ZONES')}
+              className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                selectedZone === 'ALL_ZONES'
+                  ? 'bg-orange-50 text-orange-800 border-orange-300 shadow-2xs'
+                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+              }`}
+            >
+              All Zones Stats
+            </button>
             <button
               onClick={() => setIsAuditModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-700 hover:to-amber-600 text-white text-xs font-black shadow-md shadow-orange-500/20 transition-all cursor-pointer"
@@ -416,7 +434,7 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
             <div className="flex items-center gap-2">
               <span className="w-2.5 h-2.5 rounded-full bg-orange-600" />
               <h3 className="text-base font-extrabold text-slate-900">
-                Detailed Audit Matrix: {selectedZone}
+                Detailed Audit Matrix: {selectedZone === 'ALL_ZONES' ? 'All Zones (Combined Total Stats)' : selectedZone}
               </h3>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
@@ -430,7 +448,7 @@ export const UnitHeadDashboard: React.FC<UnitHeadDashboardProps> = ({
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-50 hover:bg-orange-100 text-orange-800 border border-orange-200 text-xs font-bold transition-all cursor-pointer"
             >
               <ClipboardCheck className="w-3.5 h-3.5 text-orange-600" />
-              <span>Score {selectedZone}</span>
+              <span>Score {selectedZone === 'ALL_ZONES' ? 'Zone' : selectedZone}</span>
             </button>
 
             <select

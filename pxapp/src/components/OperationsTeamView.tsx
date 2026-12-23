@@ -9,6 +9,7 @@ import { EditBottleneckModal } from './EditBottleneckModal';
 import { CategoryDeptManager } from './CategoryDeptManager';
 import { BottleneckCommentModal } from './BottleneckCommentModal';
 import { BottleneckTaskChecklist } from './BottleneckTaskChecklist';
+import { MhqRedirectModal } from './MhqRedirectModal';
 
 import { api } from '../services/api';
 import { calculateUnitStats, getStatusBadgeStyle, getImpactBadgeStyle, normalizeStatus } from '../utils/calc';
@@ -37,6 +38,7 @@ import {
   Trash2,
   Zap,
   UserCheck,
+  Mail,
   X,
   ArrowRight
 } from 'lucide-react';
@@ -84,6 +86,8 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
     activeTab === 'completed' ? 'completed' : 'active'
   );
   const [filterMhqInterventionOnly, setFilterMhqInterventionOnly] = useState(false);
+  const [filterResolvedByMhqOnly, setFilterResolvedByMhqOnly] = useState(false);
+  const [mhqRedirectTarget, setMhqRedirectTarget] = useState<{ unit: HospitalUnit; bottleneck: Bottleneck } | null>(null);
   const [historyBottleneck, setHistoryBottleneck] = useState<Bottleneck | null>(null);
 
   useEffect(() => {
@@ -102,18 +106,21 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
   }, [activeTab]);
 
   // Counts for Scope Pills
-  const { totalCount, activeCount, notStartedCount, inProgressCount, completedCount, mhqInterventionCount } = useMemo(() => {
+  const { totalCount, activeCount, notStartedCount, inProgressCount, completedCount, mhqInterventionCount, resolvedMhqCount } = useMemo(() => {
     let total = 0;
     let active = 0;
     let notStarted = 0;
     let inProgress = 0;
     let completed = 0;
     let mhqIntervention = 0;
+    let resolvedMhq = 0;
     for (const u of units) {
       if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
       for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         total++;
-        if (b.requiresMhqIntervention || b.status === 'Requires MHQ Intervention') {
+        if (b.status === 'Resolved by MHQ') {
+          resolvedMhq++;
+        } else if (b.requiresMhqIntervention || b.status === 'Requires MHQ Intervention') {
           mhqIntervention++;
         }
         const norm = normalizeStatus(b.status, b.percentComplete);
@@ -135,7 +142,8 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
       notStartedCount: notStarted,
       inProgressCount: inProgress,
       completedCount: completed,
-      mhqInterventionCount: mhqIntervention
+      mhqInterventionCount: mhqIntervention,
+      resolvedMhqCount: resolvedMhq
     };
   }, [units, selectedUnitFilter]);
 
@@ -144,15 +152,20 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
     const list: { unit: HospitalUnit; bottleneck: Bottleneck }[] = [];
     for (const u of units) {
       for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
+        if (filterResolvedByMhqOnly && b.status !== 'Resolved by MHQ') {
+          continue;
+        }
         if (filterMhqInterventionOnly && !b.requiresMhqIntervention && b.status !== 'Requires MHQ Intervention') {
           continue;
         }
 
         const norm = normalizeStatus(b.status, b.percentComplete);
-        if (viewScope === 'active' && norm === 'Completed') continue;
-        if (viewScope === 'not_started' && norm !== 'Not Started' && norm !== 'Pending') continue;
-        if (viewScope === 'in_progress' && norm !== 'In progress') continue;
-        if (viewScope === 'completed' && norm !== 'Completed') continue;
+        if (!filterResolvedByMhqOnly && !filterMhqInterventionOnly) {
+          if (viewScope === 'active' && norm === 'Completed') continue;
+          if (viewScope === 'not_started' && norm !== 'Not Started' && norm !== 'Pending') continue;
+          if (viewScope === 'in_progress' && norm !== 'In progress') continue;
+          if (viewScope === 'completed' && norm !== 'Completed') continue;
+        }
         if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
 
         const q = (searchQuery || '').toLowerCase();
@@ -178,7 +191,7 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
       const imp: Record<string, number> = { High: 3, Medium: 2, Low: 1 };
       return (imp[b.bottleneck.impactLevel || 'Medium'] || 2) - (imp[a.bottleneck.impactLevel || 'Medium'] || 2);
     });
-  }, [units, viewScope, selectedUnitFilter, searchQuery, sortBy, filterMhqInterventionOnly]);
+  }, [units, viewScope, selectedUnitFilter, searchQuery, sortBy, filterMhqInterventionOnly, filterResolvedByMhqOnly]);
 
   const handleResolveByMhq = (unitId: string, bottleneck: Bottleneck) => {
     if (!window.confirm(`Mark "${bottleneck.title}" as Resolved by MHQ Operations Team?`)) return;
@@ -390,7 +403,11 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
                 {/* Filter for MHQ Intervention Required */}
                 <button
                   type="button"
-                  onClick={() => setFilterMhqInterventionOnly(!filterMhqInterventionOnly)}
+                  onClick={() => {
+                    const next = !filterMhqInterventionOnly;
+                    setFilterMhqInterventionOnly(next);
+                    if (next) setFilterResolvedByMhqOnly(false);
+                  }}
                   className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
                     filterMhqInterventionOnly
                       ? 'bg-purple-700 text-white shadow-sm ring-2 ring-purple-300'
@@ -404,6 +421,29 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
                     filterMhqInterventionOnly ? 'bg-purple-900 text-white' : 'bg-purple-200 text-purple-900'
                   }`}>
                     {mhqInterventionCount}
+                  </span>
+                </button>
+
+                {/* Filter for Resolved by MHQ */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !filterResolvedByMhqOnly;
+                    setFilterResolvedByMhqOnly(next);
+                    if (next) setFilterMhqInterventionOnly(false);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                    filterResolvedByMhqOnly
+                      ? 'bg-teal-700 text-white shadow-sm ring-2 ring-teal-300'
+                      : 'bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200'
+                  }`}
+                  title="Filter bottlenecks resolved centrally by MHQ"
+                >
+                  <span>🏥 Resolved by MHQ</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                    filterResolvedByMhqOnly ? 'bg-teal-900 text-white' : 'bg-teal-200 text-teal-900'
+                  }`}>
+                    {resolvedMhqCount}
                   </span>
                 </button>
               </div>
@@ -642,6 +682,17 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
                         >
                           <span>Inspect Unit Workspace</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
+                        </button>
+
+                        {/* Redirect to MHQ Person via Email */}
+                        <button
+                          type="button"
+                          onClick={() => setMhqRedirectTarget({ unit, bottleneck })}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-xs font-bold text-indigo-800 transition-colors cursor-pointer"
+                          title="Send an email redirecting this bottleneck to an MHQ person"
+                        >
+                          <Mail className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>Redirect to MHQ Person</span>
                         </button>
 
                         {/* MHQ Resolution Button if Flagged */}
@@ -933,6 +984,20 @@ export const OperationsTeamView: React.FC<OperationsTeamViewProps> = ({
             setEditingBottleneckData(null);
           }}
           currentUserRole={currentUser.role}
+        />
+      )}
+
+      {/* MHQ Person Email Redirect Modal */}
+      {mhqRedirectTarget && (
+        <MhqRedirectModal
+          isOpen={Boolean(mhqRedirectTarget)}
+          onClose={() => setMhqRedirectTarget(null)}
+          unit={mhqRedirectTarget.unit}
+          bottleneck={mhqRedirectTarget.bottleneck}
+          currentUser={currentUser}
+          onRedirected={(updated) => {
+            onUpdateBottleneck?.(mhqRedirectTarget.unit.id, updated.id, updated);
+          }}
         />
       )}
 

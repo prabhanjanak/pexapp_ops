@@ -1271,16 +1271,29 @@ function getMonthsForFY(fyStr) {
 function getSubPeriodOptionsHTML(periodType, selectedFy) {
   const activeFy = selectedFy && selectedFy !== 'ALL' ? selectedFy : 'FY26-27';
   if (periodType === 'QUARTERLY') {
+    const qLabels = {
+      Q1: '1st Quarter (Apr – Jun)',
+      Q2: '2nd Quarter (Jul – Sep)',
+      Q3: '3rd Quarter (Oct – Dec)',
+      Q4: '4th Quarter (Jan – Mar)'
+    };
     return ['Q1', 'Q2', 'Q3', 'Q4'].map(q => {
       const def = FY_PERIOD_DEFS.find(p => p.code === q);
-      return `<option value="${q} ${activeFy}" title="${def ? def.label : q}" class="text-slate-900">${q}</option>`;
+      return `<option value="${q} ${activeFy}" title="${def ? def.label : q}" class="text-slate-900">${qLabels[q] || q}</option>`;
     }).join('');
   }
   if (periodType === 'HALF_YEARLY') {
+    const hLabels = {
+      H1: '1st Half (Apr – Sep)',
+      H2: '2nd Half (Oct – Mar)'
+    };
     return ['H1', 'H2'].map(h => {
       const def = FY_PERIOD_DEFS.find(p => p.code === h);
-      return `<option value="${h} ${activeFy}" title="${def ? def.label : h}" class="text-slate-900">${h}</option>`;
+      return `<option value="${h} ${activeFy}" title="${def ? def.label : h}" class="text-slate-900">${hLabels[h] || h}</option>`;
     }).join('');
+  }
+  if (periodType === 'YEARLY') {
+    return `<option value="ALL ${activeFy}" title="Complete Financial Year (${activeFy})" class="text-slate-900 font-bold">Complete Year (${activeFy})</option>`;
   }
   if (periodType === 'YTD') {
     return getMonthsForFY(activeFy).map(item => {
@@ -1325,6 +1338,8 @@ function changePeriodType(periodType) {
     const monToken = rollup?.cutoffMon || String(state.month || '').split(' ')[0];
     const isH1 = ['Apr','May','Jun','Jul','Aug','Sep','Q1','Q2','H1'].includes(monToken);
     changeMonth(`${isH1 ? 'H1' : 'H2'} ${activeFy}`);
+  } else if (periodType === 'YEARLY') {
+    changeMonth(`ALL ${activeFy}`);
   } else if (periodType === 'YTD') {
     const rollup = parsePeriodRollup(state.month);
     const mList = getMonthsForFY(activeFy);

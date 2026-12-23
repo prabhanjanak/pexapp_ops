@@ -2,70 +2,34 @@ import { FiveSUnitConfig, FiveSCheckpoint, FiveSUser, FiveSAudit, FiveSNonConfor
 
 export const FIVE_S_UNITS: FiveSUnitConfig[] = [
   {
-    code: 'CBE',
-    name: 'Sankara Eye Hospital Coimbatore',
-    city: 'Coimbatore',
-    state: 'Tamil Nadu',
-    establishedYear: 1977,
-    bedCapacity: 250,
-    unitHeadName: 'Binitha Harish',
-    unitHeadEmail: 'binitha@sankaraeye.com',
+    code: 'AND',
+    name: 'SEH-ANAND',
+    city: 'Anand',
+    state: 'Gujarat',
+    establishedYear: 2017,
+    bedCapacity: 100,
+    unitHeadName: 'Sudeep Mehta',
+    unitHeadEmail: 'sudeepmehta@sankaraeye.com',
+    cmoName: 'Dr. Nisha Vadhyamal Ahuja',
+    cmoEmail: '',
     zones: {
-      'Zone 1': [
-        'Registration area',
-        'Refraction lounges',
-        'Waiting lounges',
-        'Doctor consultation rooms',
-        'Counselling rooms',
-        'Investigation rooms (OCT/FFA/Laser room/B scan room)',
-        'Appointment desk, Unit Head and Administrator room',
-        'Contact lens Room, Pharmacy, Cash counter',
-        'Stores, MRD'
-      ],
-      'Zone 2': [
-        'Community ward (Ground floor)',
-        'Fitness room Lab (ground floor), Sample collection room',
-        'Minor OT (Ground floor)',
-        'Community outreach',
-        'Cafeteria',
-        'Community dining area',
-        'House keeping storage areas',
-        'Common washrooms (Ground floor)'
-      ],
-      'Zone 3': [
-        'Pediatric OPD',
-        'Mind matters consultation room',
-        'Myopia clinic',
-        'Orthoptics',
-        'Oculyzer',
-        'Eye bank',
-        'ERG/VEP',
-        'Recovery room',
-        'Brachytherapy Room',
-        'IP Ward (paying) including Nursing station',
-        'Common washrooms (first floor)'
-      ],
-      'Zone 4': [
-        'Community ward (first floor)',
-        'Sankaram ward',
-        'Community patient dress changing area',
-        'ETO room',
-        'Speciality OT',
-        'Community OT',
-        'Lasik procedure Room',
-        'IS department Room'
-      ]
+      'Zone 1': ['Welcome Lobby & Reception', 'Refraction Unit', 'Doctor Examination Rooms', 'Pharmacy & Optical'],
+      'Zone 2': ['Outpatient Diagnostics (FFA/OCT)', 'Community Screening Hall', 'Catering & Dining Lounge'],
+      'Zone 3': ['Surgical Suites (OT 1 & OT 2)', 'Recovery & Daycare', 'Sterile Supply & ETO'],
+      'Zone 4': ['Engineering Services', 'Scrap & Recycling Depot', 'Security Gate & Parking']
     }
   },
   {
     code: 'BLR',
-    name: 'Sankara Eye Hospital Bengaluru',
+    name: 'SEH-BANGALORE',
     city: 'Bengaluru',
     state: 'Karnataka',
     establishedYear: 2008,
     bedCapacity: 150,
     unitHeadName: 'Guruprasad S',
     unitHeadEmail: 'guruprasad@sankaraeye.com',
+    cmoName: 'Dr. Yeddula Umesh',
+    cmoEmail: '',
     zones: {
       'Zone 1': [
         'Registration area',
@@ -150,13 +114,15 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
   },
   {
     code: 'CCH',
-    name: 'Sankara Eye Hospital Coimbatore City (RS Puram)',
+    name: 'SEH-CITY HOSPITAL',
     city: 'Coimbatore',
     state: 'Tamil Nadu',
     establishedYear: 1985,
     bedCapacity: 80,
     unitHeadName: 'Kanmani S',
     unitHeadEmail: 'kanmani@sankaraeye.com',
+    cmoName: 'Dr. Devi Priya',
+    cmoEmail: '',
     zones: {
       'Zone 1': ['Registration & Triage', 'Refraction suites', 'Consultant OPD Rooms', 'Pharmacy & Optical Store', 'Admin Desk'],
       'Zone 2': ['Daycare Ward', 'Minor Procedure Room', 'Diagnostics (OCT/Perimetry)', 'Staff Station'],
@@ -164,14 +130,74 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     }
   },
   {
-    code: 'Guntur',
-    name: 'Sankara Eye Hospital Guntur',
+    code: 'CBE',
+    name: 'SEH-COIMBATORE',
+    city: 'Coimbatore',
+    state: 'Tamil Nadu',
+    establishedYear: 1977,
+    bedCapacity: 250,
+    unitHeadName: 'Binitha Harish / Shanthi M',
+    unitHeadEmail: 'binitha@sankaraeye.com',
+    cmoName: 'Dr. Shruthi Tara',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': [
+        'Registration area',
+        'Refraction lounges',
+        'Waiting lounges',
+        'Doctor consultation rooms',
+        'Counselling rooms',
+        'Investigation rooms (OCT/FFA/Laser room/B scan room)',
+        'Appointment desk, Unit Head and Administrator room',
+        'Contact lens Room, Pharmacy, Cash counter',
+        'Stores, MRD'
+      ],
+      'Zone 2': [
+        'Community ward (Ground floor)',
+        'Fitness room Lab (ground floor), Sample collection room',
+        'Minor OT (Ground floor)',
+        'Community outreach',
+        'Cafeteria',
+        'Community dining area',
+        'House keeping storage areas',
+        'Common washrooms (Ground floor)'
+      ],
+      'Zone 3': [
+        'Pediatric OPD',
+        'Mind matters consultation room',
+        'Myopia clinic',
+        'Orthoptics',
+        'Oculyzer',
+        'Eye bank',
+        'ERG/VEP',
+        'Recovery room',
+        'Brachytherapy Room',
+        'IP Ward (paying) including Nursing station',
+        'Common washrooms (first floor)'
+      ],
+      'Zone 4': [
+        'Community ward (first floor)',
+        'Sankaram ward',
+        'Community patient dress changing area',
+        'ETO room',
+        'Speciality OT',
+        'Community OT',
+        'Lasik procedure Room',
+        'IS department Room'
+      ]
+    }
+  },
+  {
+    code: 'GNT',
+    name: 'SEH-GUNTUR',
     city: 'Guntur',
     state: 'Andhra Pradesh',
     establishedYear: 2014,
     bedCapacity: 115,
     unitHeadName: 'Tripura Ch / Madhavi Machavarapu',
     unitHeadEmail: 'tripura@sankaraeye.com',
+    cmoName: 'Dr. Sudhakar Potti',
+    cmoEmail: '',
     zones: {
       'Zone 1': ['Main Reception Desk', 'Refraction Cubicles', 'Doctor OPD Chambers', 'Pharmacy Counter', 'Patient Lounge'],
       'Zone 2': ['Community Outreach Ward', 'General Lab & Phlebotomy', 'Cafeteria & Dining', 'Housekeeping Supplies'],
@@ -180,126 +206,16 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     }
   },
   {
-    code: 'SMG',
-    name: 'Sankara Eye Hospital Shivamogga',
-    city: 'Shivamogga',
-    state: 'Karnataka',
-    establishedYear: 2011,
-    bedCapacity: 100,
-    unitHeadName: 'Gayatri Shantharam',
-    unitHeadEmail: 'gayatri@sankaraeye.com',
-    zones: {
-      'Zone 1': ['OPD Lounge & Refraction', 'Doctor Consultation Suites', 'Optical Dispensary & Billing'],
-      'Zone 2': ['Inpatient Wards', 'Community Care Block', 'Laboratory & Sample Area'],
-      'Zone 3': ['OT Complex', 'Recovery & Pre-Op', 'Central Linen & Housekeeping'],
-      'Zone 4': ['Utility Block', 'Gas Manifold & Generator Station', 'Biomedical Waste Facility']
-    }
-  },
-  {
-    code: 'Anand',
-    name: 'Sankara Eye Hospital Anand',
-    city: 'Anand',
-    state: 'Gujarat',
-    establishedYear: 2017,
-    bedCapacity: 100,
-    unitHeadName: 'Sudeep Mehta',
-    unitHeadEmail: 'sudeepmehta@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Welcome Lobby & Reception', 'Refraction Unit', 'Doctor Examination Rooms', 'Pharmacy & Optical'],
-      'Zone 2': ['Outpatient Diagnostics (FFA/OCT)', 'Community Screening Hall', 'Catering & Dining Lounge'],
-      'Zone 3': ['Surgical Suites (OT 1 & OT 2)', 'Recovery & Daycare', 'Sterile Supply & ETO'],
-      'Zone 4': ['Engineering Services', 'Scrap & Recycling Depot', 'Security Gate & Parking']
-    }
-  },
-  {
-    code: 'Ludhiana',
-    name: 'Sankara Eye Hospital Ludhiana',
-    city: 'Ludhiana',
-    state: 'Punjab',
-    establishedYear: 2012,
-    bedCapacity: 100,
-    unitHeadName: 'Jaspreet Singh',
-    unitHeadEmail: 'is.ldh@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Main Lobby & Billing Desks', 'Refraction & Visual Acuity Lounges', 'Consultation Chambers'],
-      'Zone 2': ['Community Wards & Outreach Desk', 'Clinical Pathology & Micro Lab', 'Cafeteria'],
-      'Zone 3': ['Specialty Eye Clinics', 'Post-Op IP Wards', 'Nursing Supervision Desk'],
-      'Zone 4': ['Operating Theatres Complex', 'Autoclave & Pack Assembly Room', 'Maintenance Workshop']
-    }
-  },
-  {
-    code: 'Panvel',
-    name: 'Sankara Eye Hospital Panvel',
-    city: 'Panvel (Navi Mumbai)',
-    state: 'Maharashtra',
-    establishedYear: 2019,
-    bedCapacity: 120,
-    unitHeadName: 'Dr. Rajesh Kapse',
-    unitHeadEmail: 'rajeshkapse@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Patient Reception & Token Lounge', 'Refraction Bays', 'Consultant Clinics', 'Pharmacy Counter'],
-      'Zone 2': ['Lasik & Refractive Procedure Suite', 'Retina Diagnostics & Laser', 'Day Care Lounge'],
-      'Zone 3': ['Modular Inpatient Wards', 'Community Surgical Prep', 'Central Sterilization Store'],
-      'Zone 4': ['Main OT Complex', 'Bio-Medical Tech Lab', 'Facility Yard & Power Station']
-    }
-  },
-  {
-    code: 'Kanpur',
-    name: 'Sankara Eye Hospital Kanpur',
-    city: 'Kanpur',
-    state: 'Uttar Pradesh',
-    establishedYear: 2014,
-    bedCapacity: 120,
-    unitHeadName: 'Dr Rahul K Singh',
-    unitHeadEmail: 'rahulsingh@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Registration & Triage Hall', 'Refraction Rooms', 'Consultation Pods', 'Medical Records Dept'],
-      'Zone 2': ['Free Care Community Ward', 'Sample Collection & Blood Bank', 'Dining Hall'],
-      'Zone 3': ['Glaucoma & Pediatric Wing', 'Private Inpatient Rooms', 'Ward Nursing Stations'],
-      'Zone 4': ['Ophthalmic OT Complex', 'Sterilization Hub', 'Campus Maintenance & Scrap Depot']
-    }
-  },
-  {
-    code: 'Jaipur',
-    name: 'Sankara Eye Hospital Jaipur',
-    city: 'Jaipur',
-    state: 'Rajasthan',
-    establishedYear: 2017,
-    bedCapacity: 110,
-    unitHeadName: 'Dr. Nishant Jain',
-    unitHeadEmail: 'nishant@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Front Office & Registration', 'Optometry Clinic', 'Doctor Examination Chambers', 'Pharmacy Store'],
-      'Zone 2': ['Community Eye Care Pavilion', 'Diagnostics & Ultrasound B-Scan', 'Staff Pantry & Canteen'],
-      'Zone 3': ['Cataract & Cornea Care Wings', 'IP Wards & Recovery', 'Nursing Stations'],
-      'Zone 4': ['Advanced OT Wings', 'CSSD Decontamination Room', 'Engineering & Fire Hydrant System']
-    }
-  },
-  {
-    code: 'Indore',
-    name: 'Sankara Eye Hospital Indore',
-    city: 'Indore',
-    state: 'Madhya Pradesh',
-    establishedYear: 2018,
-    bedCapacity: 110,
-    unitHeadName: 'Dr. Kamender Kumar Singh',
-    unitHeadEmail: 'drkamendersingh@sankaraeye.com',
-    zones: {
-      'Zone 1': ['Central Registration Lounge', 'Refraction Rooms', 'Doctor OPD Chambers', 'Pharmacy & Optical'],
-      'Zone 2': ['Community Outreach Ward', 'Clinical Laboratory', 'Cafeteria & Restrooms'],
-      'Zone 3': ['Retina Clinic & OCT Lounge', 'Paying Inpatient Rooms', 'Nurses Station'],
-      'Zone 4': ['Surgical Operating Complex', 'CSSD Unit', 'Medical Gas & Plant Room']
-    }
-  },
-  {
-    code: 'Hyderabad',
-    name: 'Sankara Eye Hospital Hyderabad',
+    code: 'HYD',
+    name: 'SEH-HYDERABAD',
     city: 'Hyderabad',
     state: 'Telangana',
     establishedYear: 2022,
     bedCapacity: 130,
     unitHeadName: 'Srinivasa Rao Pokala',
     unitHeadEmail: 'srinivas@sankaraeye.com',
+    cmoName: 'Dr. V. Srikanth',
+    cmoEmail: '',
     zones: {
       'Zone 1': ['Main Atrium & Helpdesk', 'Refraction Lanes', 'Senior Doctor OPD Suites', 'Dispensary'],
       'Zone 2': ['Community Outreach Screening', 'Pathology Lab', 'Dining Area & Coffee Station'],
@@ -308,14 +224,139 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     }
   },
   {
-    code: 'Varanasi',
-    name: 'Sankara Eye Hospital Varanasi',
+    code: 'IND',
+    name: 'SEH-INDORE',
+    city: 'Indore',
+    state: 'Madhya Pradesh',
+    establishedYear: 2018,
+    bedCapacity: 110,
+    unitHeadName: 'Dr. Kamender Kumar Singh',
+    unitHeadEmail: 'drkamendersingh@sankaraeye.com',
+    cmoName: 'Dr. Ankit Deokar',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['Central Registration Lounge', 'Refraction Rooms', 'Doctor OPD Chambers', 'Pharmacy & Optical'],
+      'Zone 2': ['Community Outreach Ward', 'Clinical Laboratory', 'Cafeteria & Restrooms'],
+      'Zone 3': ['Retina Clinic & OCT Lounge', 'Paying Inpatient Rooms', 'Nurses Station'],
+      'Zone 4': ['Surgical Operating Complex', 'CSSD Unit', 'Medical Gas & Plant Room']
+    }
+  },
+  {
+    code: 'JAI',
+    name: 'SEH-JAIPUR',
+    city: 'Jaipur',
+    state: 'Rajasthan',
+    establishedYear: 2017,
+    bedCapacity: 110,
+    unitHeadName: 'Dr. Nishant Jain',
+    unitHeadEmail: 'nishant@sankaraeye.com',
+    cmoName: 'Dr. Neeraj Shah',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['Front Office & Registration', 'Optometry Clinic', 'Doctor Examination Chambers', 'Pharmacy Store'],
+      'Zone 2': ['Community Eye Care Pavilion', 'Diagnostics & Ultrasound B-Scan', 'Staff Pantry & Canteen'],
+      'Zone 3': ['Cataract & Cornea Care Wings', 'IP Wards & Recovery', 'Nursing Stations'],
+      'Zone 4': ['Advanced OT Wings', 'CSSD Decontamination Room', 'Engineering & Fire Hydrant System']
+    }
+  },
+  {
+    code: 'KAN',
+    name: 'SEH-KANPUR',
+    city: 'Kanpur',
+    state: 'Uttar Pradesh',
+    establishedYear: 2014,
+    bedCapacity: 120,
+    unitHeadName: 'Dr Rahul K Singh',
+    unitHeadEmail: 'rahulsingh@sankaraeye.com',
+    cmoName: 'Dr. Puneet Johri',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['Registration & Triage Hall', 'Refraction Rooms', 'Consultation Pods', 'Medical Records Dept'],
+      'Zone 2': ['Free Care Community Ward', 'Sample Collection & Blood Bank', 'Dining Hall'],
+      'Zone 3': ['Glaucoma & Pediatric Wing', 'Private Inpatient Rooms', 'Ward Nursing Stations'],
+      'Zone 4': ['Ophthalmic OT Complex', 'Sterilization Hub', 'Campus Maintenance & Scrap Depot']
+    }
+  },
+  {
+    code: 'KKL',
+    name: 'SEH-KRISHNANKOIL',
+    city: 'Krishnankoil',
+    state: 'Tamil Nadu',
+    establishedYear: 2004,
+    bedCapacity: 110,
+    unitHeadName: 'Aswathaman',
+    unitHeadEmail: 'aswathaman@sankaraeye.com',
+    cmoName: 'Dr. S. Ramakrishnan',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['Registration & Triage Hall', 'Optometry Refraction Lounges', 'Consultation Rooms', 'Optical Shop'],
+      'Zone 2': ['Community Outreach Ward', 'Clinical Pathology', 'Housekeeping Station'],
+      'Zone 3': ['Inpatient Nursing Ward', 'Eye Bank Facility', 'Minor Procedure Room'],
+      'Zone 4': ['Surgical Eye OT Complex', 'CSSD Station', 'Campus Maintenance Yard']
+    }
+  },
+  {
+    code: 'LDH',
+    name: 'SEH-LUDHIANA',
+    city: 'Ludhiana',
+    state: 'Punjab',
+    establishedYear: 2012,
+    bedCapacity: 100,
+    unitHeadName: 'Jaspreet Singh',
+    unitHeadEmail: 'is.ldh@sankaraeye.com',
+    cmoName: 'Dr. Manoj Gupta',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['Main Lobby & Billing Desks', 'Refraction & Visual Acuity Lounges', 'Consultation Chambers'],
+      'Zone 2': ['Community Wards & Outreach Desk', 'Clinical Pathology & Micro Lab', 'Cafeteria'],
+      'Zone 3': ['Specialty Eye Clinics', 'Post-Op IP Wards', 'Nursing Supervision Desk'],
+      'Zone 4': ['Operating Theatres Complex', 'Autoclave & Pack Assembly Room', 'Maintenance Workshop']
+    }
+  },
+  {
+    code: 'SMG',
+    name: 'SEH-SHIMOGA',
+    city: 'Shivamogga',
+    state: 'Karnataka',
+    establishedYear: 2011,
+    bedCapacity: 100,
+    unitHeadName: 'Gayatri Shantharam / Anitha S',
+    unitHeadEmail: 'gayatri@sankaraeye.com',
+    cmoName: 'Dr. S. Mahesha',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['OPD Lounge & Refraction', 'Doctor Consultation Suites', 'Optical Dispensary & Billing'],
+      'Zone 2': ['Inpatient Wards', 'Community Care Block', 'Laboratory & Sample Area'],
+      'Zone 3': ['OT Complex', 'Recovery & Pre-Op', 'Central Linen & Housekeeping'],
+      'Zone 4': ['Utility Block', 'Gas Manifold & Generator Station', 'Biomedical Waste Facility']
+    }
+  },
+  {
+    code: 'SMGCC',
+    name: 'SEH-DURGIGUDI',
+    city: 'Shivamogga Durgigudi',
+    state: 'Karnataka',
+    establishedYear: 2016,
+    bedCapacity: 30,
+    unitHeadName: 'Gayatri Shantharam',
+    unitHeadEmail: 'gayatri@sankaraeye.com',
+    cmoName: 'Dr. S. Mahesha',
+    cmoEmail: '',
+    zones: {
+      'Zone 1': ['OPD Reception & Triage', 'Refraction Suites', 'Consultant Chamber', 'Pharmacy & Optical']
+    }
+  },
+  {
+    code: 'VNS',
+    name: 'SEH-VARANASI',
     city: 'Varanasi',
     state: 'Uttar Pradesh',
     establishedYear: 2021,
     bedCapacity: 85,
     unitHeadName: 'Dr. Bharat Singh',
     unitHeadEmail: 'bharatsingh@sankaraeye.com',
+    cmoName: 'Dr. Vibha Singh',
+    cmoEmail: '',
     zones: {
       'Zone 1': ['Entrance & Registration Desk', 'Refraction Area', 'Consultant Doctor Rooms', 'Pharmacy Counter'],
       'Zone 2': ['Outreach Patient Holding Ward', 'Pathology Sample Collection', 'Cafeteria'],
@@ -324,19 +365,21 @@ export const FIVE_S_UNITS: FiveSUnitConfig[] = [
     }
   },
   {
-    code: 'Krishnankoil',
-    name: 'Sankara Eye Hospital Krishnankoil',
-    city: 'Krishnankoil',
-    state: 'Tamil Nadu',
-    establishedYear: 2004,
-    bedCapacity: 110,
-    unitHeadName: 'Aswathaman',
-    unitHeadEmail: 'aswathaman@sankaraeye.com',
+    code: 'PVL',
+    name: 'RJSEH-PANVEL',
+    city: 'Panvel (Navi Mumbai)',
+    state: 'Maharashtra',
+    establishedYear: 2019,
+    bedCapacity: 120,
+    unitHeadName: 'Dr. Rajesh Kapse',
+    unitHeadEmail: 'rajeshkapse@sankaraeye.com',
+    cmoName: 'Dr. Sneha Kulkarni',
+    cmoEmail: '',
     zones: {
-      'Zone 1': ['Registration & Triage Hall', 'Optometry Refraction Lounges', 'Consultation Rooms', 'Optical Shop'],
-      'Zone 2': ['Community Outreach Ward', 'Clinical Pathology', 'Housekeeping Station'],
-      'Zone 3': ['Inpatient Nursing Ward', 'Eye Bank Facility', 'Minor Procedure Room'],
-      'Zone 4': ['Surgical Eye OT Complex', 'CSSD Station', 'Campus Maintenance Yard']
+      'Zone 1': ['Patient Reception & Token Lounge', 'Refraction Bays', 'Consultant Clinics', 'Pharmacy Counter'],
+      'Zone 2': ['Lasik & Refractive Procedure Suite', 'Retina Diagnostics & Laser', 'Day Care Lounge'],
+      'Zone 3': ['Modular Inpatient Wards', 'Community Surgical Prep', 'Central Sterilization Store'],
+      'Zone 4': ['Main OT Complex', 'Bio-Medical Tech Lab', 'Facility Yard & Power Station']
     }
   }
 ];
@@ -652,7 +695,7 @@ export const FIVE_S_DEFAULT_USERS: FiveSUser[] = [
     unit: 'CBE',
     zone: 'Zone 1',
     department: 'Doctor consultation rooms',
-    allowedUnits: ['CBE', 'BLR', 'CCH', 'Guntur', 'SMG', 'Anand', 'Ludhiana', 'Panvel', 'Kanpur', 'Jaipur', 'Indore', 'Hyderabad', 'Varanasi', 'Krishnankoil'],
+    allowedUnits: ['AND', 'BLR', 'CCH', 'CBE', 'GNT', 'HYD', 'IND', 'JAI', 'KAN', 'KKL', 'LDH', 'SMG', 'SMGCC', 'VNS', 'PVL'],
     designation: 'Internal Auditor • Quality Assurance',
     phone: '+91 98421 23450',
     avatarInitials: 'RK'
@@ -867,7 +910,7 @@ export const INITIAL_NON_CONFORMITIES: FiveSNonConformity[] = [
   {
     id: 'NC-019',
     auditId: 'AUD-2026-004',
-    unit: 'Bangalore',
+    unit: 'BLR',
     zone: 'Zone 1',
     department: 'Registration area',
     checkpointId: 'q13',
@@ -976,18 +1019,19 @@ export const INITIAL_AUDITS: FiveSAudit[] = [
 ];
 
 export const UNIT_BASE_SCORES: Record<string, number> = {
-  Anand: 72,
-  Bangalore: 78,
-  CBE: 85,
+  AND: 72,
+  BLR: 78,
   CCH: 69,
-  Guntur: 61,
-  Hyderabad: 80,
-  Indore: 66,
-  Jaipur: 74,
-  Kanpur: 58,
-  Krishnankoil: 71,
-  Ludhiana: 76,
-  Panvel: 63,
-  Shimoga: 68,
-  Varanasi: 60
+  CBE: 85,
+  GNT: 61,
+  HYD: 80,
+  IND: 66,
+  JAI: 74,
+  KAN: 58,
+  KKL: 71,
+  LDH: 76,
+  SMG: 68,
+  SMGCC: 70,
+  VNS: 60,
+  PVL: 63
 };

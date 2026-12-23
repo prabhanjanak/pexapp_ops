@@ -9,6 +9,7 @@ import { BottleneckCommentModal } from './BottleneckCommentModal';
 import { AddBottleneckModal } from './AddBottleneckModal';
 import { BottleneckTaskChecklist } from './BottleneckTaskChecklist';
 import { CredentialManager } from './CredentialManager';
+import { MhqRedirectModal } from './MhqRedirectModal';
 import { isSmtpAdminEmail } from '../utils/appAccess';
 import { api } from '../services/api';
 import { calculateUnitStats, getStatusBadgeStyle, getImpactBadgeStyle, normalizeStatus } from '../utils/calc';
@@ -94,13 +95,14 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
   };
 
   // Active / Completed Bottleneck state
-  const [viewScope, setViewScope] = useState<'active' | 'not_started' | 'in_progress' | 'completed' | 'all'>(
+  const [viewScope, setViewScope] = useState<'active' | 'not_started' | 'in_progress' | 'requires_mhq' | 'resolved_mhq' | 'completed' | 'all'>(
     activeTab === 'completed' ? 'completed' : 'active'
   );
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedUnitFilter, setSelectedUnitFilter] = useState('ALL');
   const [sortBy, setSortBy] = useState<'newest' | 'targetDate' | 'impact'>('newest');
   const [activeCommentBottleneck, setActiveCommentBottleneck] = useState<{ unitId: string; bottleneck: Bottleneck } | null>(null);
+  const [mhqRedirectTarget, setMhqRedirectTarget] = useState<{ unit: HospitalUnit; bottleneck: Bottleneck } | null>(null);
 
   // Real-time Audit Logs state
   const [logs, setLogs] = useState<AuditLog[]>([]);
@@ -128,17 +130,24 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
     }
   }, [activeTab]);
 
-  // Compute counts for Active, Not Started, In Progress, Completed, All across units
-  const { totalCount, activeCount, notStartedCount, inProgressCount, completedCount } = useMemo(() => {
+  // Compute counts for Active, Not Started, In Progress, Requires MHQ, Resolved by MHQ, Completed, All across units
+  const { totalCount, activeCount, notStartedCount, inProgressCount, requiresMhqCount, resolvedMhqCount, completedCount } = useMemo(() => {
     let total = 0;
     let active = 0;
     let notStarted = 0;
     let inProgress = 0;
+    let requiresMhq = 0;
+    let resolvedMhq = 0;
     let completed = 0;
     for (const u of units) {
       if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
       for (const b of (Array.isArray(u?.bottlenecks) ? u.bottlenecks : [])) {
         total++;
+        if (b.status === 'Resolved by MHQ') {
+          resolvedMhq++;
+        } else if (b.requiresMhqIntervention || b.status === 'Requires MHQ Intervention') {
+          requiresMhq++;
+        }
         const norm = normalizeStatus(b.status, b.percentComplete);
         if (norm === 'Completed') {
           completed++;
@@ -157,6 +166,8 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
       activeCount: active,
       notStartedCount: notStarted,
       inProgressCount: inProgress,
+      requiresMhqCount: requiresMhq,
+      resolvedMhqCount: resolvedMhq,
       completedCount: completed
     };
   }, [units, selectedUnitFilter]);
@@ -170,6 +181,8 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
         if (viewScope === 'active' && norm === 'Completed') continue;
         if (viewScope === 'not_started' && norm !== 'Not Started' && norm !== 'Pending') continue;
         if (viewScope === 'in_progress' && norm !== 'In progress') continue;
+        if (viewScope === 'requires_mhq' && !b.requiresMhqIntervention && b.status !== 'Requires MHQ Intervention') continue;
+        if (viewScope === 'resolved_mhq' && b.status !== 'Resolved by MHQ') continue;
         if (viewScope === 'completed' && norm !== 'Completed') continue;
         if (selectedUnitFilter !== 'ALL' && u.id !== selectedUnitFilter) continue;
 
@@ -395,6 +408,41 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
 
                 <button
                   type="button"
+                  onClick={() => setViewScope('requires_mhq')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                    viewScope === 'requires_mhq'
+                      ? 'bg-purple-700 text-white shadow-sm'
+                      : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'
+                  }`}
+                >
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>Requires MHQ</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                    viewScope === 'requires_mhq' ? 'bg-purple-900 text-white' : 'bg-purple-200 text-purple-900'
+                  }`}>
+                    {requiresMhqCount}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setViewScope('resolved_mhq')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
+                    viewScope === 'resolved_mhq'
+                      ? 'bg-teal-700 text-white shadow-sm'
+                      : 'bg-teal-50 text-teal-800 hover:bg-teal-100 border border-teal-200'
+                  }`}
+                >
+                  <span>🏥 Resolved by MHQ</span>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${
+                    viewScope === 'resolved_mhq' ? 'bg-teal-900 text-white' : 'bg-teal-200 text-teal-900'
+                  }`}>
+                    {resolvedMhqCount}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setViewScope('all')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 cursor-pointer ${
                     viewScope === 'all'
@@ -609,6 +657,18 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
                           <span>Inspect Unit Workspace</span>
                           <ArrowUpRight className="w-3.5 h-3.5" />
                         </button>
+
+                        {!isPresident && (
+                          <button
+                            type="button"
+                            onClick={() => setMhqRedirectTarget({ unit, bottleneck })}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-xs font-bold text-purple-800 transition-colors cursor-pointer"
+                            title="Redirect this bottleneck to an MHQ person via email"
+                          >
+                            <Mail className="w-3.5 h-3.5 text-purple-600" />
+                            <span>Redirect to MHQ Person</span>
+                          </button>
+                        )}
                       </div>
                     </div>
 
@@ -616,8 +676,28 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
                     <div className="min-w-[240px] space-y-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
                       <div className="flex items-center justify-between gap-2">
                         <select
-                          value={norm}
-                          onChange={(e) => handleStatusChange(unit.id, bottleneck, e.target.value as BottleneckStatus)}
+                          value={bottleneck.status === 'Resolved by MHQ' ? 'Resolved by MHQ' : bottleneck.status === 'Requires MHQ Intervention' ? 'Requires MHQ Intervention' : norm}
+                          onChange={(e) => {
+                            const val = e.target.value as BottleneckStatus;
+                            if (val === 'Resolved by MHQ') {
+                              onUpdateBottleneck?.(unit.id, bottleneck.id, {
+                                status: 'Resolved by MHQ',
+                                percentComplete: 100,
+                                resolvedBy: currentUser.name,
+                                resolvedAt: new Date().toISOString(),
+                                requiresMhqIntervention: false,
+                                lastUpdated: new Date().toISOString().split('T')[0]
+                              });
+                            } else if (val === 'Requires MHQ Intervention') {
+                              onUpdateBottleneck?.(unit.id, bottleneck.id, {
+                                status: 'Requires MHQ Intervention',
+                                requiresMhqIntervention: true,
+                                lastUpdated: new Date().toISOString().split('T')[0]
+                              });
+                            } else {
+                              handleStatusChange(unit.id, bottleneck, val);
+                            }
+                          }}
                           className={`text-xs font-black px-2.5 py-1 rounded-lg border focus:outline-none focus:ring-2 focus:ring-orange-500 cursor-pointer ${
                             norm === 'Completed'
                               ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
@@ -628,6 +708,8 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
                         >
                           <option value="Pending">Pending (0%)</option>
                           <option value="In progress">In progress</option>
+                          <option value="Requires MHQ Intervention">Requires MHQ Intervention</option>
+                          <option value="Resolved by MHQ">Resolved by MHQ (100%)</option>
                           <option value="Completed">Completed (100%)</option>
                         </select>
 
@@ -849,6 +931,20 @@ export const SuperAdminView: React.FC<SuperAdminViewProps> = ({
               onAddBottleneck(destUnit, newB);
             }
             setIsAddBottleneckModalOpen(false);
+          }}
+        />
+      )}
+
+      {/* MHQ Person Email Redirect Modal */}
+      {mhqRedirectTarget && (
+        <MhqRedirectModal
+          isOpen={Boolean(mhqRedirectTarget)}
+          onClose={() => setMhqRedirectTarget(null)}
+          unit={mhqRedirectTarget.unit}
+          bottleneck={mhqRedirectTarget.bottleneck}
+          currentUser={currentUser}
+          onRedirected={(updated) => {
+            onUpdateBottleneck(mhqRedirectTarget.unit.id, updated.id, updated);
           }}
         />
       )}

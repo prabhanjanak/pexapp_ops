@@ -30,6 +30,7 @@ interface NcReviewSectionProps {
   subtitle?: string;
   allowedUnits?: string[];
   allowedZones?: string[];
+  defaultUnitFilter?: string;
 }
 
 export const NcReviewSection: React.FC<NcReviewSectionProps> = ({
@@ -40,10 +41,11 @@ export const NcReviewSection: React.FC<NcReviewSectionProps> = ({
   title = '5S Non-Conformity (NC) Review & Closure Portal',
   subtitle = 'Formal review, verification, and closure governance for 5S audit observations across clinical and operational areas.',
   allowedUnits,
-  allowedZones
+  allowedZones,
+  defaultUnitFilter = 'ALL'
 }) => {
   // Scoped NCs
-  const scopedNcs = ncs.filter((n) => {
+  const baseScopedNcs = ncs.filter((n) => {
     if (allowedUnits && allowedUnits.length > 0 && !allowedUnits.includes(n.unit)) return false;
     if (allowedZones && allowedZones.length > 0 && !allowedZones.includes(n.zone)) return false;
     return true;
@@ -52,7 +54,13 @@ export const NcReviewSection: React.FC<NcReviewSectionProps> = ({
   // Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [selectedUnit, setSelectedUnit] = useState<string>(defaultUnitFilter || 'ALL');
   const [selectedZone, setSelectedZone] = useState<string>('ALL');
+
+  const uniqueUnits = Array.from(new Set(baseScopedNcs.map((n) => n.unit).filter(Boolean))).sort();
+  const scopedNcs = selectedUnit === 'ALL'
+    ? baseScopedNcs
+    : baseScopedNcs.filter((n) => n.unit === selectedUnit);
 
   // Modals for Actions
   const [activeNcForAction, setActiveNcForAction] = useState<FiveSNonConformity | null>(null);
@@ -249,6 +257,23 @@ export const NcReviewSection: React.FC<NcReviewSectionProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
+          {/* Unit Selector */}
+          {(!allowedUnits || allowedUnits.length > 1) && (
+            <select
+              value={selectedUnit}
+              onChange={(e) => {
+                setSelectedUnit(e.target.value);
+                setSelectedZone('ALL');
+              }}
+              className="text-xs font-bold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-800 cursor-pointer focus:ring-2 focus:ring-orange-500 outline-none"
+            >
+              <option value="ALL">All Units ({uniqueUnits.length})</option>
+              {uniqueUnits.map((uCode) => (
+                <option key={uCode} value={uCode}>{uCode}</option>
+              ))}
+            </select>
+          )}
+
           {/* Zone Selector */}
           {uniqueZones.length > 1 && (
             <select

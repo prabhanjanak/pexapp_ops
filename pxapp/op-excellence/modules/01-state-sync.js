@@ -447,13 +447,20 @@ function buildBaselineReport(unit, idx) {
   return recalculateReportRealisations(baseRep);
 }
 
+function getDefaultPreviousMonthKey(refDate) {
+  const d = refDate instanceof Date ? refDate : new Date();
+  const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const prev = new Date(d.getFullYear(), d.getMonth() - 1, 1);
+  return `${shortMonths[prev.getMonth()]} ${prev.getFullYear()}`;
+}
+
 let state = {
   currentUser: null,
   sessionToken: null,
   ssoProvider: 'Microsoft Entra ID (Azure AD)',
   clientIp: '192.168.1.100',
   unitCode: 'CBE',
-  month: 'Oct 2026',
+  month: getDefaultPreviousMonthKey(),
   tab: 'review',
   units: [],
   users: [],

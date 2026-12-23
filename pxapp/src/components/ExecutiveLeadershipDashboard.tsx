@@ -285,6 +285,8 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
       if (ticketStatusFilter !== 'ALL') {
         if (ticketStatusFilter === 'Not Started' && t.status !== 'Not Started' && t.status !== 'Pending') return false;
         if (ticketStatusFilter === 'In progress' && t.status !== 'In progress') return false;
+        if (ticketStatusFilter === 'Requires MHQ Intervention' && t.status !== 'Requires MHQ Intervention') return false;
+        if (ticketStatusFilter === 'Resolved by MHQ' && t.status !== 'Resolved by MHQ') return false;
         if (ticketStatusFilter === 'Completed' && t.status !== 'Completed') return false;
       }
 
@@ -658,6 +660,8 @@ export const ExecutiveLeadershipDashboard: React.FC<ExecutiveLeadershipDashboard
                   <option value="ALL">All Statuses</option>
                   <option value="Not Started">Not Started</option>
                   <option value="In progress">In Progress</option>
+                  <option value="Requires MHQ Intervention">Requires MHQ Intervention</option>
+                  <option value="Resolved by MHQ">Resolved by MHQ</option>
                   <option value="Completed">Completed</option>
                 </select>
               </div>

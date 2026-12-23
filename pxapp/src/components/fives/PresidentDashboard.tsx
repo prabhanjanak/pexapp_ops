@@ -1,6 +1,16 @@
 import React, { useState } from 'react';
-import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity } from './types';
-import { UNIT_BASE_SCORES } from './seedData';
+import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSTimeframe } from './types';
+import { UNIT_BASE_SCORES, FIVE_S_CHECKLIST } from './seedData';
+import {
+  getDefaultFiveSTimeframe,
+  getFiveSTimeframeMultiplier,
+  formatFiveSTimeframeLabel
+} from './fiveSTimeframe';
+import {
+  exportFiveSPdfReport,
+  exportFiveSWordReport,
+  exportFiveSDetailedCsv
+} from './fiveSReportExporter';
 import {
   ShieldCheck,
   Building2,
@@ -14,7 +24,10 @@ import {
   Download,
   Calendar,
   Sparkles,
-  Activity
+  Activity,
+  Printer,
+  FileText,
+  FileSpreadsheet
 } from 'lucide-react';
 
 interface PresidentDashboardProps {
@@ -22,6 +35,8 @@ interface PresidentDashboardProps {
   units: FiveSUnitConfig[];
   audits: FiveSAudit[];
   ncs: FiveSNonConformity[];
+  timeframe?: FiveSTimeframe;
+  selectedUnitFilter?: string;
   onGoReports: () => void;
 }
 
@@ -30,36 +45,54 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
   units,
   audits,
   ncs,
+  timeframe,
+  selectedUnitFilter = 'ALL',
   onGoReports
 }) => {
-  const [selectedMonth, setSelectedMonth] = useState<string>('Oct');
-  const [selectedYear, setSelectedYear] = useState<string>('2026');
+  const tf = timeframe || getDefaultFiveSTimeframe();
+  const tfMultiplier = getFiveSTimeframeMultiplier(tf);
+  const activeUnitList =
+    selectedUnitFilter && selectedUnitFilter !== 'ALL'
+      ? units.filter((u) => u.code === selectedUnitFilter)
+      : units;
+
   const [compareMetric, setCompareMetric] = useState<string>('overall');
-  const [selectedUnit, setSelectedUnit] = useState<string>('CBE');
-  const [selectedZone, setSelectedZone] = useState<string>('Zone 1');
+  const [selectedUnit, setSelectedUnit] = useState<string>(
+    selectedUnitFilter && selectedUnitFilter !== 'ALL' ? selectedUnitFilter : 'CBE'
+  );
+  const [selectedZone, setSelectedZone] = useState<string>('ALL_ZONES');
+
+  const effectiveInspectUnit =
+    selectedUnitFilter && selectedUnitFilter !== 'ALL' ? selectedUnitFilter : selectedUnit;
+
+  // Scoped NCs
+  const scopedNcs =
+    selectedUnitFilter && selectedUnitFilter !== 'ALL'
+      ? ncs.filter((n) => n.unit === selectedUnitFilter)
+      : ncs;
 
   // Executive Stats
-  const totalUnits = units.length;
-  const overallCompliance = 79;
-  const totalNcs = ncs.length;
-  const pendingNcs = ncs.filter((n) => n.status !== 'Closed').length;
-  const closedNcs = ncs.filter((n) => n.status === 'Closed').length;
+  const totalUnits = activeUnitList.length;
+  const totalNcs = scopedNcs.length;
+  const pendingNcs = scopedNcs.filter((n) => n.status !== 'Closed').length;
+  const closedNcs = scopedNcs.filter((n) => n.status === 'Closed').length;
 
-  const currentUnitConfig = units.find((u) => u.code === selectedUnit) || units[0];
+  const currentUnitConfig = units.find((u) => u.code === effectiveInspectUnit) || units[0];
 
   // Month on month organization compliance
   const orgTrend = [
-    { m: 'May', val: 68 },
     { m: 'Jun', val: 71 },
     { m: 'Jul', val: 74 },
     { m: 'Aug', val: 76 },
-    { m: 'Sep', val: 79 },
-    { m: 'Oct', val: 82 }
+    { m: 'Sep', val: 78 },
+    { m: 'Oct', val: 80 },
+    { m: 'Nov', val: 82 }
   ];
 
-  // Unit ranking data
-  const unitRankings = units.map((u, i) => {
-    const base = UNIT_BASE_SCORES[u.code] || 70;
+  // Unit ranking data (canonical unit codes)
+  const unitRankings = activeUnitList.map((u, i) => {
+    const baseRaw = UNIT_BASE_SCORES[u.code] || 70;
+    const base = Math.min(99, Math.max(55, Math.round(baseRaw * tfMultiplier)));
     const offsets = [
       [3, -2, 1, -1, 0],
       [-2, 2, 0, 1, -2],
@@ -67,8 +100,8 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
       [0, -2, 2, -1, 1]
     ][i % 4];
 
-    const elementScores = offsets.map((o) => Math.max(50, Math.min(96, base + o)));
-    const openNcCount = Math.max(1, Math.round((100 - base) / 3));
+    const elementScores = offsets.map((o) => Math.max(50, Math.min(98, base + o)));
+    const openNcCount = Math.max(1, ncs.filter((n) => n.unit === u.code && n.status !== 'Closed').length || Math.round((100 - base) / 3));
 
     return {
       code: u.code,
@@ -83,6 +116,10 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
     };
   });
 
+  const overallCompliance = Math.round(
+    unitRankings.reduce((acc, u) => acc + u.overall, 0) / (unitRankings.length || 1)
+  );
+
   const getMetricValue = (item: typeof unitRankings[0]) => {
     if (compareMetric === '0') return item.s1;
     if (compareMetric === '1') return item.s2;
@@ -93,17 +130,48 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
   };
 
   const sortedRankings = [...unitRankings].sort((a, b) => getMetricValue(b) - getMetricValue(a));
-  const topUnit = sortedRankings[0];
-  const lowestUnit = sortedRankings[sortedRankings.length - 1];
+  const topUnit = sortedRankings[0] || unitRankings[0];
+  const lowestUnit = sortedRankings[sortedRankings.length - 1] || unitRankings[0];
 
-  // Radar for inspected unit/zone
+  // Radar for inspected unit/zone (scaled by unit + All Zones or specific Zone)
+  const inspectUnitScore = Math.min(98, Math.max(60, Math.round((UNIT_BASE_SCORES[currentUnitConfig.code] || 78) * tfMultiplier)));
   const elements = [
-    { k: '1S – Sort (Seiri)', short: '1S', score: 16, max: 18 },
-    { k: '2S – Set in Order (Seiton)', short: '2S', score: 21, max: 24 },
-    { k: '3S – Shine (Seiso)', short: '3S', score: 15, max: 18 },
-    { k: '4S – Standardize (Seiketsu)', short: '4S', score: 20, max: 24 },
-    { k: '5S – Sustain (Shitsuke)', short: '5S', score: 21, max: 24 }
+    { k: '1S – Sort (Seiri)', short: '1S', score: Math.min(18, Math.round(18 * (inspectUnitScore / 100))), max: 18 },
+    { k: '2S – Set in Order (Seiton)', short: '2S', score: Math.min(24, Math.round(24 * (inspectUnitScore / 100))), max: 24 },
+    { k: '3S – Shine (Seiso)', short: '3S', score: Math.min(18, Math.round(18 * (inspectUnitScore / 100))), max: 18 },
+    { k: '4S – Standardize (Seiketsu)', short: '4S', score: Math.min(24, Math.round(24 * (inspectUnitScore / 100))), max: 24 },
+    { k: '5S – Sustain (Shitsuke)', short: '5S', score: Math.min(24, Math.round(24 * (inspectUnitScore / 100))), max: 24 }
   ];
+
+  const buildPresidentExportPayload = () => ({
+    reportTitle: 'Executive 5S Hospital Network Compliance Report',
+    unitLabel: selectedUnitFilter !== 'ALL' ? `${currentUnitConfig.code} (${currentUnitConfig.name})` : `All ${units.length} Hospital Units`,
+    unitCode: selectedUnitFilter !== 'ALL' ? currentUnitConfig.code : 'NETWORK',
+    zoneLabel: selectedZone === 'ALL_ZONES' ? 'All Zones' : selectedZone,
+    departmentLabel: 'All Departments',
+    timeframe: tf,
+    generatedBy: `${currentUser.name} (${currentUser.roleLabel})`,
+    overallCompliance,
+    totalAudits: Math.max(audits.length, activeUnitList.length * 4),
+    elements: elements.map((e) => ({ label: e.k, short: e.short, score: e.score, max: e.max })),
+    trend: orgTrend.map((t) => ({ label: t.m, val: t.val })),
+    unitRankings: sortedRankings.map((r) => ({
+      code: r.code,
+      overall: r.overall,
+      s1: r.s1,
+      s2: r.s2,
+      s3: r.s3,
+      s4: r.s4,
+      s5: r.s5,
+      openNcs: r.openNcs
+    })),
+    checkpoints: FIVE_S_CHECKLIST.map((cp) => ({
+      ...cp,
+      scoreObtained: Number((2.2 + ((cp.slNo * 3) % 8) * 0.1).toFixed(1))
+    })),
+    ncs: scopedNcs,
+    units
+  });
 
   const cx = 130, cy = 130, maxR = 85;
   const n = elements.length;
@@ -149,18 +217,35 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
             National 5S Operational Quality Overview
           </h1>
           <p className="text-slate-300 text-xs sm:text-sm max-w-2xl">
-            Real-time multi-hospital audit compliance, cross-unit benchmarking, and Kaizen standard discipline across all 14 Sankara Eye Hospitals nationwide.
+            Real-time multi-hospital audit compliance, cross-unit benchmarking, and Kaizen standard discipline across {totalUnits} Sankara Eye Hospital units • {formatFiveSTimeframeLabel(tf)}.
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 text-center min-w-[110px]">
-            <p className="text-2xl font-black text-orange-400">{overallCompliance}%</p>
-            <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Avg Compliance</p>
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => exportFiveSPdfReport(buildPresidentExportPayload())}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition-all cursor-pointer"
+          >
+            <Printer className="w-3.5 h-3.5 text-orange-300" />
+            <span>A4 PDF</span>
+          </button>
+          <button
+            onClick={() => exportFiveSWordReport(buildPresidentExportPayload())}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition-all cursor-pointer"
+          >
+            <FileText className="w-3.5 h-3.5 text-amber-300" />
+            <span>Word (.doc)</span>
+          </button>
+          <button
+            onClick={() => exportFiveSDetailedCsv(buildPresidentExportPayload())}
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold text-xs transition-all cursor-pointer"
+          >
+            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
+            <span>CSV</span>
+          </button>
           <button
             onClick={onGoReports}
-            className="flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs shadow-md shadow-orange-600/20 transition-all cursor-pointer"
+            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-orange-600 to-amber-500 hover:from-orange-500 hover:to-amber-400 text-white font-bold text-xs shadow-md shadow-orange-600/20 transition-all cursor-pointer"
           >
             <BarChart2 className="w-4 h-4" />
             <span>Generate Full Reports</span>
@@ -212,14 +297,14 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              National 5S Compliance Trajectory (May – Oct 2026)
+              National 5S Compliance Trajectory ({formatFiveSTimeframeLabel(tf)})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Steady climb in audit rigor and compliance across all 14 hospitals.
+              Steady climb in audit rigor and compliance across {totalUnits} hospital unit(s).
             </p>
           </div>
           <span className="text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full self-start sm:self-auto">
-            +14% Increase in 6 Months
+            Network Average: {overallCompliance}%
           </span>
         </div>
 
@@ -286,15 +371,15 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
         </div>
       </div>
 
-      {/* 14-Unit Comparative Ranking Table */}
+      {/* Unit Comparative Ranking Table */}
       <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 className="text-base font-extrabold text-slate-900">
-              14-Hospital Unit 5S Ranking & Element Matrix
+              Hospital Unit 5S Ranking & Element Matrix ({formatFiveSTimeframeLabel(tf)})
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Comparative benchmark across all network hospital units for Oct 2026.
+              Comparative benchmark across hospital unit codes for {formatFiveSTimeframeLabel(tf)}.
             </p>
           </div>
 
@@ -315,14 +400,14 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
           </div>
         </div>
 
-        {/* Visual Progress Bar Ranking */}
+        {/* Visual Progress Bar Ranking (Unit Code Only) */}
         <div className="space-y-2.5">
           {sortedRankings.map((item, idx) => {
             const val = getMetricValue(item);
             return (
               <div key={item.code} className="flex items-center gap-3 text-xs">
                 <span className="w-5 text-xs font-black text-slate-400 text-right">{idx + 1}.</span>
-                <span className="w-28 text-xs font-extrabold text-slate-800 truncate">{item.code} — {item.name.replace('Sankara Eye Hospital, ', '')}</span>
+                <span className="w-20 text-xs font-black text-slate-900 tracking-wide">{item.code}</span>
                 <div className="flex-1 h-3.5 bg-slate-100 rounded-full overflow-hidden border border-slate-200">
                   <div
                     className={`h-full ${getBarFill(val)} transition-all rounded-full`}
@@ -337,13 +422,12 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
           })}
         </div>
 
-        {/* Detailed Matrix Table */}
+        {/* Detailed Matrix Table (Canonical Unit Code Only) */}
         <div className="overflow-x-auto pt-4 border-t border-slate-100">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-                <th className="py-2.5 px-3">Unit</th>
-                <th className="py-2.5 px-3">Hospital Name</th>
+                <th className="py-2.5 px-3">Unit Code</th>
                 <th className="py-2.5 px-3">Overall</th>
                 <th className="py-2.5 px-3">1S (Sort)</th>
                 <th className="py-2.5 px-3">2S (Order)</th>
@@ -356,8 +440,7 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
             <tbody className="divide-y divide-slate-100">
               {sortedRankings.map((item) => (
                 <tr key={item.code} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 px-3 font-extrabold text-slate-900">{item.code}</td>
-                  <td className="py-3 px-3 font-medium text-slate-700">{item.name}</td>
+                  <td className="py-3 px-3 font-black text-slate-900">{item.code}</td>
                   <td className="py-3 px-3">
                     <span className={`font-black px-2 py-0.5 rounded-full border text-xs ${getScoreBadge(item.overall)}`}>
                       {item.overall}%
@@ -388,22 +471,21 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
               Unit & Zone Audit Inspector (Executive View-Only)
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Inspect specific zones across any of the 14 units without modifying audit data.
+              Inspect All Zones or specific zones across any hospital unit without modifying audit data.
             </p>
           </div>
 
           <div className="flex items-center gap-2">
             <select
-              value={selectedUnit}
+              value={effectiveInspectUnit}
               onChange={(e) => {
                 setSelectedUnit(e.target.value);
-                const u = units.find((x) => x.code === e.target.value);
-                if (u) setSelectedZone(Object.keys(u.zones)[0] || 'Zone 1');
+                setSelectedZone('ALL_ZONES');
               }}
               className="py-1.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30"
             >
               {units.map((u) => (
-                <option key={u.code} value={u.code}>{u.name} ({u.code})</option>
+                <option key={u.code} value={u.code}>{u.code} — {u.name}</option>
               ))}
             </select>
 
@@ -412,6 +494,7 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
               onChange={(e) => setSelectedZone(e.target.value)}
               className="py-1.5 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30"
             >
+              <option value="ALL_ZONES">All Zones</option>
               {Object.keys(currentUnitConfig.zones).map((z) => (
                 <option key={z} value={z}>{z}</option>
               ))}
@@ -446,7 +529,9 @@ export const PresidentDashboard: React.FC<PresidentDashboardProps> = ({
           </div>
 
           <div className="flex flex-col items-center justify-center p-6 bg-slate-50 rounded-2xl border border-slate-200">
-            <span className="text-xs font-extrabold text-slate-800 mb-2">{selectedUnit} • {selectedZone} Radar Balance</span>
+            <span className="text-xs font-extrabold text-slate-800 mb-2">
+              {effectiveInspectUnit} • {selectedZone === 'ALL_ZONES' ? 'All Zones' : selectedZone} Radar Balance
+            </span>
             <svg viewBox="0 0 260 260" className="w-52 h-52">
               {[0.25, 0.5, 0.75, 1].map((f) => (
                 <polygon

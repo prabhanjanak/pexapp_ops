@@ -1,9 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSRole } from './types';
+import { FiveSUser, FiveSUnitConfig, FiveSAudit, FiveSNonConformity, FiveSRole, FiveSTimeframe } from './types';
 import { FIVE_S_UNITS, FIVE_S_DEFAULT_USERS, INITIAL_AUDITS, INITIAL_NON_CONFORMITIES } from './seedData';
+import { normalizeFiveSUnitCode } from './fiveSContactDirectory';
+import { getDefaultFiveSTimeframe } from './fiveSTimeframe';
 import { FiveSLogin } from './FiveSLogin';
 import { FiveSHeader } from './FiveSHeader';
 import { FiveSSidebar } from './FiveSSidebar';
+import { FiveSTimeframeBar } from './FiveSTimeframeBar';
+import { UnitTeamView } from './UnitTeamView';
 import { AuditorDashboard } from './AuditorDashboard';
 import { DepartmentDashboard } from './DepartmentDashboard';
 import { ZonalDashboard } from './ZonalDashboard';
@@ -22,20 +26,21 @@ interface FiveSAppProps {
 }
 
 const UNIT_MAP: Record<string, string> = {
-  'unit-coimbatore': 'CBE',
-  'unit-coimbatore-city': 'CCH',
+  'unit-anand': 'AND',
   'unit-bangalore': 'BLR',
-  'unit-guntur': 'Guntur',
+  'unit-coimbatore-city': 'CCH',
+  'unit-coimbatore': 'CBE',
+  'unit-guntur': 'GNT',
+  'unit-hyderabad': 'HYD',
+  'unit-indore': 'IND',
+  'unit-jaipur': 'JAI',
+  'unit-kanpur': 'KAN',
+  'unit-krishnankoil': 'KKL',
+  'unit-ludhiana': 'LDH',
   'unit-shimoga': 'SMG',
-  'unit-anand': 'Anand',
-  'unit-ludhiana': 'Ludhiana',
-  'unit-panvel': 'Panvel',
-  'unit-kanpur': 'Kanpur',
-  'unit-jaipur': 'Jaipur',
-  'unit-indore': 'Indore',
-  'unit-hyderabad': 'Hyderabad',
-  'unit-varanasi': 'Varanasi',
-  'unit-krishnankoil': 'Krishnankoil'
+  'unit-shimoga-cc': 'SMGCC',
+  'unit-varanasi': 'VNS',
+  'unit-panvel': 'PVL'
 };
 
 function resolveFiveSUnitCode(unitId?: string, unitName?: string): string {
@@ -44,23 +49,26 @@ function resolveFiveSUnitCode(unitId?: string, unitName?: string): string {
   if (UNIT_MAP[id]) return UNIT_MAP[id];
 
   const name = (unitName || '').toLowerCase().trim();
+  if (id.includes('smgcc') || id.includes('durgigudi') || name.includes('durgigudi') || name.includes('shimoga cc')) return 'SMGCC';
   if (id.includes('city') || id.includes('rs-puram') || name.includes('city') || name.includes('rs puram')) return 'CCH';
   if (id.includes('coimbatore') || name.includes('coimbatore')) return 'CBE';
   if (id.includes('bangalore') || name.includes('bangalore') || name.includes('bengaluru')) return 'BLR';
-  if (id.includes('guntur') || name.includes('guntur')) return 'Guntur';
+  if (id.includes('guntur') || name.includes('guntur')) return 'GNT';
   if (id.includes('shimoga') || name.includes('shimoga') || name.includes('shivamogga')) return 'SMG';
-  if (id.includes('anand') || name.includes('anand')) return 'Anand';
-  if (id.includes('kanpur') || name.includes('kanpur')) return 'Kanpur';
-  if (id.includes('jaipur') || name.includes('jaipur')) return 'Jaipur';
-  if (id.includes('ludhiana') || name.includes('ludhiana')) return 'Ludhiana';
-  if (id.includes('indore') || name.includes('indore')) return 'Indore';
-  if (id.includes('panvel') || name.includes('panvel') || name.includes('mumbai')) return 'Panvel';
-  if (id.includes('hyderabad') || name.includes('hyderabad')) return 'Hyderabad';
-  if (id.includes('varanasi') || name.includes('varanasi')) return 'Varanasi';
-  if (id.includes('krishnankoil') || name.includes('krishnankoil')) return 'Krishnankoil';
+  if (id.includes('anand') || name.includes('anand')) return 'AND';
+  if (id.includes('kanpur') || name.includes('kanpur')) return 'KAN';
+  if (id.includes('jaipur') || name.includes('jaipur')) return 'JAI';
+  if (id.includes('ludhiana') || name.includes('ludhiana')) return 'LDH';
+  if (id.includes('indore') || name.includes('indore')) return 'IND';
+  if (id.includes('panvel') || name.includes('panvel') || name.includes('mumbai')) return 'PVL';
+  if (id.includes('hyderabad') || name.includes('hyderabad')) return 'HYD';
+  if (id.includes('varanasi') || name.includes('varanasi')) return 'VNS';
+  if (id.includes('krishnankoil') || name.includes('krishnankoil')) return 'KKL';
 
+  const normalized = normalizeFiveSUnitCode(unitId || unitName);
   const match = FIVE_S_UNITS.find(
     (u) =>
+      u.code === normalized ||
       u.code.toLowerCase() === id ||
       u.name.toLowerCase().includes(id) ||
       (name && u.name.toLowerCase().includes(name))
@@ -165,8 +173,26 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
     }
   }, [portalUser]);
 
-  // Active Screen: 'dashboard' | 'reports'
-  const [activeScreen, setActiveScreen] = useState<'dashboard' | 'reports'>('dashboard');
+  // Active Screen: 'dashboard' | 'reports' | 'team'
+  const [activeScreen, setActiveScreen] = useState<'dashboard' | 'reports' | 'team'>('dashboard');
+  const [timeframe, setTimeframe] = useState<FiveSTimeframe>(() => getDefaultFiveSTimeframe());
+  const [selectedUnitFilter, setSelectedUnitFilter] = useState<string>(() => {
+    const role = fivesUser?.role;
+    if (role === 'president' || role === 'superadmin' || role === 'auditor') return 'ALL';
+    return normalizeFiveSUnitCode(fivesUser?.unit);
+  });
+
+  useEffect(() => {
+    if (!fivesUser) return;
+    const isNetwork = fivesUser.role === 'president' || fivesUser.role === 'superadmin' || fivesUser.role === 'auditor';
+    if (!isNetwork) {
+      setSelectedUnitFilter(normalizeFiveSUnitCode(fivesUser.unit));
+    }
+    if (activeScreen === 'team' && fivesUser.role !== 'unithead') {
+      setActiveScreen('dashboard');
+    }
+  }, [fivesUser]);
+
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
 
@@ -178,7 +204,28 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
   const [units, setUnits] = useState<FiveSUnitConfig[]>(() => {
     try {
       const saved = localStorage.getItem('sankara_5s_units');
-      return saved ? JSON.parse(saved) : FIVE_S_UNITS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          const merged: FiveSUnitConfig[] = parsed.map((u: FiveSUnitConfig) => {
+            const normCode = normalizeFiveSUnitCode(u.code);
+            const canonical = FIVE_S_UNITS.find((c) => c.code === normCode);
+            return {
+              ...canonical,
+              ...u,
+              code: normCode,
+              people: Array.isArray(u.people) ? u.people : canonical?.people || []
+            };
+          });
+          FIVE_S_UNITS.forEach((canon) => {
+            if (!merged.some((m: FiveSUnitConfig) => m.code === canon.code)) {
+              merged.push({ ...canon, people: canon.people || [] });
+            }
+          });
+          return merged;
+        }
+      }
+      return FIVE_S_UNITS;
     } catch (_) {
       return FIVE_S_UNITS;
     }
@@ -187,7 +234,13 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
   const [audits, setAudits] = useState<FiveSAudit[]>(() => {
     try {
       const saved = localStorage.getItem('sankara_5s_audits');
-      return saved ? JSON.parse(saved) : INITIAL_AUDITS;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((a: FiveSAudit) => ({ ...a, unit: normalizeFiveSUnitCode(a.unit) }));
+        }
+      }
+      return INITIAL_AUDITS;
     } catch (_) {
       return INITIAL_AUDITS;
     }
@@ -196,7 +249,13 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
   const [ncs, setNcs] = useState<FiveSNonConformity[]>(() => {
     try {
       const saved = localStorage.getItem('sankara_5s_ncs');
-      return saved ? JSON.parse(saved) : INITIAL_NON_CONFORMITIES;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.map((n: FiveSNonConformity) => ({ ...n, unit: normalizeFiveSUnitCode(n.unit) }));
+        }
+      }
+      return INITIAL_NON_CONFORMITIES;
     } catch (_) {
       return INITIAL_NON_CONFORMITIES;
     }
@@ -320,7 +379,7 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
         onLogout={handleLogout}
         onBackToPortal={onBackToPortal}
         onRoleSwitch={handleRoleSwitch}
-        onOpenDirectory={() => setIsGlobalDirectoryOpen(true)}
+        onOpenDirectory={fivesUser?.role === 'superadmin' ? () => setIsGlobalDirectoryOpen(true) : undefined}
         onToggleSidebar={() => {
           if (typeof window !== 'undefined' && window.innerWidth < 1024) {
             setIsMobileSidebarOpen((prev) => !prev);
@@ -336,7 +395,7 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
           currentUser={fivesUser}
           activeScreen={activeScreen}
           onScreenChange={(s) => setActiveScreen(s)}
-          onOpenDirectory={() => setIsGlobalDirectoryOpen(true)}
+          onOpenDirectory={fivesUser?.role === 'superadmin' ? () => setIsGlobalDirectoryOpen(true) : undefined}
           onBackToPortal={onBackToPortal}
           onLogout={handleLogout}
           isCollapsed={isSidebarCollapsed}
@@ -347,15 +406,35 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
         />
 
         <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+          {activeScreen !== 'team' && (
+            <FiveSTimeframeBar
+              currentUser={fivesUser}
+              units={units}
+              timeframe={timeframe}
+              onTimeframeChange={setTimeframe}
+              selectedUnitFilter={selectedUnitFilter}
+              onUnitFilterChange={setSelectedUnitFilter}
+            />
+          )}
           <main className="flex-1 pb-12">
         
-        {/* If Reports screen is active */}
-        {activeScreen === 'reports' ? (
+        {/* If Team view is active (Unit Head) */}
+        {activeScreen === 'team' && fivesUser.role === 'unithead' ? (
+          <UnitTeamView
+            currentUser={fivesUser}
+            units={units}
+            onBackToDashboard={() => setActiveScreen('dashboard')}
+          />
+        ) : activeScreen === 'reports' ? (
           <FiveSReportsView
             currentUser={fivesUser}
             units={units}
             audits={audits}
             ncs={ncs}
+            timeframe={timeframe}
+            onTimeframeChange={setTimeframe}
+            selectedUnitFilter={selectedUnitFilter}
+            onUnitFilterChange={setSelectedUnitFilter}
             onBackToDashboard={() => setActiveScreen('dashboard')}
           />
         ) : (
@@ -403,6 +482,7 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
                 units={units}
                 audits={audits}
                 ncs={ncs}
+                timeframe={timeframe}
                 onGoReports={() => setActiveScreen('reports')}
                 onAuditSubmitted={handleAuditSubmitted}
                 onUpdateAudit={handleUpdateAudit}
@@ -419,6 +499,8 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
                 units={units}
                 audits={audits}
                 ncs={ncs}
+                timeframe={timeframe}
+                selectedUnitFilter={selectedUnitFilter}
                 onUpdateUnits={setUnits}
                 onGoReports={() => setActiveScreen('reports')}
                 onAuditSubmitted={handleAuditSubmitted}
@@ -436,6 +518,8 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
                 units={units}
                 audits={audits}
                 ncs={ncs}
+                timeframe={timeframe}
+                selectedUnitFilter={selectedUnitFilter}
                 onGoReports={() => setActiveScreen('reports')}
               />
             )}
@@ -451,7 +535,7 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
             Sankara Eye Foundation India • 5S Digital Quality Standards & Operational Excellence
           </span>
           <span className="font-semibold text-slate-600">
-            All 14 Hospital Units Network • Sri Kanchi Kamakoti Medical Trust
+            All {units.length} Hospital Units Network • Sri Kanchi Kamakoti Medical Trust
           </span>
         </div>
       </footer>
@@ -466,11 +550,11 @@ export const FiveSApp: React.FC<FiveSAppProps> = ({ currentUser: portalUser, onB
         ncs={pendingEmailNcs}
       />
 
-      {/* Global 5S Directory Management Modal */}
+      {/* Global 5S Directory Management Modal (Strictly Super Admin only) */}
       <FiveSDirectoryManagementModal
-        isOpen={isGlobalDirectoryOpen}
+        isOpen={isGlobalDirectoryOpen && fivesUser?.role === 'superadmin'}
         onClose={() => setIsGlobalDirectoryOpen(false)}
-        canEdit={fivesUser?.role === 'superadmin' || fivesUser?.role === 'auditor' || fivesUser?.role === 'unithead'}
+        canEdit={fivesUser?.role === 'superadmin'}
       />
 
     </div>

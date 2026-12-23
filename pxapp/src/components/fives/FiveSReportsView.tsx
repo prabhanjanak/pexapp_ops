@@ -1,6 +1,17 @@
-import React, { useState } from 'react';
-import { FiveSUser, FiveSUnitConfig, FiveSReportType, FiveSAudit, FiveSNonConformity } from './types';
+import React, { useState, useEffect } from 'react';
+import { FiveSUser, FiveSUnitConfig, FiveSReportType, FiveSAudit, FiveSNonConformity, FiveSTimeframe } from './types';
 import { FIVE_S_CHECKLIST, UNIT_BASE_SCORES } from './seedData';
+import {
+  getDefaultFiveSTimeframe,
+  getPreviousMonthContext,
+  getFiveSTimeframeMultiplier,
+  formatFiveSTimeframeLabel
+} from './fiveSTimeframe';
+import {
+  exportFiveSPdfReport,
+  exportFiveSWordReport,
+  exportFiveSDetailedCsv
+} from './fiveSReportExporter';
 import {
   Download,
   Calendar,
@@ -8,6 +19,8 @@ import {
   Layers,
   Building2,
   FileSpreadsheet,
+  FileText,
+  Printer,
   BarChart3,
   TrendingUp,
   Award,
@@ -28,6 +41,10 @@ interface FiveSReportsViewProps {
   units: FiveSUnitConfig[];
   audits: FiveSAudit[];
   ncs: FiveSNonConformity[];
+  timeframe?: FiveSTimeframe;
+  onTimeframeChange?: (tf: FiveSTimeframe) => void;
+  selectedUnitFilter?: string;
+  onUnitFilterChange?: (unit: string) => void;
   onBackToDashboard: () => void;
 }
 
@@ -36,9 +53,15 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
   units,
   audits,
   ncs,
+  timeframe,
+  selectedUnitFilter,
+  onUnitFilterChange,
   onBackToDashboard
 }) => {
   const role = currentUser.role;
+  const prevCtx = getPreviousMonthContext();
+  const tf = timeframe || getDefaultFiveSTimeframe();
+  const tfMultiplier = getFiveSTimeframeMultiplier(tf);
 
   // Available Reports by Role
   const ALL_REPORT_ROLES = ['incharge', 'zonal', 'unithead', 'superadmin', 'president'];
@@ -55,45 +78,73 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
     { id: 'ranking', label: 'Department Ranking', roles: ZONE_PLUS },
     { id: 'heatmap', label: 'Zone Heat Map', roles: UNIT_PLUS },
     { id: 'auditors', label: 'Auditor Activity', roles: UNIT_PLUS },
-    { id: 'comparison', label: '14-Unit Comparison', roles: ['superadmin', 'president'] }
+    { id: 'comparison', label: 'Unit Comparison', roles: ['superadmin', 'president'] }
   ].filter((r) => r.roles.includes(role));
 
   const [activeReport, setActiveReport] = useState<FiveSReportType>('summary');
-  const [selectedMonth, setSelectedMonth] = useState<string>('Oct');
-  const [selectedYear, setSelectedYear] = useState<string>('2026');
+  const [selectedMonth, setSelectedMonth] = useState<string>(prevCtx.monthShort);
+  const [selectedYear, setSelectedYear] = useState<string>(prevCtx.year);
 
   // Scope Selection based on role
   const isDeptLocked = role === 'incharge';
   const isZoneLocked = role === 'zonal';
   const isUnitLocked = role === 'unithead';
 
-  const defaultUnit = currentUser.unit && currentUser.unit !== 'All 14 Units' ? currentUser.unit : 'CBE';
+  const defaultUnit =
+    selectedUnitFilter && selectedUnitFilter !== 'ALL'
+      ? selectedUnitFilter
+      : currentUser.unit && currentUser.unit !== 'All 14 Units' && currentUser.unit !== 'All Hospital Units'
+        ? currentUser.unit
+        : 'CBE';
   const [selectedUnit, setSelectedUnit] = useState<string>(defaultUnit);
 
-  const activeUnitConfig = units.find((u) => u.code === selectedUnit) || units[0];
-  const availableZones = Object.keys(activeUnitConfig.zones);
+  useEffect(() => {
+    if (selectedUnitFilter && selectedUnitFilter !== 'ALL') {
+      setSelectedUnit(selectedUnitFilter);
+    }
+  }, [selectedUnitFilter]);
 
-  const defaultZone = currentUser.zone || availableZones[0] || 'Zone 1';
+  const activeUnitConfig = units.find((u) => u.code === selectedUnit) || units[0];
+  const unitZoneNames = Object.keys(activeUnitConfig.zones);
+  const availableZones = isZoneLocked || isDeptLocked
+    ? [currentUser.zone || unitZoneNames[0] || 'Zone 1']
+    : ['All zones', ...unitZoneNames];
+
+  const defaultZone = isZoneLocked || isDeptLocked ? (currentUser.zone || unitZoneNames[0] || 'Zone 1') : 'All zones';
   const [selectedZone, setSelectedZone] = useState<string>(defaultZone);
 
-  const availableDepts = ['All departments', ...(activeUnitConfig.zones[selectedZone] || [])];
+  const zoneDeptList =
+    selectedZone === 'All zones'
+      ? Array.from(new Set(Object.values(activeUnitConfig.zones).flat()))
+      : activeUnitConfig.zones[selectedZone] || [];
+
+  const zoneDeptPairs: Array<{ zone: string; dept: string }> =
+    selectedZone === 'All zones'
+      ? (Object.entries(activeUnitConfig.zones) as Array<[string, string[]]>).flatMap(([zName, depts]) =>
+          (depts || []).map((d) => ({ zone: zName, dept: d }))
+        )
+      : (activeUnitConfig.zones[selectedZone] || []).map((d) => ({
+          zone: selectedZone,
+          dept: d
+        }));
+
+  const availableDepts = ['All departments', ...zoneDeptList];
   const defaultDept = currentUser.department || 'All departments';
   const [selectedDept, setSelectedDept] = useState<string>(defaultDept);
 
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const MONTHS = ['Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar'];
   const YEARS = ['2026', '2025'];
 
-  // Scaled 5S Elements
+  // Scaled 5S Elements (synced with selected timeframe multiplier + unit score)
   const baseScore = UNIT_BASE_SCORES[selectedUnit] || 78;
-  const monthIdx = MONTHS.indexOf(selectedMonth);
-  const monthFactor = 0.82 + (monthIdx / 12) * 0.22;
+  const activeScale = tf ? tfMultiplier : 0.96;
 
   const elements = [
-    { k: '1S – Sort (Seiri)', short: '1S', score: Math.round(18 * (baseScore / 100) * monthFactor), max: 18 },
-    { k: '2S – Set in Order (Seiton)', short: '2S', score: Math.round(24 * (baseScore / 100) * monthFactor), max: 24 },
-    { k: '3S – Shine (Seiso)', short: '3S', score: Math.round(18 * (baseScore / 100) * monthFactor), max: 18 },
-    { k: '4S – Standardize (Seiketsu)', short: '4S', score: Math.round(24 * (baseScore / 100) * monthFactor), max: 24 },
-    { k: '5S – Sustain (Shitsuke)', short: '5S', score: Math.round(24 * (baseScore / 100) * monthFactor), max: 24 }
+    { k: '1S – Sort (Seiri)', short: '1S', score: Math.round(18 * (baseScore / 100) * activeScale), max: 18 },
+    { k: '2S – Set in Order (Seiton)', short: '2S', score: Math.round(24 * (baseScore / 100) * activeScale), max: 24 },
+    { k: '3S – Shine (Seiso)', short: '3S', score: Math.round(18 * (baseScore / 100) * activeScale), max: 18 },
+    { k: '4S – Standardize (Seiketsu)', short: '4S', score: Math.round(24 * (baseScore / 100) * activeScale), max: 24 },
+    { k: '5S – Sustain (Shitsuke)', short: '5S', score: Math.round(24 * (baseScore / 100) * activeScale), max: 24 }
   ].map((e) => ({ ...e, score: Math.min(e.max, Math.max(9, e.score)) }));
 
   const totalScore = elements.reduce((a, b) => a + b.score, 0);
@@ -101,9 +152,9 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
   const compliancePct = Math.round((totalScore / maxScore) * 100);
 
   // Month on month values
-  const monthVals = MONTHS.map((m, idx) => ({
+  const monthVals = MONTHS.slice(0, 8).map((m, idx) => ({
     m,
-    val: Math.min(95, Math.round(baseScore * (0.8 + (idx / 12) * 0.25)))
+    val: Math.min(96, Math.round(baseScore * (0.86 + (idx / 10) * 0.16)))
   }));
 
   // Radar math
@@ -123,18 +174,57 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
     })
     .join(' ');
 
-  // Filter NCs matching selected scope
-  const filteredNcs = ncs.filter((n) => {
-    if (n.unit !== selectedUnit) return false;
-    if (selectedZone && (n.zone || '').toLowerCase() !== selectedZone.toLowerCase()) return false;
-    if (selectedDept !== 'All departments' && (n.department || '').toLowerCase() !== selectedDept.toLowerCase()) return false;
+  // Filter NCs matching selected scope (supports All zones + All departments)
+  const filteredNcs = ncs.filter((ncItem) => {
+    if (ncItem.unit !== selectedUnit) return false;
+    if (selectedZone && selectedZone !== 'All zones' && (ncItem.zone || '').toLowerCase() !== selectedZone.toLowerCase()) return false;
+    if (selectedDept !== 'All departments' && (ncItem.department || '').toLowerCase() !== selectedDept.toLowerCase()) return false;
     return true;
   });
 
-  const closedNcs = filteredNcs.filter((n) => n.status === 'Closed');
-  const openNcs = filteredNcs.filter((n) => n.status !== 'Closed');
-  const overdueNcs = filteredNcs.filter((n) => n.status === 'Open');
+  const closedNcs = filteredNcs.filter((ncItem) => ncItem.status === 'Closed');
+  const openNcs = filteredNcs.filter((ncItem) => ncItem.status !== 'Closed');
+  const overdueNcs = filteredNcs.filter((ncItem) => ncItem.status === 'Open');
   const closureRate = filteredNcs.length ? Math.round((closedNcs.length / filteredNcs.length) * 100) : 100;
+
+  const buildReportExportPayload = () => {
+    const unitRankings = units
+      .map((u, i) => {
+        const b = Math.min(98, Math.max(58, Math.round((UNIT_BASE_SCORES[u.code] || 75) * activeScale)));
+        return {
+          code: u.code,
+          overall: b,
+          s1: Math.min(98, b + (i % 3)),
+          s2: Math.max(58, b - 2),
+          s3: b,
+          s4: Math.min(98, b + 1),
+          s5: Math.max(58, b - 1),
+          openNcs: ncs.filter((item) => item.unit === u.code && item.status !== 'Closed').length
+        };
+      })
+      .sort((a, b) => b.overall - a.overall);
+
+    return {
+      reportTitle: reportTabs.find((r) => r.id === activeReport)?.label || '5S Compliance & Audit Report',
+      unitLabel: `${activeUnitConfig.code} (${activeUnitConfig.name})`,
+      unitCode: activeUnitConfig.code,
+      zoneLabel: selectedZone,
+      departmentLabel: selectedDept,
+      timeframe: tf,
+      generatedBy: `${currentUser.name} (${currentUser.roleLabel})`,
+      overallCompliance: compliancePct,
+      totalAudits: Math.max(audits.filter((a) => a.unit === selectedUnit).length, zoneDeptPairs.length),
+      elements: elements.map((e) => ({ label: e.k, short: e.short, score: e.score, max: e.max })),
+      trend: monthVals.map((t) => ({ label: t.m, val: t.val })),
+      unitRankings,
+      checkpoints: FIVE_S_CHECKLIST.map((cp) => ({
+        ...cp,
+        scoreObtained: Number((2.2 + ((cp.slNo * 3) % 8) * 0.1).toFixed(1))
+      })),
+      ncs: filteredNcs,
+      units
+    };
+  };
 
   // Helper for CSV download
   const downloadCSV = (filename: string, rows: (string | number)[][]) => {
@@ -149,55 +239,7 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
   };
 
   const handleExportCurrent = () => {
-    const filename = `5S_${activeReport}_${selectedUnit}_${selectedZone.replace(/\s+/g, '')}_${selectedMonth}${selectedYear}.csv`;
-    
-    if (activeReport === 'summary') {
-      const rows = [
-        ['5S Element', 'Score Obtained', 'Max Score', 'Compliance %'],
-        ...elements.map((e) => [e.k, e.score, e.max, `${Math.round((e.score / e.max) * 100)}%`]),
-        ['Total', totalScore, maxScore, `${compliancePct}%`]
-      ];
-      downloadCSV(filename, rows);
-    } else if (activeReport === 'question') {
-      const rows = [
-        ['#', '5S Pillar', 'Area', 'Checkpoint Text', 'Evidence Required', 'Score (0-3)'],
-        ...FIVE_S_CHECKLIST.map((cp) => [
-          cp.slNo,
-          cp.section,
-          cp.area,
-          cp.point,
-          cp.evidence,
-          (2.2 + ((cp.slNo * 3) % 8) * 0.1).toFixed(1)
-        ])
-      ];
-      downloadCSV(filename, rows);
-    } else if (activeReport === 'nc') {
-      const rows = [
-        ['NC ID', 'Unit', 'Zone', 'Department', 'Checkpoint', 'Score', 'Status', 'Days to Close', 'Raised Date'],
-        ...filteredNcs.map((n) => [
-          n.id,
-          n.unit,
-          n.zone,
-          n.department,
-          n.checkpointText,
-          n.score,
-          n.status,
-          n.daysToClose || 'Pending',
-          n.raisedDate
-        ])
-      ];
-      downloadCSV(filename, rows);
-    } else {
-      const rows = [
-        ['Report', activeReport],
-        ['Hospital Unit', selectedUnit],
-        ['Zone', selectedZone],
-        ['Department', selectedDept],
-        ['Period', `${selectedMonth} ${selectedYear}`],
-        ['Compliance %', `${compliancePct}%`]
-      ];
-      downloadCSV(filename, rows);
-    }
+    exportFiveSDetailedCsv(buildReportExportPayload());
   };
 
   const getScoreBadge = (v: number) => {
@@ -256,17 +298,33 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
 
       {/* Global Filter Bar */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="text-xs font-black uppercase tracking-wider text-slate-500">
-            Report Scope & Target Period Filter
+            Report Scope & Export Suite (A4 Times New Roman • {formatFiveSTimeframeLabel(tf)})
           </div>
-          <button
-            onClick={handleExportCurrent}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs"
-          >
-            <Download className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Download CSV</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => exportFiveSPdfReport(buildReportExportPayload())}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Export A4 PDF</span>
+            </button>
+            <button
+              onClick={() => exportFiveSWordReport(buildReportExportPayload())}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Word (.doc)</span>
+            </button>
+            <button
+              onClick={handleExportCurrent}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+            >
+              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <span>Detailed CSV</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
@@ -282,18 +340,16 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
               <select
                 value={selectedUnit}
                 onChange={(e) => {
-                  setSelectedUnit(e.target.value);
-                  const u = units.find((x) => x.code === e.target.value);
-                  if (u) {
-                    const firstZ = Object.keys(u.zones)[0] || 'Zone 1';
-                    setSelectedZone(firstZ);
-                    setSelectedDept('All departments');
-                  }
+                  const val = e.target.value;
+                  setSelectedUnit(val);
+                  if (onUnitFilterChange) onUnitFilterChange(val);
+                  setSelectedZone('All zones');
+                  setSelectedDept('All departments');
                 }}
                 className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-hidden focus:ring-2 focus:ring-emerald-500/30"
               >
                 {units.map((u) => (
-                  <option key={u.code} value={u.code}>{u.name} ({u.code})</option>
+                  <option key={u.code} value={u.code}>{u.code} — {u.name}</option>
                 ))}
               </select>
             )}
@@ -753,11 +809,13 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(activeUnitConfig.zones[selectedZone] || []).map((dept, i) => {
-                  const done = i !== 1;
+                {zoneDeptPairs.map((pair, i) => {
+                  const done = i % 5 !== 1;
                   return (
-                    <tr key={dept} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-3 font-bold text-slate-900">{dept}</td>
+                    <tr key={`${pair.zone}-${pair.dept}`} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="py-3 px-3 font-bold text-slate-900">
+                        {selectedZone === 'All zones' ? `${pair.zone} • ${pair.dept}` : pair.dept}
+                      </td>
                       <td className="py-3 px-3">
                         <span className={`inline-flex items-center gap-1 font-bold text-xs px-2.5 py-0.5 rounded-full ${
                           done ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'
@@ -843,6 +901,7 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
                   <th className="py-2.5 px-3">Rank</th>
+                  <th className="py-2.5 px-3">Zone</th>
                   <th className="py-2.5 px-3">Department Area</th>
                   <th className="py-2.5 px-3">1S</th>
                   <th className="py-2.5 px-3">2S</th>
@@ -853,25 +912,28 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {(activeUnitConfig.zones[selectedZone] || []).map((d, idx) => {
-                  const score = Math.max(65, 94 - idx * 5);
-                  return (
-                    <tr key={d} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3 px-3 font-black text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-3 font-extrabold text-slate-900">{d}</td>
-                      <td className="py-3 px-3 text-slate-700">{score + 2}%</td>
-                      <td className="py-3 px-3 text-slate-700">{score - 1}%</td>
-                      <td className="py-3 px-3 text-slate-700">{score + 1}%</td>
-                      <td className="py-3 px-3 text-slate-700">{score - 2}%</td>
-                      <td className="py-3 px-3 text-slate-700">{score}%</td>
-                      <td className="py-3 px-3 text-right">
-                        <span className={`font-black px-2.5 py-1 rounded-full border text-xs ${getScoreBadge(score)}`}>
-                          {score}%
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {zoneDeptPairs
+                  .filter((p) => selectedDept === 'All departments' || p.dept.toLowerCase() === selectedDept.toLowerCase())
+                  .map((pair, idx) => {
+                    const score = Math.min(98, Math.max(65, Math.round((baseScore + 6 - (idx % 7) * 3) * activeScale)));
+                    return (
+                      <tr key={`${pair.zone}-${pair.dept}`} className="hover:bg-slate-50/70 transition-colors">
+                        <td className="py-3 px-3 font-black text-slate-500">{idx + 1}</td>
+                        <td className="py-3 px-3 font-bold text-slate-600">{pair.zone}</td>
+                        <td className="py-3 px-3 font-extrabold text-slate-900">{pair.dept}</td>
+                        <td className="py-3 px-3 text-slate-700">{Math.min(100, score + 2)}%</td>
+                        <td className="py-3 px-3 text-slate-700">{Math.max(50, score - 1)}%</td>
+                        <td className="py-3 px-3 text-slate-700">{Math.min(100, score + 1)}%</td>
+                        <td className="py-3 px-3 text-slate-700">{Math.max(50, score - 2)}%</td>
+                        <td className="py-3 px-3 text-slate-700">{score}%</td>
+                        <td className="py-3 px-3 text-right">
+                          <span className={`font-black px-2.5 py-1 rounded-full border text-xs ${getScoreBadge(score)}`}>
+                            {score}%
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
               </tbody>
             </table>
           </div>
@@ -904,7 +966,7 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {availableZones.map((z, idx) => {
+                {unitZoneNames.map((z, idx) => {
                   const zAvg = Math.max(68, 88 - idx * 4);
                   return (
                     <tr key={z} className="hover:bg-slate-50/70 transition-colors">
@@ -983,50 +1045,58 @@ export const FiveSReportsView: React.FC<FiveSReportsViewProps> = ({
         </div>
       )}
 
-      {/* REPORT 10: 14-UNIT COMPARISON */}
+      {/* REPORT 10: UNIT COMPARISON */}
       {activeReport === 'comparison' && (
         <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
             <div>
               <h3 className="text-base font-extrabold text-slate-900">
-                All 14 Hospital Units Side-by-Side Comparison
+                Hospital Units Side-by-Side Comparison ({units.length} Units)
               </h3>
               <p className="text-xs text-slate-500 mt-0.5">
-                Executive network ranking and compliance benchmarks for {selectedMonth} {selectedYear}.
+                Executive network ranking by canonical unit code for {formatFiveSTimeframeLabel(tf)}.
               </p>
             </div>
-            <button
-              onClick={() => {
-                const rows = [
-                  ['Unit Code', 'Hospital Name', '5S Compliance %', 'Pending NCs'],
-                  ...units.map((u) => [u.code, u.name, `${UNIT_BASE_SCORES[u.code] || 75}%`, 4])
-                ];
-                downloadCSV(`14_Units_Comparison_${selectedMonth}${selectedYear}.csv`, rows);
-              }}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs self-start sm:self-auto"
-            >
-              <Download className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Download Comparison CSV</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => exportFiveSPdfReport(buildReportExportPayload())}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>A4 PDF</span>
+              </button>
+              <button
+                onClick={() => exportFiveSWordReport(buildReportExportPayload())}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Word (.doc)</span>
+              </button>
+              <button
+                onClick={() => exportFiveSDetailedCsv(buildReportExportPayload())}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs"
+              >
+                <Download className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Detailed CSV</span>
+              </button>
+            </div>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-bold uppercase tracking-wider text-[11px]">
-                  <th className="py-2.5 px-3">Unit</th>
-                  <th className="py-2.5 px-3">Hospital Name</th>
+                  <th className="py-2.5 px-3">Unit Code</th>
                   <th className="py-2.5 px-3">Location</th>
                   <th className="py-2.5 px-3 text-right">5S Compliance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {units.map((u) => {
-                  const score = UNIT_BASE_SCORES[u.code] || 75;
+                  const score = Math.min(98, Math.max(58, Math.round((UNIT_BASE_SCORES[u.code] || 75) * activeScale)));
                   return (
                     <tr key={u.code} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3 px-3 font-black text-emerald-700">{u.code}</td>
-                      <td className="py-3 px-3 font-extrabold text-slate-900">{u.name}</td>
                       <td className="py-3 px-3 text-slate-500">{u.city}, {u.state}</td>
                       <td className="py-3 px-3 text-right">
                         <span className={`font-black px-2.5 py-1 rounded-full border text-xs ${getScoreBadge(score)}`}>

@@ -15,7 +15,8 @@ import {
   buildSenderAddress,
   parseEmailList,
   sendPlatformEmail,
-  dispatchBottleneckUpdateEmail
+  dispatchBottleneckUpdateEmail,
+  dispatchMhqRedirectEmail
 } from './mailer.js';
 import {
   findOpExUserAsPxUser,
@@ -2427,19 +2428,20 @@ router.post('/db/reset', async (req: Request, res: Response) => {
 
     const UNIT_CODES_MAP: Record<string, { code: string; image_url: string }> = {
       'unit-coimbatore': { code: 'CBE', image_url: '/units/coimbatore.jpg' },
-      'unit-coimbatore-city': { code: 'CBC', image_url: '/units/coimbatore-rs-puram.jpg' },
+      'unit-coimbatore-city': { code: 'CCH', image_url: '/units/coimbatore-rs-puram.jpg' },
       'unit-guntur': { code: 'GNT', image_url: '/units/guntur.jpg' },
       'unit-bangalore': { code: 'BLR', image_url: '/units/bangalore.jpg' },
       'unit-shimoga': { code: 'SMG', image_url: '/units/shimoga.jpg' },
-      'unit-krishnankoil': { code: 'KKVL', image_url: '/units/krishnankoil.jpg' },
+      'unit-krishnankoil': { code: 'KKL', image_url: '/units/krishnankoil.jpg' },
       'unit-anand': { code: 'AND', image_url: '/units/anand.jpg' },
-      'unit-kanpur': { code: 'KNP', image_url: '/units/kanpur.jpg' },
-      'unit-jaipur': { code: 'JPR', image_url: '/units/jaipur.jpg' },
+      'unit-kanpur': { code: 'KAN', image_url: '/units/kanpur.jpg' },
+      'unit-jaipur': { code: 'JAI', image_url: '/units/jaipur.jpg' },
       'unit-ludhiana': { code: 'LDH', image_url: '/units/ludhiana.jpg' },
       'unit-indore': { code: 'IND', image_url: '/units/indore.jpg' },
-      'unit-panvel': { code: 'PNV', image_url: '/units/panvel.jpg' },
+      'unit-panvel': { code: 'PVL', image_url: '/units/panvel.jpg' },
       'unit-hyderabad': { code: 'HYD', image_url: '/units/hyderabad.jpg' },
       'unit-varanasi': { code: 'VNS', image_url: '/units/varanasi.jpg' },
+      'unit-shimoga-cc': { code: 'SMGCC', image_url: '/units/shimoga.jpg' },
     };
 
     for (const unit of SANKARA_INITIAL_UNITS) {
@@ -3766,5 +3768,104 @@ router.delete('/fives/contacts/:id', async (req: Request, res: Response) => {
     return res.json({ success: true, deletedId: id });
   } catch (error: any) {
     return res.status(500).json({ error: error.message });
+  }
+});
+
+// Redirect Bottleneck to MHQ Person via Email
+router.post('/bottlenecks/:id/mhq-redirect', async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const {
+    unitId,
+    unitName,
+    unitHeadName,
+    mhqEmail,
+    mhqPersonName,
+    actorName,
+    actorRole,
+    note,
+    bottleneck: clientBottleneck
+  } = req.body || {};
+
+  if (!mhqEmail || !String(mhqEmail).includes('@')) {
+    return res.status(400).json({ error: 'Valid mhqEmail is required.' });
+  }
+
+  let dbBottleneck: any = clientBottleneck || null;
+  let resolvedUnitId = unitId || clientBottleneck?.unitId || '';
+  let resolvedUnitName = unitName || '';
+  let resolvedUnitHeadName = unitHeadName || '';
+
+  let client: any = null;
+  try {
+    client = await pool.connect();
+    const resB = await client.query('SELECT * FROM bottlenecks WHERE id = $1', [id]);
+    if (resB.rows.length > 0) {
+      const row = resB.rows[0];
+      dbBottleneck = formatBottleneck(row);
+      resolvedUnitId = resolvedUnitId || row.unit_id;
+      const redirectNote = `Redirected to MHQ (${String(mhqEmail).trim()}) by ${actorName || 'Operations Team'}`;
+      const nextRemarks = row.remarks ? `${row.remarks} | ${redirectNote}` : redirectNote;
+      const nextStatus =
+        row.status === 'Completed' || row.status === 'Resolved by MHQ'
+          ? row.status
+          : 'Requires MHQ Intervention';
+
+      await client.query(
+        `UPDATE bottlenecks
+         SET requires_mhq_intervention = TRUE,
+             status = $1,
+             remarks = $2,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = $3`,
+        [nextStatus, nextRemarks, id]
+      );
+      await client.query(
+        `INSERT INTO audit_logs (unit_id, bottleneck_id, action, details, user_role)
+         VALUES ($1, $2, 'MHQ_REDIRECT_EMAIL_SENT', $3, $4)`,
+        [
+          row.unit_id,
+          id,
+          JSON.stringify({ mhqEmail: String(mhqEmail).trim(), actorName, note }),
+          actorRole || 'Operations Team'
+        ]
+      );
+      dbBottleneck.requiresMhqIntervention = true;
+      dbBottleneck.status = nextStatus;
+      dbBottleneck.remarks = nextRemarks;
+    }
+  } catch (dbErr: any) {
+    console.warn('[MHQ Redirect DB notice]:', dbErr?.message);
+  } finally {
+    if (client) {
+      try { client.release(); } catch (_) {}
+    }
+  }
+
+  const unitDef = SANKARA_INITIAL_UNITS.find((u) => u.id === resolvedUnitId);
+  resolvedUnitName = resolvedUnitName || unitDef?.name || resolvedUnitId || 'Sankara Hospital Unit';
+  resolvedUnitHeadName = resolvedUnitHeadName || unitDef?.contact_head || 'Unit Head';
+
+  try {
+    const sendRes = await dispatchMhqRedirectEmail({
+      unitId: resolvedUnitId,
+      unitName: resolvedUnitName,
+      unitHeadName: resolvedUnitHeadName,
+      mhqEmail: String(mhqEmail).trim(),
+      mhqPersonName: mhqPersonName ? String(mhqPersonName).trim() : undefined,
+      actorName: actorName ? String(actorName).trim() : 'Operations Team',
+      actorRole: actorRole ? String(actorRole).trim() : 'Operations Team',
+      bottleneck: dbBottleneck || { id, title: 'Operational Bottleneck' },
+      note: note ? String(note).trim() : undefined
+    });
+
+    return res.json({
+      success: true,
+      simulated: Boolean(sendRes?.simulated),
+      messageId: sendRes?.messageId,
+      bottleneck: dbBottleneck
+    });
+  } catch (mailErr: any) {
+    console.error('[MHQ Redirect Mail Error]:', mailErr);
+    return res.status(500).json({ error: mailErr?.message || 'Failed to send MHQ redirect email.' });
   }
 });

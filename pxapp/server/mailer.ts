@@ -446,3 +446,89 @@ export async function dispatchBottleneckUpdateEmail(params: {
     console.warn('[Bottleneck SMTP Notice]:', err?.message);
   }
 }
+
+export async function dispatchMhqRedirectEmail(params: {
+  unitId: string;
+  unitName: string;
+  unitHeadName: string;
+  mhqEmail: string;
+  mhqPersonName?: string;
+  actorName: string;
+  actorRole?: string;
+  bottleneck: any;
+  note?: string;
+}): Promise<{ simulated?: boolean; messageId?: string }> {
+  await ensureCredentialsHydrated();
+
+  const unitHeads = await resolveUnitHeadEmailsForUnit(params.unitId);
+  const ccSet = new Set<string>();
+  for (const uh of unitHeads) {
+    if (uh.email && uh.email.toLowerCase() !== params.mhqEmail.trim().toLowerCase()) {
+      ccSet.add(uh.email);
+    }
+  }
+  for (const ccEmail of parseEmailList(runtimeNotificationConfig.bottleneckCc)) {
+    if (ccEmail && ccEmail.toLowerCase() !== params.mhqEmail.trim().toLowerCase()) {
+      ccSet.add(ccEmail);
+    }
+  }
+
+  const b = params.bottleneck || {};
+  const greeting = params.mhqPersonName ? `Dear ${params.mhqPersonName},` : 'Dear Colleague (MHQ),';
+  const coreMessage = `${params.actorName} from Operations has redirected a bottleneck from ${params.unitName}. The Unit Head is seeking assistance from MHQ to clear this bottleneck. Kindly coordinate with the Unit Head (${params.unitHeadName}) and solve this.`;
+
+  const html = `
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+  <table width="100%" cellspacing="0" cellpadding="0" style="padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table width="620" cellspacing="0" cellpadding="0" style="max-width:620px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden;border:1px solid #e2e8f0;">
+          <tr>
+            <td style="background:#0f4c5c;padding:20px 24px;border-bottom:4px solid #7c3aed;">
+              <div style="font-size:11px;font-weight:800;color:#fb923c;letter-spacing:1px;text-transform:uppercase;">Sankara Eye Foundation, India • Operations MHQ Escalation</div>
+              <div style="font-size:18px;font-weight:800;color:#ffffff;margin-top:4px;">Bottleneck Redirected to MHQ for Resolution</div>
+              <div style="font-size:12px;color:#e2e8f0;margin-top:2px;">${params.unitName}</div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:22px 24px;color:#1e293b;font-size:13px;line-height:1.65;">
+              <p style="margin:0 0 12px 0;font-weight:700;">${greeting}</p>
+              <div style="background:#f5f3ff;border:1px solid #ddd6fe;border-left:4px solid #7c3aed;border-radius:10px;padding:14px 16px;margin-bottom:16px;color:#2e1065;font-size:13.5px;font-weight:600;">
+                ${coreMessage}
+              </div>
+
+              ${params.note ? `<div style="background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:12px 14px;margin-bottom:16px;color:#9a3412;font-size:12.5px;"><strong>Operations Note:</strong> ${params.note}</div>` : ''}
+
+              <table width="100%" cellspacing="0" cellpadding="6" style="border-collapse:collapse;font-size:12.5px;color:#1e293b;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;">
+                <tr><td style="width:155px;color:#64748b;font-weight:700;">Hospital Unit</td><td style="font-weight:800;color:#0f172a;">${params.unitName}</td></tr>
+                <tr><td style="color:#64748b;font-weight:700;">Unit Head</td><td style="font-weight:700;">${params.unitHeadName}</td></tr>
+                <tr><td style="color:#64748b;font-weight:700;">Bottleneck Title</td><td style="font-weight:800;color:#0f172a;">${b.title || 'Bottleneck'}</td></tr>
+                <tr><td style="color:#64748b;font-weight:700;">Category / Dept</td><td>${b.category || '—'}${b.department ? ` • ${b.department}` : ''}</td></tr>
+                <tr><td style="color:#64748b;font-weight:700;">Impact / Due Date</td><td>${b.impactLevel || 'Medium'} Impact${b.targetDate ? ` • Target: ${b.targetDate}` : ''}</td></tr>
+                <tr><td style="color:#64748b;font-weight:700;">Redirected By</td><td>${params.actorName}${params.actorRole ? ` (${params.actorRole})` : ''}</td></tr>
+                ${(b.remarks || b.notes) ? `<tr><td style="color:#64748b;font-weight:700;vertical-align:top;">Details</td><td>${b.remarks || b.notes}</td></tr>` : ''}
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="background:#0f172a;color:#94a3b8;padding:14px 24px;font-size:11px;text-align:center;">
+              Dispatched via <strong>is.support@sankaraeye.com</strong> • Sankara Business Excellence Portal
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return sendPlatformEmail({
+    to: [params.mhqEmail.trim()],
+    cc: Array.from(ccSet),
+    subject: `[MHQ Assistance Requested] ${params.unitName} — ${String(b.title || 'Bottleneck').slice(0, 70)}`,
+    html,
+    fromLabel: 'Sankara Operations MHQ Escalation'
+  });
+}
